@@ -5398,10 +5398,7 @@
  "My last prints:": "Mijn laatste prints:",
  "Please:": "Graag:",
  "Use only colors and materials from this list, those in the AMS first.": "Gebruik alleen kleuren en materialen uit deze lijst, eerst die in de AMS.",
- "Make each color its own part, so I can assign it in Bambu Studio.": "Maak van elke kleur een eigen onderdeel, zodat ik die in Bambu Studio kan toewijzen.",
- "Tell me at the end which filament you took for which part and roughly how many grams it needs.": "Zeg me aan het eind welk filament je voor welk onderdeel hebt genomen en ongeveer hoeveel gram het nodig heeft.",
  "It should print without supports where possible.": "Het moet zo mogelijk zonder support te printen zijn.",
- "Ask me if a size is missing.": "Vraag het me als er een maat ontbreekt.",
  "The text is too long: {0} characters. Leave something out.": "De tekst is te lang: {0} tekens. Laat iets weg.",
  "Maximum size": "Maximale maat",
  "Has to fit": "Moet passen",
@@ -5414,5 +5411,8 @@
  "The data is from today. Copy it anew when something has changed.": "De gegevens zijn van vandaag. Kopieer ze opnieuw als er iets is veranderd.",
  "Price per spool": "Prijs per rol",
  "yes": "ja",
- "Data in the text": "Gegevens in de tekst"
+ "Data in the text": "Gegevens in de tekst",
+ "Make each color its own part, but keep all parts together as one multicolor object, so I can assign the colors in Bambu Studio.": "Maak van elke kleur een eigen onderdeel, maar houd alle onderdelen samen als één meerkleurig object (multicolor), zodat ik de kleuren in Bambu Studio kan toewijzen.",
+ "Tell me at the end which filament and which filament number in the 3MF belongs to which part, and roughly how many grams the print needs in total.": "Zeg me aan het eind welk filament en welk filamentnummer in de 3MF bij welk onderdeel hoort, en hoeveel gram de print in totaal ongeveer nodig heeft.",
+ "Ask only if it would not fit or work without the answer. Otherwise tell me what you assumed.": "Vraag alleen iets als het zonder dat antwoord niet zou passen of werken. Zeg me anders wat je hebt aangenomen."
 }

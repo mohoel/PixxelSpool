@@ -40,8 +40,8 @@ async function tcText() {
     const d = await api("api/prints/list?limit=20").catch(() => null);
     if (d?.prints?.length) out.push(`${L("My last prints:")}\n${d.prints.map((x) => [dateShort(x.ts.slice(0, 10)), fileStem(x.name) || L("Print job"), x.grams ? gkg(x.grams) : "", x.state === "failed" ? L("Print cancelled") : ""].filter(Boolean).join(" | ")).join("\n")}`);
   }
-  if (model) out.push(`${L("Please:")}\n${[listed ? L("Use only colors and materials from this list, those in the AMS first.") : "", L("Make each color its own part, so I can assign it in Bambu Studio."), L("Tell me at the end which filament you took for which part and roughly how many grams it needs."),
-    L("It should print without supports where possible."), L("Ask me if a size is missing.")].filter(Boolean).map((x) => `- ${x}`).join("\n")}`);
+  if (model) out.push(`${L("Please:")}\n${[listed ? L("Use only colors and materials from this list, those in the AMS first.") : "", L("Make each color its own part, but keep all parts together as one multicolor object, so I can assign the colors in Bambu Studio."), L("Tell me at the end which filament and which filament number in the 3MF belongs to which part, and roughly how many grams the print needs in total."),
+    L("It should print without supports where possible."), L("Ask only if it would not fit or work without the answer. Otherwise tell me what you assumed.")].filter(Boolean).map((x) => `- ${x}`).join("\n")}`);
   return out.join("\n\n");
 }
 let tcWin = null;

@@ -5398,10 +5398,7 @@
  "My last prints:": "Mis últimas impresiones:",
  "Please:": "Por favor:",
  "Use only colors and materials from this list, those in the AMS first.": "Usa solo colores y materiales de esta lista, primero los del AMS.",
- "Make each color its own part, so I can assign it in Bambu Studio.": "Haz de cada color una pieza propia, para poder asignarla en Bambu Studio.",
- "Tell me at the end which filament you took for which part and roughly how many grams it needs.": "Dime al final qué filamento has usado para cada pieza y cuántos gramos necesita más o menos.",
  "It should print without supports where possible.": "Debería poder imprimirse sin soportes si es posible.",
- "Ask me if a size is missing.": "Pregúntame si falta alguna medida.",
  "The text is too long: {0} characters. Leave something out.": "El texto es demasiado largo: {0} caracteres. Quita algo.",
  "Maximum size": "Tamaño máximo",
  "Has to fit": "Tiene que encajar",
@@ -5414,5 +5411,8 @@
  "The data is from today. Copy it anew when something has changed.": "Los datos son de hoy. Cópialos de nuevo si algo ha cambiado.",
  "Price per spool": "Precio por bobina",
  "yes": "sí",
- "Data in the text": "Datos en el texto"
+ "Data in the text": "Datos en el texto",
+ "Make each color its own part, but keep all parts together as one multicolor object, so I can assign the colors in Bambu Studio.": "Haz de cada color una pieza propia, pero deja todas juntas como un solo objeto multicolor, para poder asignar los colores en Bambu Studio.",
+ "Tell me at the end which filament and which filament number in the 3MF belongs to which part, and roughly how many grams the print needs in total.": "Dime al final qué filamento y qué número de filamento del 3MF corresponde a cada pieza, y cuántos gramos necesita la impresión en total, más o menos.",
+ "Ask only if it would not fit or work without the answer. Otherwise tell me what you assumed.": "Pregunta solo si sin ese dato no encajaría o no funcionaría. Si no, dime qué has supuesto."
 }

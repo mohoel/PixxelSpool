@@ -5398,10 +5398,7 @@
  "My last prints:": "Mes dernières impressions :",
  "Please:": "S’il te plaît :",
  "Use only colors and materials from this list, those in the AMS first.": "N’utilise que des couleurs et matériaux de cette liste, d’abord ceux de l’AMS.",
- "Make each color its own part, so I can assign it in Bambu Studio.": "Fais de chaque couleur une pièce à part, pour que je puisse l’attribuer dans Bambu Studio.",
- "Tell me at the end which filament you took for which part and roughly how many grams it needs.": "Dis-moi à la fin quel filament tu as pris pour quelle pièce et combien de grammes il faut environ.",
  "It should print without supports where possible.": "Si possible, il doit s’imprimer sans supports.",
- "Ask me if a size is missing.": "Demande-moi s’il manque une mesure.",
  "The text is too long: {0} characters. Leave something out.": "Le texte est trop long : {0} caractères. Enlève quelque chose.",
  "Maximum size": "Taille max.",
  "Has to fit": "Doit s’adapter",
@@ -5414,5 +5411,8 @@
  "The data is from today. Copy it anew when something has changed.": "Les données sont d’aujourd’hui. Copie-les à nouveau si quelque chose a changé.",
  "Price per spool": "Prix par bobine",
  "yes": "oui",
- "Data in the text": "Données dans le texte"
+ "Data in the text": "Données dans le texte",
+ "Make each color its own part, but keep all parts together as one multicolor object, so I can assign the colors in Bambu Studio.": "Fais de chaque couleur une pièce à part, mais garde toutes les pièces ensemble en un seul objet multicolore (multicolor), pour que je puisse attribuer les couleurs dans Bambu Studio.",
+ "Tell me at the end which filament and which filament number in the 3MF belongs to which part, and roughly how many grams the print needs in total.": "Dis-moi à la fin quel filament et quel numéro de filament du 3MF correspond à quelle pièce, et combien de grammes il faut environ en tout.",
+ "Ask only if it would not fit or work without the answer. Otherwise tell me what you assumed.": "Ne demande que si cela ne pourrait pas s’adapter ou fonctionner sans l’information. Sinon, dis-moi ce que tu as supposé."
 }
