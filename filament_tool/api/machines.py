@@ -13,7 +13,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, layernote, live, logic, misprints, notices, printqueue, push, scales, settings,
+from .. import (actions, amsmatch, archive, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, layernote, live, logic, misprints, notices, printqueue, push, scales, settings,
                 spareparts, stats, taps, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
@@ -195,6 +195,74 @@ def not_waiting(spool_id: int) -> None:
         recent_plain.update(spool_id=None)
 
 
+# the window with what to put into the AMS (loadplan.py) is open: {(printer, slot): (spool, until)}
+_expected: dict = {}
+EXPECT_S = 180
+
+
+def expect(slots: list) -> None:
+    """These slots wait for these spools, [(printer, entity, spool id)], none: no more."""
+    _expected.clear()
+    _expected.update({(pid, ent): (sid, time.monotonic() + EXPECT_S) for pid, ent, sid in slots})
+
+
+def _awaited(pid: str, tray: dict) -> list:
+    """The spools that may be the one that just went into this slot: the one planned for it, then the others still to come, when the
+    printer names the filament (lies_there compares) or only one is left."""
+    open_ = {k: sid for k, (sid, until) in _expected.items() if k[0] == pid and until > time.monotonic()}
+    own = open_.pop((pid, tray["entity"]), None)
+    named = str(tray.get("type") or "").lower() not in ("", "empty", "?")
+    return ([own] if own else []) + (list(open_.values()) if named or not own and len(open_) == 1 else [])
+
+
+def _put_in(pid: str, tray: dict, sp: dict) -> None:
+    """PixxelSpool assumed that this spool went into the slot: said on the page and in the bell, both can undo it."""
+    broadcast({"type": "changed"})
+    pname, sid = printer_label(pid), sp["id"]     # DRU-5: with several printers the toast and the bell say which one
+    broadcast({"type": "autoassign", "spool": sp, "slot": tray["name"], "printer": pid, "printer_name": pname})
+    # also in the bell (and as push): the note goes after a few seconds; the spool's sheet can undo it
+    what, key = f"{sp.get('line') or ''} {sp.get('color_name') or ''}".strip(), f"autoassign:{sid}:{int(time.time())}"
+    if pname:
+        notices.add("newspool", key, "{0} assigned to {1} ({2}).", [what, tray["name"], pname], link=f"spool:{sid}")
+    else:
+        notices.add("newspool", key, "{0} assigned to {1}.", [what, tray["name"]], link=f"spool:{sid}")
+    control.send_slot(tray)
+
+
+def lies_there(tray: dict, sid: int, sure: bool = True) -> Optional[dict]:
+    """A spool is said to lie in this slot, assign it there. sure: somebody said so just now; else only one without a chip and not when the
+    printer names another filament. None: nothing (known) is in there, another spool is, or the AMS names this one itself."""
+    ext = not str(tray["name"]).startswith("AMS ")
+    if not amsmatch.no_tag_tray(tray) or tray.get("reading") or tray.get("spool") and not ext:
+        return None
+    # the AMS says itself which Bambu spool is in, during a print only after it; an external holder never
+    later = ext or ((printers[tray["printer"]].state.get("job") or {}).get("state") or "") in ACTIVE_JOB
+    try:
+        with db.session(write=True) as conn:
+            sp = logic.get_spool(conn, sid)
+            if sp["status"] == "empty" or sp["ams_slot"] or ams._chip(sp) and not (sure and later):
+                return None
+            named = tray.get("type") if str(tray.get("type") or "").lower() not in ("", "empty", "?") else ""
+            if not sure and named and (not archive._same_type(db.material(sp["line"]), named) or archive.de00(sp["hex"], tray.get("color")) > archive.COLOR_TOL):
+                return None
+            if tray.get("spool"):       # an external holder has no sensor: what hung there goes back into the storage
+                actions.put_back(conn, tray["spool"]["id"])
+                tray = {**tray, "spool": None}
+            sp = amsmatch.assign_ams(conn, tray, sid)
+            if not sure:
+                conn.execute("UPDATE spools SET ams_auto = 1 WHERE id = ?", (sid,))
+    except logic.InventoryError:
+        return None
+    for k in [k for k, (s, _) in _expected.items() if s == sid]:
+        del _expected[k]
+    if sure:
+        broadcast({"type": "changed"})
+        control.send_slot(tray)
+    else:
+        _put_in(tray["printer"], tray, sp)
+    return sp
+
+
 def sticker_moved(uid: str, was: Optional[int], now: Optional[int] = None) -> None:
     """A sticker on the reader was taken off one spool (was) and is on another now (now: one the AMS can't read; None: it can,
     or it is a color sample): the next AMS slot and the scale it hangs on go by the new one."""
@@ -213,6 +281,9 @@ def _auto_assign(pid: str) -> None:
     new = [t for t in view if before is not None and t["entity"] in occ - before and t.get("assignable")]
     if len(new) == 1:
         scales.look_off()
+    for t in list(new):
+        if any(lies_there(t, sid, sure=False) for sid in _awaited(pid, t)):
+            new.remove(t)
     sid = recent_plain["spool_id"]
     if len(new) != 1 or not sid or _wait_left() < 0:
         return
@@ -223,18 +294,7 @@ def _auto_assign(pid: str) -> None:
             conn.execute("UPDATE spools SET ams_auto = 1 WHERE id = ?", (sid,))      # shown as "assigned by PixxelSpool"
     except logic.InventoryError:
         return
-    broadcast({"type": "changed"})
-    pname = printer_label(pid)     # DRU-5: with several printers the toast and the bell say which one
-    broadcast({"type": "autoassign", "spool": sp, "slot": new[0]["name"], "printer": pid, "printer_name": pname})
-    # also in the bell (and as push): the note below goes after a few seconds; the spool's sheet can undo it
-    what = f"{sp.get('line') or ''} {sp.get('color_name') or ''}".strip()
-    if pname:
-        notices.add("newspool", f"autoassign:{sid}:{int(time.time())}", "{0} assigned to {1} ({2}).",
-                    [what, new[0]["name"], pname], link=f"spool:{sid}")
-    else:
-        notices.add("newspool", f"autoassign:{sid}:{int(time.time())}", "{0} assigned to {1}.", [what, new[0]["name"]],
-                    link=f"spool:{sid}")
-    control.send_slot(new[0])
+    _put_in(pid, new[0], sp)
 
 
 def _push_new_spools(pid: str) -> None:

@@ -274,7 +274,7 @@ function drawQueue() {
     ${adv ? advPwMissing() ? `<p class="sub qadv">${esc(L("Prints start from the queue only with an app password."))} <a href="#" data-pwset>${esc(L("Set password"))}</a></p>` : ""
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
-    ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : jobEmpty("list", L("The queue is empty"), L("Sliced print files (.gcode.3mf) wait here for a free printer. PixxelSpool lets you know, and you confirm the start."), addBtn("primary"))}`);
+    ${es.length ? `${prs}${adv ? loadRow() : ""}<ol class="qlist">${es.map(row).join("")}</ol>` : jobEmpty("list", L("The queue is empty"), L("Sliced print files (.gcode.3mf) wait here for a free printer. PixxelSpool lets you know, and you confirm the start."), addBtn("primary"))}`);
   box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.getAttribute("src")); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
   if (at && !foc.isConnected) box.querySelector(`[data-q="${at[0]}"] [data-qa="${at[1]}"]`)?.focus({ preventScroll: true });
   flipPlay(box, ".qrow[data-q]", was, queueLead);
@@ -293,6 +293,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
   // the field stands beside the card: the card may be drawn anew while the file chooser is open
   $("#qfile").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; qUpload(fs); };
   box.onclick = async (e) => {
+    if (e.target.closest("[data-loadopen]")) return openLoad();
     if (e.target.closest("[data-qhide]")) {
       e.preventDefault();
       if (!await ask(L("The print queue shows up again by itself when you turn on the advanced control."), { title: L("Hide the print queue?"), ok: L("Hide") })) return;

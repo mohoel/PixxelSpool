@@ -15,6 +15,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat.
 - **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal, woran es lag: hat sich gelöst, Düse verstopft, Filament hing fest, mehr unter „Alle Gründe“. Ein Tippen genügt, dazu kommt ein Tipp; hat der Drucker den Grund selbst gemeldet, steht er schon da. „Kein Fehler“ zählt nicht als Fehldruck. In der Karte des Drucks kannst du den Grund später nachtragen oder ändern, auch bei einem fertigen, aber misslungenen Druck, und die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament.
 - **Preis für andere.** Tipp auf die Kosten eines Drucks, danach oder schon vor dem Drucken, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde für Verschleiß und deine Arbeit. Mit − und + änderst du ihn, „Immer so rechnen“ macht ihn zur Regel, dann kopieren oder teilen. Für wen der Druck war und ob er bezahlt ist, merkt sich PixxelSpool nie.
+- Die Druckwarteschlange sagt, welche Rollen für die nächsten Drucke ins AMS müssen, alles in einem Gang: welcher Platz, wo sie liegen und welche Rolle zurück ins Lager kommt. Eingelegte Rollen hakt sie selbst ab.
 
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.

@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Optional
 
-from .. import archive, bambu, db, logic, planned, planned_check, printqueue, push, settings, startcmd
+from .. import archive, bambu, db, loadplan, logic, planned, planned_check, printqueue, push, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import control, printfiles, signin
@@ -27,7 +27,8 @@ def _queue_printers() -> list:
     return out
 
 
-def view() -> dict:
+def view(load: bool = True) -> dict:
+    """The queue as the page shows it. load: also what to put into the AMS for it (loadplan.py)"""
     with db.session() as conn:
         rows = printqueue.rows(conn)
     prs = _queue_printers()
@@ -63,7 +64,7 @@ def view() -> dict:
             e = next(x for x in rows if x["id"] == v["next"])
             info = pl["entries"][e["id"]]
             v["ready"] = info.get("ready") == pid if info["printer_now"] == pid else pick_slots(e, pid)[0] is not None
-    out = []
+    out, put = [], loadplan.for_queue(rows, pl, prs) if load else []
     for e in rows:
         m = e.pop("meta") or {}
         e["stuck"] = planned_check.stuck(e)
@@ -72,7 +73,7 @@ def view() -> dict:
         out.append({**e, **pl["entries"][e["id"]], "name": m.get("name") or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
                     "filaments": plate.get("filaments") or []})
-    return {"entries": out, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "said_empty": planned.said_empty(p["id"]),
+    return {"entries": out, "load": put, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "said_empty": planned.said_empty(p["id"]),
                                           "state": p["state"], "job": p["job"], **pl["printers"][p["id"]],
                                           "sending": printfiles.sending_q.get(p["id"]), "starting": p["id"] not in printfiles.sending_q and p["pending"],
                                           "module": p["module"]} for p in prs]}
@@ -81,6 +82,22 @@ def view() -> dict:
 @router.get("/api/queue")
 def queue_get():
     return view()
+
+
+@router.post("/api/queue/load")
+def queue_load(payload: dict = Body()):
+    """{slots: [{printer, entity, spool}], in: true}: the window with what to put into the AMS is open, these slots wait for their
+    spools for a while (none: it was closed). in: they are said to be in. Returns the spools that are not in their slot yet."""
+    from . import ams, machines
+    want = [(str(s.get("printer") or ""), str(s.get("entity") or ""), int(s.get("spool") or 0)) for s in payload.get("slots") or [] if isinstance(s, dict)][:100]
+    if payload.get("in") is True:
+        by = {(t["printer"], t["entity"]): t for t in ams.view()}
+        for pid, ent, sid in want:
+            if (t := by.get((pid, ent))) and not (t.get("spool") or {}).get("id") == sid:
+                machines.lies_there(t, sid)
+    machines.expect(want)
+    there = {(t.get("spool") or {}).get("id") for t in ams.view()}
+    return {"waiting": [sid for _, _, sid in want if sid not in there]}
 
 
 @router.post("/api/queue")
@@ -282,7 +299,7 @@ def queue_for_spool(spool_id: int):
                          "JOIN lines l ON l.id = p.line_id WHERE s.id = ? AND s.ams_slot IS NOT NULL AND s.status != 'empty'", (spool_id,)).fetchone()
     if not r:
         return {"entry": None}
-    v, pid = view(), r["printer_id"] or "p1"
+    v, pid = view(False), r["printer_id"] or "p1"
     pr = next((p for p in v["printers"] if p["id"] == pid), None)
     if not pr or not pr["online"] or pr["busy"]:
         return {"entry": None}
@@ -307,7 +324,7 @@ def queue_for_spool(spool_id: int):
 def start_next(pid: str) -> str:
     """Start the next print of the queue on this printer (a button at the printer, taught here or pressed via the Home
     Assistant integration: pressing it says the build plate is empty). Only what "Start" in the queue would start; the slots are picked by material and color. Returns its name."""
-    v = view()
+    v = view(False)
     pr = next((p for p in v["printers"] if p["id"] == pid), None)
     if not pr:
         raise logic.InventoryError("Printer is not connected")

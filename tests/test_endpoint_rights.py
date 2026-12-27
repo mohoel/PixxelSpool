@@ -196,6 +196,7 @@ OWNER = """
 /api/push/unsubscribe POST
 /api/queue GET POST
 /api/queue/for/{spool_id} GET
+/api/queue/load POST
 /api/queue/order PUT
 /api/queue/{qid} DELETE PATCH
 /api/queue/{qid}/drying GET

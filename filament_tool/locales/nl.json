@@ -5338,5 +5338,18 @@
  "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament en stroom, plus {0} per printuur voor slijtage en je werk, naar boven afgerond. Alleen een voorstel, geen factuur.",
  "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament, plus {0} per printuur voor slijtage en je werk, naar boven afgerond. Alleen een voorstel, geen factuur.",
  "{0}: {1} ({2} of filament, {3} print time)": "{0}: {1} ({2} filament, {3} printtijd)",
- "Copied: {0}, {1}": "Gekopieerd: {0}, {1}"
+ "Copied: {0}, {1}": "Gekopieerd: {0}, {1}",
+ "For the next print": "Voor de volgende print",
+ "For the next {0} prints": "Voor de volgende {0} prints",
+ "Load {0} spool": "{0} rol plaatsen",
+ "Load {0} spools": "{0} rollen plaatsen",
+ "{0} more spool to load": "Nog {0} rol plaatsen",
+ "{0} more spools to load": "Nog {0} rollen plaatsen",
+ "left nozzle": "linker nozzle",
+ "right nozzle": "rechter nozzle",
+ "Loaded": "Geplaatst",
+ "Not detected yet: {0}": "Nog niet herkend: {0}",
+ "{0} goes back to {1}": "{0} terug naar {1}",
+ "{0} goes back into the storage": "{0} terug naar de voorraad",
+ "All loaded": "Alles zit erin"
 }

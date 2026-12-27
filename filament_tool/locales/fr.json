@@ -5338,5 +5338,18 @@
  "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament et électricité, plus {0} par heure d’impression pour l’usure et ton travail, arrondi au-dessus. Ce n’est qu’une suggestion, pas une facture.",
  "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament, plus {0} par heure d’impression pour l’usure et ton travail, arrondi au-dessus. Ce n’est qu’une suggestion, pas une facture.",
  "{0}: {1} ({2} of filament, {3} print time)": "{0} : {1} ({2} de filament, {3} d’impression)",
- "Copied: {0}, {1}": "Copié : {0}, {1}"
+ "Copied: {0}, {1}": "Copié : {0}, {1}",
+ "For the next print": "Pour la prochaine impression",
+ "For the next {0} prints": "Pour les {0} prochaines impressions",
+ "Load {0} spool": "Charger {0} bobine",
+ "Load {0} spools": "Charger {0} bobines",
+ "{0} more spool to load": "Encore {0} bobine à charger",
+ "{0} more spools to load": "Encore {0} bobines à charger",
+ "left nozzle": "buse gauche",
+ "right nozzle": "buse droite",
+ "Loaded": "C’est chargé",
+ "Not detected yet: {0}": "Pas encore détecté : {0}",
+ "{0} goes back to {1}": "{0} retourne en {1}",
+ "{0} goes back into the storage": "{0} retourne au stock",
+ "All loaded": "Tout est chargé"
 }

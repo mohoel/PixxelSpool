@@ -96,7 +96,7 @@ function connectLive() {
       note([]); const said = toast.t;
       queueFor(msg.spool).then((en) => { if (en && toast.t === said && !$("#toast").hidden) note([{ label: L("Start print"), run: () => queueForStart(en) }]); });      // a print waits for it: offered in the same note
     }
-    if (msg.type === "changed") { await liveRefresh().catch(() => {}); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
+    if (msg.type === "changed") { await liveRefresh().catch(() => {}); if (view === "print" && queueData && !loadWin) loadQueue(); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
     if (msg.type === "notices") { setBell(msg); if (view === "tools") loadMsgs(); }
     if (msg.type === "queue" && (view === "print" || queueData)) loadQueue();
     if (msg.type === "timelapse" && lapData) loadLapse(0);      // a picture or a video came from a printer

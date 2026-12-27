@@ -5338,5 +5338,18 @@
  "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament und Strom, dazu {0} je Druckstunde für Verschleiß und deine Arbeit, aufgerundet. Nur ein Vorschlag, keine Rechnung.",
  "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament, dazu {0} je Druckstunde für Verschleiß und deine Arbeit, aufgerundet. Nur ein Vorschlag, keine Rechnung.",
  "{0}: {1} ({2} of filament, {3} print time)": "{0}: {1} ({2} Filament, {3} Druckzeit)",
- "Copied: {0}, {1}": "Kopiert: {0}, {1}"
+ "Copied: {0}, {1}": "Kopiert: {0}, {1}",
+ "For the next print": "Für den nächsten Druck",
+ "For the next {0} prints": "Für die nächsten {0} Drucke",
+ "Load {0} spool": "{0} Rolle einlegen",
+ "Load {0} spools": "{0} Rollen einlegen",
+ "{0} more spool to load": "Noch {0} Rolle einlegen",
+ "{0} more spools to load": "Noch {0} Rollen einlegen",
+ "left nozzle": "linke Düse",
+ "right nozzle": "rechte Düse",
+ "Loaded": "Eingelegt",
+ "Not detected yet: {0}": "Noch nicht erkannt: {0}",
+ "{0} goes back to {1}": "{0} zurück nach {1}",
+ "{0} goes back into the storage": "{0} zurück ins Lager",
+ "All loaded": "Alles drin"
 }
