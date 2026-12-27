@@ -48,5 +48,5 @@
 @media (prefers-reduced-motion: reduce) { .pi-end.on, .pi-end.on *, .wiznext #wiznext.glow { animation: none; } }
 :root.calm .pi-end.on, :root.calm .pi-end.on *, :root.calm .wiznext #wiznext.glow { animation: none; }
 #wizintro { min-height: 100%; align-content: center; }   /* tall phone screens: the film sits in the middle, not at the top */
-.filmdlg .pi-stage { max-width: min(100%, calc((100dvh - 330px) * 1.538)); }   /* the storage film: the controls stay in view */
+.filmdlg .pi-stage { max-width: min(100%, calc((100dvh - 340px) * 1.538)); }   /* the storage film: the controls stay in view */
 @media (prefers-reduced-motion: reduce) { .pi-cap { transition: none; } }

@@ -22,6 +22,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Druck starten ohne Scrollen:** Das Fenster passt jetzt ganz auf einen Laptop. Schlagwörter, Designer und Lizenz stehen unter dem Bild, und „Druck starten“ und „Die Druckplatte ist leer“ bleiben immer im Blick, auch bei vielen Farben.
 
 ### Behoben
+- **„Lager einrichten“ war schwarz und zerrissen:** Das Fenster mit dem kurzen Film füllte den ganzen Bildschirm, im Einrichtungsassistenten und beim „?“ im Lager. Es ist wieder ein normales Fenster.
 - **Eine bekannte Farbe galt als unbekannt:** Bambu Lab schreibt dieselbe Farbe auf den Tags manchmal mit einer Null mehr (A01-W02 statt A01-W2, zum Beispiel PLA Matte Elfenbeinweiß). PixxelSpool kennt jetzt beides.
 - **Eine Rolle in unbekannter Farbe ging verloren,** wenn die nächste gescannt wurde, bevor du gesagt hast, welche Farbe es ist. In einer Lieferung wartet sie jetzt unter „noch nicht eingelagert“, sonst sagt es dir eine Meldung.
 - **Ein freigehaltener Platz für eine bestellte Farbe** verfiel, sobald die Rolle erst in die Reserve oder ins AMS kam. Er bleibt jetzt frei, bis die Rolle ihren Platz hat.

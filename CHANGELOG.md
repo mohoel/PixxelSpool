@@ -22,6 +22,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Starting a print without scrolling:** the window now fits on a laptop. Tags, designer and license are below the picture, and “Start print” and “The build plate is empty” always stay in sight, also with many colors.
 
 ### Fixed
+- **“Setting up storage” was black and torn apart:** the window with the short film filled the whole screen, in the setup wizard and at the “?” of the storage. It is a normal window again.
 - **A known color was asked about as unknown:** Bambu Lab writes the same color on its tags sometimes with a zero more (A01-W02 instead of A01-W2, PLA Matte Ivory White for example). PixxelSpool now knows both.
 - **A spool of an unknown color got lost** when the next one was scanned before you had said what it is. In a delivery it now waits under "not stored yet", otherwise a message says so.
 - **A slot kept free for an ordered color** was given up as soon as the spool went into the reserve or the AMS first. It now stays free until the spool has its slot.
