@@ -1,6 +1,8 @@
 """What everything about spools shares: the query for a spool, its history, the error the interface shows."""
 from __future__ import annotations
 
+import json
+import re
 import sqlite3
 from typing import Optional
 
@@ -30,6 +32,38 @@ def row(r: Optional[sqlite3.Row]) -> Optional[dict]:
 def log(conn: sqlite3.Connection, spool_id: Optional[int], action: str, detail: str = "") -> None:
     conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, ?, ?)",
                  (spool_id, action, detail))
+
+
+def variant_key(variant_id: Optional[str]) -> str:
+    """The color code of a Bambu Lab tag without leading zeros: the same color is "A01-W2" on one spool and "A01-W02" on another."""
+    return re.sub(r"(-[A-Z]+)0+(?=\d)", r"\1", str(variant_id or "").strip().upper())
+
+
+TWO_COLORS = {"A06-D00"}       # PLA Silk+ Titan Gray and Silver: only the color on the tag says which
+
+
+def product_of_variant(conn: sqlite3.Connection, variant_id: Optional[str], rgba: Optional[str] = None) -> Optional[int]:
+    """The color a tag's code stands for: as assigned by hand, else as in the catalog, else the same without leading zeros.
+    rgba: the color on the tag, for the code that Bambu Lab wrote on two colors (TWO_COLORS)."""
+    if not variant_id:
+        return None
+    m = (conn.execute("SELECT product_id AS id FROM tag_map WHERE variant_id = ?", (variant_id,)).fetchone()
+         or conn.execute("SELECT id FROM products WHERE variant_id = ?", (variant_id,)).fetchone())
+    if m:
+        return m["id"]
+    key = variant_key(variant_id)
+    stem = re.match(r".*-[A-Z]+", key)
+    if not stem:
+        return None
+    near = conn.execute("SELECT id, variant_id, colors FROM products WHERE substr(variant_id, 1, ?) = ? ORDER BY id", (len(stem[0]), stem[0])).fetchall()
+    hit = next((r for r in near if variant_key(r["variant_id"]) == key), None)
+    if hit:
+        if variant_id in TWO_COLORS:
+            want = "#" + str(rgba or "")[:6].upper()
+            hit = next((r for r in near if json.loads(r["colors"] or "[]")[:1] == [want]), hit)
+        return hit["id"]
+    m = next((r for r in conn.execute("SELECT variant_id, product_id FROM tag_map ORDER BY variant_id") if variant_key(r["variant_id"]) == key), None)
+    return m["product_id"] if m else None
 
 
 def get_spool(conn: sqlite3.Connection, spool_id: int) -> dict:

@@ -21,15 +21,10 @@ def handle_scan(conn: sqlite3.Connection, tag: dict, ask_order: bool = False) ->
             conn.execute("UPDATE spools SET tag_json = ? WHERE id = ?", (json.dumps(tag), known["id"]))
         return {"kind": "known", "tag": tag, "spool": logic.get_spool(conn, known["id"])}
 
-    m = conn.execute("SELECT product_id FROM tag_map WHERE variant_id = ?",
-                     (tag["variant_id"],)).fetchone()
-    if m is None:  # the Bambu catalog knows the tag's variant id
-        m = conn.execute("SELECT id AS product_id FROM products WHERE variant_id = ?",
-                         (tag["variant_id"],)).fetchone()
-    if m is None:
+    product_id = logic.product_of_variant(conn, tag["variant_id"], tag.get("color_rgba"))
+    if product_id is None:
         return {"kind": "unmapped", "tag": tag, "candidates": candidates_for(conn, tag)}
 
-    product_id = m["product_id"]
     if tag.get("color_rgba"):
         conn.execute("UPDATE products SET hex = ? WHERE id = ? AND hex IS NULL",
                      ("#" + tag["color_rgba"][:6], product_id))
@@ -235,7 +230,7 @@ def batch_preview(conn: sqlite3.Connection, tag: dict, before: list = ()) -> dic
     try:
         reserve = tidying.has_reserve(conn)
         for t in before:
-            if t.get("tray_uid") == tag.get("tray_uid") or t.get("variant_id") != tag.get("variant_id"):
+            if t.get("tray_uid") == tag.get("tray_uid") or logic.variant_key(t.get("variant_id")) != logic.variant_key(tag.get("variant_id")):
                 continue
             p = handle_scan(conn, t)        # links an unscanned spool of the stock
             if p["kind"] == "new":

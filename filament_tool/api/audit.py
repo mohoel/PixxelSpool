@@ -55,11 +55,10 @@ def _audit_seeds(conn: sqlite3.Connection, tag: dict) -> list:
     """Unscanned spools (in a place, not in the AMS) of the color a tag PixxelSpool doesn't know yet stands for."""
     if tag.get("plain") or not tag.get("variant_id"):
         return []
-    m = (conn.execute("SELECT product_id FROM tag_map WHERE variant_id = ?", (tag["variant_id"],)).fetchone()
-         or conn.execute("SELECT id AS product_id FROM products WHERE variant_id = ?", (tag["variant_id"],)).fetchone())
+    pid = logic.product_of_variant(conn, tag["variant_id"], tag.get("color_rgba"))
     return [dict(r) for r in conn.execute(
         "SELECT id, slot_id FROM spools WHERE product_id = ? AND tray_uid IS NULL AND status != 'empty' AND ams_slot IS NULL "
-        "AND slot_id IS NOT NULL ORDER BY in_cabinet DESC, is_refill, id", (m["product_id"],))] if m else []
+        "AND slot_id IS NOT NULL ORDER BY in_cabinet DESC, is_refill, id", (pid,))] if pid else []
 
 
 def _audit_apply(conn: sqlite3.Connection, spool_id: int, tag: dict):

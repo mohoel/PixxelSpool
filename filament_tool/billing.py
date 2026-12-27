@@ -7,7 +7,7 @@ import sqlite3
 from datetime import date, datetime
 from typing import Optional
 
-from . import creditbook, orderbook, settings, shoplist
+from . import creditbook, logic, orderbook, settings, shoplist
 
 # --- shop invoices (PDF): the prices really paid for an order -------------------------------------------------------
 
@@ -21,8 +21,8 @@ def _inv_product(conn: sqlite3.Connection, ln: dict) -> Optional[sqlite3.Row]:
     r = conn.execute(q + "p.variant_id = ?", (ln["variant"],)).fetchone() if ln.get("variant") else None
     if not r and ln.get("code"):
         r = conn.execute(q + "p.bambu_no = ?", (ln["code"],)).fetchone()
-    if not r and ln.get("variant"):             # a chip assigned to a color by hand
-        r = conn.execute(q + "p.id = (SELECT product_id FROM tag_map WHERE variant_id = ?)", (ln["variant"],)).fetchone()
+    if not r and ln.get("variant"):             # a chip assigned to a color by hand, or written with other zeros
+        r = conn.execute(q + "p.id = ?", (logic.product_of_variant(conn, ln["variant"]),)).fetchone()
     return r
 
 
