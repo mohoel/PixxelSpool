@@ -14,6 +14,7 @@ from ..live import MOCK, broadcast
 from ..web import Body, Router
 from . import audit, machines
 
+log = logging.getLogger("scan")
 router = Router()
 
 last_scan: Optional[dict] = None
@@ -89,12 +90,23 @@ def _plain_scan(tag: dict, source: str) -> None:
         stickers.queue(uid, o["what"], o["id"], o["url"])
     result["uid"] = uid         # the window that waits for a sticker asks about one that is on something else (stickers.js)
     last_scan = result
+    _note(tag, source, result["kind"], result.get("spool"))
     if result["kind"] in ("known", "linked") and result.get("spool") and str(result["spool"]["tray_uid"]).startswith("NFC-"):     # the AMS can't read it
         machines.may_go_in(result["spool"]["id"])
     broadcast({"type": "scan", "result": result, **_on_scale(source)})
     clocks.scanned(source, result)
     if result["kind"] == "linked":
         broadcast({"type": "changed"})
+
+
+def _note(tag: dict, source: str, kind: str, spool: Optional[dict] = None, during: str = "") -> None:
+    """One line per scan in the log: which reader, what came out and the color code on the tag. No serial number of the tag:
+    a known spool is named by its number in PixxelSpool."""
+    r = None if source == "usb" else wireless_reader.entry(source)
+    what = "sticker" if tag.get("plain") else " ".join(str(x) for x in (tag.get("variant_id"), tag.get("detailed_type") or tag.get("filament_type"),
+                                                                       "#" + str(tag.get("color_rgba") or "")[:6]) if x)
+    log.info("%s%s: %s, %s%s", r["name"] if r else "USB reader" if source == "usb" else source, f" ({during})" if during else "", kind, what,
+             f", spool {spool['id']}, slot {spool.get('slot_id') or '-'}" if spool and spool.get("id") else "")
 
 
 def _own_way(uid: str) -> bool:
@@ -121,6 +133,7 @@ def on_tag(tag: dict, source: str = "usb") -> None:
     if audit.walk["active"] and not (tag.get("plain") and _own_way(tag["uid"])):
         audit.scan(tag)
         clocks.scanned(source, audit.walk["last"])
+        _note(tag, source, (audit.walk["last"] or {}).get("kind") or "-", (audit.walk["last"] or {}).get("spool"), "stock check")
         return
     if tag.get("plain"):
         _plain_scan(tag, source)
@@ -130,16 +143,19 @@ def on_tag(tag: dict, source: str = "usb") -> None:
             if batch["active"]:
                 if any(t["tray_uid"] == tag["tray_uid"] for t in batch["tags"]):
                     broadcast({"type": "batch", "dup": True, **_batch_state()})
+                    _note(tag, source, "on the list already", during="storing several")
                     clocks.scanned(source, {"kind": "test"})
                     return
                 with db.session() as conn:
                     preview = scanning.batch_preview(conn, tag, batch["tags"])
                 batch_set(tags=batch["tags"] + [tag], items=batch["items"] + [preview])
                 clocks.scanned(source, preview)
+                _note(tag, source, preview["kind"], preview.get("spool"), "storing several")
                 return
     with db.session(write=True) as conn:
         result = scanning.handle_scan(conn, tag, ask_order=True)
     last_scan = result
+    _note(tag, source, result["kind"], result.get("spool"))
     broadcast({"type": "scan", "result": result, **_on_scale(source)})
     clocks.scanned(source, result)
 

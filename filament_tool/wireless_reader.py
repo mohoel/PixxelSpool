@@ -300,6 +300,12 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
               grams=None if grams is None else int(round(grams)), steady=payload.get("steady") is True, on=payload.get("on") is True,
               cell=payload["cell"] if payload.get("cell") in ("ok", "none", "range") else None,
               calibrated=payload["calibrated"] if isinstance(payload.get("calibrated"), bool) else None)
+    now = "missing" if st["nfc"] is False else "shaky" if st["shaky"] else "ok"
+    if now != st.get("nfc_told", "ok"):       # once per change, not with every message
+        log.log(logging.INFO if now == "ok" else logging.WARNING, "%s: %s", reader["name"], {
+            "missing": "the NFC module (PN532) does not answer", "shaky": "the NFC module (PN532) answers with dropouts, perhaps a loose contact",
+            "ok": "the NFC module (PN532) answers again"}[now])
+    st["nfc_told"] = now
     kind = "scale" if payload.get("kind") == "scale" else "reader"
     hw = str(payload.get("hw") or "")[:60]       # sent since firmware 0.4.0 (board can change after reflashing)
     ip = _ip(payload.get("ip")) or _ip(client_ip)   # #106: link to the reader's own page
