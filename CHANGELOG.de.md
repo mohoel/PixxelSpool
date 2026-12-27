@@ -8,6 +8,17 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.5.1] – unveröffentlicht
+
+### Geändert
+- **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
+- **Das Protokoll** hält zu jedem Scan fest, welcher Leser es war, was herauskam und welche Farbkennung auf dem Tag steht, nie die Seriennummer. Dazu Aussetzer des NFC-Moduls am kabellosen Leser.
+
+### Behoben
+- **Eine bekannte Farbe galt als unbekannt:** Bambu Lab schreibt dieselbe Farbe auf den Tags manchmal mit einer Null mehr (A01-W02 statt A01-W2, zum Beispiel PLA Matte Elfenbeinweiß). PixxelSpool kennt jetzt beides.
+- **Eine Rolle in unbekannter Farbe ging verloren,** wenn die nächste gescannt wurde, bevor du gesagt hast, welche Farbe es ist. In einer Lieferung wartet sie jetzt unter „noch nicht eingelagert“, sonst sagt es dir eine Meldung.
+- **Ein freigehaltener Platz für eine bestellte Farbe** verfiel, sobald die Rolle erst in die Reserve oder ins AMS kam. Er bleibt jetzt frei, bis die Rolle ihren Platz hat.
+
 ## [1.5.0] – 2026-12-27
 
 **Eine neu gestaltete Oberfläche und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen auf jedem Gerät **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,

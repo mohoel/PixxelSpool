@@ -8,6 +8,17 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.5.1] – unreleased
+
+### Changed
+- **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
+- **The log** says of every scan which reader it was, what came out and the color code on the tag, never its serial number, and when the NFC module of a wireless reader drops out.
+
+### Fixed
+- **A known color was asked about as unknown:** Bambu Lab writes the same color on its tags sometimes with a zero more (A01-W02 instead of A01-W2, PLA Matte Ivory White for example). PixxelSpool now knows both.
+- **A spool of an unknown color got lost** when the next one was scanned before you had said what it is. In a delivery it now waits under "not stored yet", otherwise a message says so.
+- **A slot kept free for an ordered color** was given up as soon as the spool went into the reserve or the AMS first. It now stays free until the spool has its slot.
+
 ## [1.5.0] – 2026-12-27
 
 **A new design, and new things to watch, to plan and to save.** Printers, AMS and reader stand **in the same place** on every device. The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,

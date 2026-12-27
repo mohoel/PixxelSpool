@@ -499,7 +499,7 @@ function startDelivery(order, parcel, pname) {
   // of one parcel: the color may be in another one too; what comes in counts from what is on the way now
   const allLeft = (id) => (insights?.shopping?.noted || []).filter((x) => x.id === id && x.state === "ordered" && (x.order || "") === order).reduce((a, x) => a + (x.qty || 1), 0);
   delivLast = null;
-  deliv = { order, parcel: parcel || "", title: pname || L("Delivery"), auto: pref("delivAuto", "0") === "1",
+  deliv = { order, parcel: parcel || "", title: pname || L("Delivery"), auto: pref("delivAuto", "1") === "1",
     items: its.map((x) => ({ id: x.id, line: x.line, cn: cname(x), name: `${x.line} ${cname(x)}`, hex: x.hex, colors: x.colors, want: (x.qty ?? 1) + before(x.id), from: allLeft(x.id) + before(x.id), refill: !!x.refill, price: x.price })), seen: {} };
   deliv.seen = Object.fromEntries(deliv.items.map((it) => [it.id, before(it.id)]));
   deliv.where = Object.fromEntries(came.filter((x) => x.slots?.some(Boolean)).map((x) => [x.id, x.slots.filter(Boolean)]));
@@ -581,7 +581,7 @@ function drawDelivery() {
       <span class="dbcount">${ring}<b>${got}</b><span>/${all}</span></span>
       <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized. Store it, then scan the next one.")) : gap && deliv.min ? esc(gap.text) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
       <span class="chev">›</span></div>
-    ${missed.length ? `<div class="dbstore dbmiss"><span class="grow"><b>${esc(Lp(missed.length, "{0} spool was not stored yet:", "{0} spools were not stored yet:"))}</b> ${esc(missed.map((m) => cname(m.product)).join(", "))}</span>
+    ${missed.length ? `<div class="dbstore dbmiss"><span class="grow"><b>${esc(Lp(missed.length, "{0} spool was not stored yet:", "{0} spools were not stored yet:"))}</b> ${esc(missed.map(missedName).join(", "))}</span>
       <button class="small" data-dbdrop>${L("Discard")}</button><button class="small primary" data-dbmissed>${L("Store")}</button></div>` : ""}
     ${gap && !wait ? `<div class="dbstore dbgap"><span class="grow">${esc(gap.text)}</span><button class="small" data-gap>${esc(gap.go)}</button></div>` : ""}
     ${!wait && deliv.auto && delivLast ? `<div class="dbstore dbin"><span class="dbsw">${sw(delivLast)}</span><span class="grow"><b>${esc(delivLast.name)}</b> → <b class="dbslot">${esc(delivLast.slot || "–")}</b></span>
@@ -612,11 +612,13 @@ function drawDelivery() {
     e.target.disabled = true;
     autoQ = autoQ.then(async () => {
       const wasNew = panel?.kind === "new" ? panel : null;
-      for (const m of [...(deliv?.missed || [])]) try { await autoStore(m.tag, m.product); } catch (err) { toast(tr(err.message)); break; }
+      for (const m of (deliv?.missed || []).filter((m) => m.product)) try { await autoStore(m.tag, m.product); } catch (err) { toast(tr(err.message)); break; }
       if (wasNew) {         // the spool scanned last still waits for its own tap; BES-2: its slot may be taken now
         try { Object.assign(wasNew, await api(`api/propose/${wasNew.product.id}`), { msg: "" }); } catch (err) { wasNew.msg = tr(err.message); }
         panel = wasNew; render();
       }
+      const un = (deliv?.missed || []).find((m) => !m.product);
+      if (un) try { await askMissed(un); } catch (err) { toast(tr(err.message)); }
       drawDelivery();
     });
   });

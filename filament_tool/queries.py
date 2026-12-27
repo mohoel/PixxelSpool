@@ -49,7 +49,8 @@ def overview(conn: sqlite3.Connection) -> dict:
         sl = next((x for x in slots if x["id"] == sid and not x["spools"]), None)
         r = sl and conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
         if r:
-            sl["keep"] = dict(r)
+            here = shelves.waits_for_slot(conn, pid)
+            sl["keep"] = {**dict(r), "here": bool(here), "at": here["slot_id"] if here else None}      # it came and waits: in the reserve or in the AMS
     stats = {
         "cabinet_slots": sum(1 for s in slots if s["kind"] == "cabinet"),
         "cabinet_used": sum(1 for s in spools if s["in_cabinet"]),

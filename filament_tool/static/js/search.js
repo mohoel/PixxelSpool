@@ -61,7 +61,9 @@ document.addEventListener("click", async (e) => {
 async function keptSlot(sl) {
   const p = sl.keep;
   const v = await ask(`<div class="lockwhat">${sw(p)}<b>${esc(`${p.line} ${cname(p)}`)}</b></div>
-    <p class="sub">${esc(L("This color is on the way. Tidying up kept the slot free for it: when the spool arrives and you scan it, it goes here. After that the slot is a normal slot again."))}</p>`,
+    <p class="sub">${esc(!p.here ? L("This color is on the way. Tidying up kept the slot free for it: when the spool arrives and you scan it, it goes here. After that the slot is a normal slot again.")
+      : p.at ? L("A spool of this color is here already, in the reserve ({0}). The slot stays free until it is put here. After that it is a normal slot again.", p.at)
+        : L("A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again."))}</p>`,
     { html: true, block: true, cls: "simple stack", title: L("{0} is kept free", sl.id), ok: L("Got it"), noCancel: true, extra: [{ label: L("Release the slot"), value: "off" }] });
   if (v !== "off") return;
   try { await api("api/slots/keep", { method: "POST", body: { remove: [sl.id] } }); await refresh(); toast(L("The slot is free for every color again.")); }

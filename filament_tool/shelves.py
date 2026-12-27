@@ -141,15 +141,22 @@ def unkeep(conn: sqlite3.Connection, slot_ids: list) -> int:
                for sid in dict.fromkeys(slot_ids))
 
 
+def waits_for_slot(conn: sqlite3.Connection, product_id: int) -> Optional[sqlite3.Row]:
+    """A spool of this color that is here without a slot in the storage: in the reserve (slot_id) or in the AMS."""
+    return conn.execute("SELECT id, slot_id FROM spools WHERE product_id = ? AND status != 'empty' AND in_cabinet = 0 "
+                        "ORDER BY slot_id IS NULL, id LIMIT 1", (product_id,)).fetchone()
+
+
 def clean_keeps(conn: sqlite3.Connection) -> None:
-    """Slots kept for colors on the way: gone once the color is no longer on order (shopping list) or has its slot."""
+    """Slots kept for colors on the way: gone once the color has its slot, or is no longer on order (shopping list) and no
+    spool of it waits for one (it came and went into the reserve or the AMS first)."""
     if not conn.execute("SELECT 1 FROM slot_keep LIMIT 1").fetchone():
         return
     from . import settings
     on_way = {int(e["id"]) for e in settings.load().get("shop_list") or [] if e.get("state") == "ordered" and str(e.get("id", "")).isdigit()}
     for sid, pid in db.slot_keeps(conn).items():
         placed = conn.execute("SELECT 1 FROM spools WHERE product_id = ? AND in_cabinet = 1 AND slot_id IS NOT NULL", (pid,)).fetchone()
-        if pid not in on_way or placed:
+        if placed or pid not in on_way and not waits_for_slot(conn, pid):
             conn.execute("DELETE FROM slot_keep WHERE (cabinet, row, pos) = (SELECT cabinet, row, pos FROM slots WHERE id = ?)", (sid,))
 
 

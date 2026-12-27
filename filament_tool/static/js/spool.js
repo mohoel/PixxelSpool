@@ -632,6 +632,8 @@ function renderUnmapped(el, p) {
     p.sending = true;
     try {
       const r = await api("api/map", { method: "POST", body: { tag: t, ...body } });
+      const pr = r.product || r.spool && { ...r.spool, id: r.spool.product_id };      // the color is known now: also for the ones of it that still wait
+      if (pr) (deliv?.missed || []).forEach((m) => { if (!m.product && m.tag.variant_id === t.variant_id) m.product = missedProduct(pr); });
       if (panel && panel !== p) missedNew(panel.tag, r); else handleScan(r);      // the next spool was scanned meanwhile: its card stays
     } catch (e) {
       if (panel !== p) return toast(tr(e.message));
@@ -670,11 +672,22 @@ function delivStored(s, tag, later = false) {
   if (deliv && tabbarOn()) { panel = null; render(); highlight(s.slot_id); drawDelivery(); } else showSpool(s, tag);
 }
 const delivMissing = (pid) => (insights?.shopping?.noted || []).some((x) => x.id === pid && x.state === "ordered" && (x.order || "") === deliv?.order);
+const missedProduct = (p) => ({ id: p.id, line: p.line, name_de: p.name_de, name_en: p.name_en, color_name: p.color_name });
+const missedName = (m) => (m.product ? cname(m.product) : `${m.tag.detailed_type || m.tag.filament_type || L("Spool")} #${String(m.tag.color_rgba || "").slice(0, 6).toUpperCase()}`);
+// "Store" in the delivery bar, for a spool of an unknown color: which one it is, as right after its scan
+async function askMissed(m) {
+  if (!products) await loadProducts();
+  if (view !== "storage") showView("storage");
+  missedNew(m.tag);       // the spool scanned last still waits as well
+  if (deliv) { deliv.missed = (deliv.missed || []).filter((x) => x !== m); setPref("deliv", JSON.stringify(deliv)); }
+  panel = { kind: "unmapped", tag: m.tag, candidates: products }; render();
+}
 // the next spool was scanned before this one was stored: it must not get lost without a word
 function missedNew(tag, p = panel) {
-  if (p?.kind !== "new" || p.storing || p.tag.tray_uid === tag?.tray_uid) return;      // storing: it is on its way
-  if (!deliv) return toast(L("{0} was not stored. Scan the spool again.", cname(p.product)));
-  deliv.missed = [...(deliv.missed || []).filter((m) => m.tag.tray_uid !== p.tag.tray_uid), { tag: p.tag, product: { id: p.product.id, line: p.product.line, name_de: p.product.name_de, name_en: p.product.name_en, color_name: p.product.color_name } }];
+  if (!["new", "unmapped"].includes(p?.kind) || p.storing || p.sending || p.tag.tray_uid === tag?.tray_uid) return;      // storing: it is on its way
+  const m = { tag: p.tag, product: p.kind === "new" ? missedProduct(p.product) : null };      // null: a color PixxelSpool does not know yet
+  if (!deliv) return toast(L("{0} was not stored. Scan the spool again.", missedName(m)));
+  deliv.missed = [...(deliv.missed || []).filter((x) => x.tag.tray_uid !== p.tag.tray_uid), m];
   setPref("deliv", JSON.stringify(deliv)); beep(false);
 }
 

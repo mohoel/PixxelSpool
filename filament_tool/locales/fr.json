@@ -5283,5 +5283,9 @@
  "Sticker recognized. Leave it on the reader until it beeps.": "Autocollant reconnu. Laisse-le sur le lecteur jusqu’au bip.",
  "Link for your phone still missing": "Lien pour le téléphone encore absent",
  "Not written yet": "Pas encore écrit",
- "Hold the sticker still on the reader again until it beeps.": "Repose l’autocollant sur le lecteur sans bouger, jusqu’au bip."
+ "Hold the sticker still on the reader again until it beeps.": "Repose l’autocollant sur le lecteur sans bouger, jusqu’au bip.",
+ "Kept free for a spool that has no slot yet": "Réservé pour une bobine qui n’a pas encore d’emplacement",
+ "is here": "est là",
+ "A spool of this color is here already, in the reserve ({0}). The slot stays free until it is put here. After that it is a normal slot again.": "Une bobine de cette couleur est déjà là, dans la réserve ({0}). L’emplacement reste libre jusqu’à ce qu’elle y soit rangée. Ensuite, il redevient un emplacement normal.",
+ "A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again.": "Une bobine de cette couleur est déjà là, dans l’AMS. L’emplacement reste libre jusqu’à ce qu’elle y soit rangée. Ensuite, il redevient un emplacement normal."
 }
