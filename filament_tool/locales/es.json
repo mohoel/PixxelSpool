@@ -5287,5 +5287,7 @@
  "Kept free for a spool that has no slot yet": "Reservado para una bobina que aún no tiene sitio",
  "is here": "ya está",
  "A spool of this color is here already, in the reserve ({0}). The slot stays free until it is put here. After that it is a normal slot again.": "Ya hay una bobina de este color, en la reserva ({0}). El sitio queda reservado hasta que se coloque aquí. Después vuelve a ser un sitio normal.",
- "A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again.": "Ya hay una bobina de este color, en el AMS. El sitio queda reservado hasta que se coloque aquí. Después vuelve a ser un sitio normal."
+ "A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again.": "Ya hay una bobina de este color, en el AMS. El sitio queda reservado hasta que se coloque aquí. Después vuelve a ser un sitio normal.",
+ "The length is estimated from the weight and the density of each material, as in Bambu Studio.": "La longitud se calcula a partir del peso y la densidad de cada material, como en Bambu Studio.",
+ "Filament printed": "Filamento impreso"
 }

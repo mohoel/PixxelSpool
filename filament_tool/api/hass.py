@@ -11,7 +11,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import auth, bambu, camera, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings, stats, taps, watcher
+from .. import auth, bambu, camera, clocks, db, habuttons, halink, insights, lengths, live, logic, notices, push, queries, settings, stats, taps, watcher
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -221,6 +221,8 @@ def ha_state(request: Request):
     q = queue.view()
     with db.session() as conn:
         shop = insights.shop_view(conn)
+        # everything printed so far: grams, and metres as in the statistics
+        printed = {"grams": round(conn.execute("SELECT TOTAL(grams) FROM prints").fetchone()[0]), "m": round(lengths.total(conn), 1)}
         gone = [r for r in queries.used_up(conn, 500) if (r.get("emptied_at") or r.get("updated_at") or "") >= time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))]
     nm = lambda p: " ".join(x for x in (p.get("line"), (p.get("name_de") if lang == "de" else p.get("name_en")) or p.get("color_name")) if x)
     col = lambda p: {"name": nm(p), "hex": p.get("hex"), "product": p.get("product_id") or p.get("id")}      # "low" lists spools, the others colors
@@ -269,6 +271,7 @@ def ha_state(request: Request):
                       "overflow": stats.get("overflow"), "in_ams": stats.get("in_ams"), "unscanned": stats.get("unscanned")},
             "today": {"grams": (ov.get("used_today") or {}).get("grams"), "cost": (ov.get("used_today") or {}).get("cost"),
                       "prints": ov.get("prints_today")},
+            "printed": printed,
             "days": _ha_days(),
             "shopping": buy,
             "queue": [{**_ha_print(e), "printer": e.get("printer"), "printer_now": e.get("printer_now"), "ready": e.get("ready"), "start_at": e.get("start_at")} for e in q["entries"]],

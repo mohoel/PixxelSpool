@@ -75,7 +75,7 @@ EXTRA = [
     "Spools in storage (list)",
     "One sensor for each spool", "Print paused", "Print resumed",
     "To buy",
-    "Filament cost today",
+    "Filament cost today", "Filament printed",
     "Time left",
     "Next print",
     "Current spool",

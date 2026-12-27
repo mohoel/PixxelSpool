@@ -10,6 +10,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [1.5.1] – unveröffentlicht
 
+### Neu
+- **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, für jeden Zeitraum und Drucker und für dein Lager. Alle bisherigen Drucke zählen mit. Geschätzt aus der Dichte des Materials, mit den Werten aus Bambu Studio. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
+
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
 - **Das Protokoll** hält zu jedem Scan fest, welcher Leser es war, was herauskam und welche Farbkennung auf dem Tag steht, nie die Seriennummer. Dazu Aussetzer des NFC-Moduls am kabellosen Leser.

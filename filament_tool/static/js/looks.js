@@ -110,7 +110,7 @@ const HA_EXTRA = ["each_spool"];      // off until switched on
 const haEntOff = () => new Set([...(SET().ha_off || []), ...HA_EXTRA.filter((k) => !(SET().ha_extra || []).includes(k))]);
 const HA_ENT = [
   ["PixxelSpool", "", [["spools", "Spools"], ["storage", "Spools in storage (list)"], ["each_spool", "One sensor for each spool"], ["free_slots", "Free storage slots"], ["shopping", "To buy"],
-    ["used_today", "Filament today"], ["cost_today", "Filament cost today"]]],
+    ["used_today", "Filament today"], ["cost_today", "Filament cost today"], ["filament_printed", "Filament printed"]]],
   ["Each printer", "", [["status", "Status"], ["progress", "Progress"], ["time_left", "Time left"],
     ["current_spool", "Current spool"], ["ams_slots", "AMS slots"], ["external_spools", "External spool holders"],
     ["not_enough_filament", "Not enough filament"], ["light", "Lamp"], ["camera", "Camera"], ["print_picture", "Picture of the print"]]],

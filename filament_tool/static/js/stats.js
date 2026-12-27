@@ -49,7 +49,7 @@ const stCard = (title, body, { sub = "", cls = "", id = "" } = {}) => `<div clas
 
 // the month chart: thin bars on a quiet grid. The line above shows the sum of the range, or the month you tap or point at
 const CH = {
-  grams: { ico: "spool", label: () => L("Filament"), title: () => L("Usage per month"), fmt: (v) => gkg(v) },
+  grams: { ico: "spool", label: () => L("Filament"), title: () => L("Usage per month"), fmt: (v) => gkg(v), info: () => L("The length is estimated from the weight and the density of each material, as in Bambu Studio.") },
   prints: { ico: "layers", label: () => L("Prints"), title: () => L("Prints per month"), fmt: (v) => Math.round(v).toLocaleString(NUMLOC()) },
   kwh: { ico: "layers", label: () => L("Prints"), title: () => L("Electricity of the prints"), fmt: (v) => fmtKwh(v) },
   total: { ico: "cash", label: () => L("Spending"), title: () => L("Spending per month"), fmt: (v) => money(v), info: () => L("Spending: what you paid for spools received in the chosen time (by the day they arrived), also for spools that are empty by now. Example: 12 spools this year for 230 €, even if 4 are used up.") },
@@ -97,7 +97,7 @@ function stRead(tab, month) {
   const key = statPick[tab], c = CH[key], rows = stRows(key), m = month && rows.find((x) => x.month === month), el = $(`#st${tab} .stread`); if (!el) return;
   const tot = key === "total" ? null : key === "prints" ? statsData.prints_total.count : stPowerSum(key) ?? statsData.prints_total[key], sum = tot ?? rows.reduce((a, x) => a + (x[key] || 0), 0), low = key === "cost" && (m ? m.unpriced : rows.some((x) => x.unpriced)), np = m && key !== "total" && key !== "dry_kwh" ? m.prints : 0;
   const note = m ? (key === "total" && m.spools ? Lp(m.spools, "{0} spool", "{0} spools") : tab === "power" ? stPowerNote(key, m) : "") : stNote(key);
-  el.innerHTML = `<span class="grow"><b>${low ? "≥ " : ""}${esc(c.fmt(m ? m[key] || 0 : sum))}</b><span class="sub">${esc([m ? monLong(m.month) : rangeName().trim(), note].filter(Boolean).join(" · "))}</span></span>${np ? `<button type="button" class="small" data-mprints="${m.month}">${esc(Lp(np, "{0} print", "{0} prints"))}<span class="chev" aria-hidden="true">›</span></button>` : ""}`;
+  el.innerHTML = `<span class="grow"><b>${low ? "≥ " : ""}${key === "grams" ? gkgLen(m ? m.grams : sum, (m || statsData.prints_total).m) : esc(c.fmt(m ? m[key] || 0 : sum))}</b><span class="sub">${esc([m ? monLong(m.month) : rangeName().trim(), note].filter(Boolean).join(" · "))}</span></span>${np ? `<button type="button" class="small" data-mprints="${m.month}">${esc(Lp(np, "{0} print", "{0} prints"))}<span class="chev" aria-hidden="true">›</span></button>` : ""}`;
   const b = el.querySelector("[data-mprints]"); if (b) b.onclick = () => monthPrints(b.dataset.mprints);
   document.querySelectorAll(`#st${tab} .stbar`).forEach((x) => { x.classList.toggle("on", x.dataset.m === month); x.setAttribute("aria-pressed", x.dataset.m === month); });
   $(`#st${tab} .stplot`)?.classList.toggle("has", !!m);
@@ -145,9 +145,9 @@ function drawStatsView() {
   const fresh = !st.spools && !st.empty_total && !pa.count;      // nothing in storage and nothing printed: no tiles full of zeros
   setHtml($("#stoverview"), fresh ? `<div class="tool stcard">${blankCard("shelf", L("No numbers yet"), L("Put your first spools into storage. Stock, usage and costs then appear here by themselves."), "storage", L("To the storage"))}</div>${ordOverview()}` : `<div class="shopkpis stkpis">${[
     { ico: "shelf", go: "storage", label: L("Spools in stock"), val: st.spools, note: st.empty_total ? esc(L("{0} used up so far", st.empty_total)) : "" },
-    { ico: "weigh", go: "storage", label: L("Filament in stock"), val: gkg(st.grams), note: st.spools ? esc(L("{0} per spool on average", gkg(st.grams / st.spools)).replace(/^Ø /, "Ø\u00a0")) : "" },
+    { ico: "weigh", go: "storage", label: L("Filament in stock"), val: gkgLen(st.grams, st.m), note: st.spools ? esc(L("{0} per spool on average", gkg(st.grams / st.spools)).replace(/^Ø /, "Ø\u00a0")) : "" },
     { ico: "cash", label: L("Stock value"), val: st.priced ? money(st.value) : "–", note: st.priced < st.spools ? esc(L("{0} of {1} spools with a price", st.priced, st.spools)) : "", info: L("Stock value: what the filament still in stock is worth, from the price of each spool times what is left on it. Empty spools don't count. Example: a 20 € spool with 250 g left counts 5 €.") },
-    { ico: "spool", go: "usage", label: L("Usage last 30 days").replace(/(\d) /, "$1\u00a0"), val: gkg(m30.grams), note: m30.cost ? atLeast(m30, money(m30.cost)) : "" },
+    { ico: "spool", go: "usage", label: L("Usage last 30 days").replace(/(\d) /, "$1\u00a0"), val: gkgLen(m30.grams, m30.m), note: m30.cost ? atLeast(m30, money(m30.cost)) : "" },
     { ico: "layers", go: "prints", label: L("Prints recorded"), val: pa.count.toLocaleString(NUMLOC()), note: pa.cost != null ? atLeast(pa, money(pa.cost)) : "" },
     ...(el.kwh != null ? [{ ico: "bolt", go: "power", label: L("Electricity"), val: fmtKwh(el.kwh), note: el.cost != null ? money(el.cost) : "" }] : []),
   ].map(stTile).join("")}</div>${ovCards(d)}${ordOverview()}`);
@@ -161,12 +161,12 @@ function drawStatsView() {
   const pic = (name) => { const p = printerData?.printers?.find((x) => (x.printer_name || x.name) === name); return `<span class="stpic">${printerPic(p)}</span>`; };
   if (!uk.includes(statPick.usage)) statPick.usage = "grams";
   setHtml($("#stusage"), !pa.count ? `<div class="tool stcard">${blankCard("layers", L("No prints yet"), L("Every print is recorded by itself, with its filament and its cost."))}</div>` : `<div class="shopkpis stkpis stpicks">
-      ${tile("usage", "grams", gkg(pt.grams), used > 1 ? esc(L("{0} per month on average", gkg(pt.grams / used))) : "")}
+      ${tile("usage", "grams", gkgLen(pt.grams, pt.m), used > 1 ? esc(L("{0} per month on average", gkg(pt.grams / used))) : "")}
       ${tile("usage", "prints", pt.count.toLocaleString(NUMLOC()), pt.count ? esc(L("{0} successful", pctFloor(pt.ok, pt.count))) : "")}</div>
     ${stChartCard("usage", uk)}
     <div class="ovgrid stgrid2">
       <div>${fl.length ? stCard(L("Most used"), stList("fil", fl.map((p) => ({ lead: sw(p), name: cname(p), sub: esc(p.line), val: gkg(p.grams), val2: pctOf(p.grams, pt.grams), pct: 100 * p.grams / mf, attr: `data-stfil="${p.id}"` }))), { sub: esc(rangeName()) }) : ""}</div>
-      <div>${bp.length ? stCard(L("By printer"), stList("prn", bp.map((b) => ({ lead: pic(b.printer), name: b.printer, sub: esc(Lp(b.count, "{0} print", "{0} prints")), val: gkg(b.grams), val2: b.cost != null ? atLeast(b, money(b.cost)) : "–", pct: 100 * b.grams / mg, attr: `data-stprn="${esc(b.printer)}"` })))) : ""}
+      <div>${bp.length ? stCard(L("By printer"), stList("prn", bp.map((b) => ({ lead: pic(b.printer), name: b.printer, sub: esc(Lp(b.count, "{0} print", "{0} prints")), val: gkgLen(b.grams, b.m), val2: b.cost != null ? atLeast(b, money(b.cost)) : "–", pct: 100 * b.grams / mg, attr: `data-stprn="${esc(b.printer)}"` })))) : ""}
       ${pj.length ? stCard(withI(esc(L("Projects")), ihelp(L("Prints you put into a project (open a print in Jobs › Prints), added up."))), stList("proj", pj.map((x) => ({ name: x.name, val: gkg(x.grams), val2: x.cost != null ? atLeast(x, money(x.cost)) : "", pct: 100 * x.grams / mp, attr: `data-stproj="${esc(x.name)}"`,
         sub: `${esc(Lp(x.count, "{0} print", "{0} prints"))} · <span class="nobr">${esc(dateShort(x.last))}</span>${x.kwh ? ` · <span class="nobr">${esc(L("Electricity"))} ${x.power != null ? money(x.power) : fmtKwh(x.kwh)}</span>` : ""}` })))) : ""}</div>
     </div>`);
@@ -221,7 +221,7 @@ function matParts(mats) {
   const keep = mats.length > 6 ? mats.slice(0, 5) : mats, rest = mats.slice(keep.length);
   const parts = keep.map((m) => ({ ...m, col: `var(--s${slot(m.material)})` }));
   if (rest.length) parts.push({ material: L("Other materials"), names: rest.map((m) => m.material).join(", "), col: "var(--s0)",
-    grams: rest.reduce((a, m) => a + m.grams, 0), spools: rest.reduce((a, m) => a + m.spools, 0) });
+    grams: rest.reduce((a, m) => a + m.grams, 0), m: rest.reduce((a, m) => a + (m.m || 0), 0), spools: rest.reduce((a, m) => a + m.spools, 0) });
   return parts;
 }
 const pctOf = (v, tot) => { const x = 100 * v / (tot || 1); return (x > 0 && x < 1 ? "<1" : Math.round(x)) + " %"; };
@@ -230,7 +230,7 @@ function ovCards(d) {
   // material
   const mp = matParts(st.materials), tot = st.grams;
   const mat = stCard(L("Stock by material"), `<div class="stseg" aria-hidden="true">${mp.filter((m) => m.grams > 0).map((m) => `<i style="flex:${m.grams} 1 0;background:${m.col}" title="${esc(`${m.material}${COLON}${gkg(m.grams)}`)}"></i>`).join("")}</div>
-    <ul class="strows stmats">${mp.map((m) => `<li><i class="stdot" style="background:${m.col}"></i><span class="grow"><span class="stname">${esc(m.material)}</span><span class="sub">${esc(m.names || Lp(m.spools, "{0} spool", "{0} spools"))}</span></span><span class="stval"><b>${gkg(m.grams)}</b><span class="sub">${pctOf(m.grams, tot)}</span></span></li>`).join("")}</ul>`, { cls: "ovcard", sub: gkg(tot) });
+    <ul class="strows stmats">${mp.map((m) => `<li><i class="stdot" style="background:${m.col}"></i><span class="grow"><span class="stname">${esc(m.material)}</span><span class="sub">${esc(m.names || Lp(m.spools, "{0} spool", "{0} spools"))}</span></span><span class="stval"><b>${gkgLen(m.grams, m.m)}</b><span class="sub">${pctOf(m.grams, tot)}</span></span></li>`).join("")}</ul>`, { cls: "ovcard", sub: gkg(tot) });
   // colors: every spool a slice in its own color, by hue (white, grey and black at the end), sized by what is left
   const cs = (st.colors || []).filter((c) => /^#?[0-9a-f]{6}/i.test(c.hex || "")).map((c) => ({ ...c, hex: "#" + String(c.hex).replace("#", "").slice(0, 6) }))
     .sort((a, b) => !!colsOf(a).length - !!colsOf(b).length || hueKey(a.hex) - hueKey(b.hex));      // several colors: last, a family of their own

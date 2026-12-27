@@ -10,6 +10,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [1.5.1] – unreleased
 
+### Added
+- **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, for any time and printer and for your storage. All prints so far count. Estimated from the density of the material, with the values of Bambu Studio. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
+
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
 - **The log** says of every scan which reader it was, what came out and the color code on the tag, never its serial number, and when the NFC module of a wireless reader drops out.

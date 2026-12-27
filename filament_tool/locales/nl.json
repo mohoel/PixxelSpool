@@ -5287,5 +5287,7 @@
  "Kept free for a spool that has no slot yet": "Vrijgehouden voor een spoel die nog geen plek heeft",
  "is here": "is er",
  "A spool of this color is here already, in the reserve ({0}). The slot stays free until it is put here. After that it is a normal slot again.": "Er is al een spoel van deze kleur, in de reserve ({0}). De plek blijft vrij tot die hier ligt. Daarna is het weer een gewone plek.",
- "A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again.": "Er is al een spoel van deze kleur, in de AMS. De plek blijft vrij tot die hier ligt. Daarna is het weer een gewone plek."
+ "A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again.": "Er is al een spoel van deze kleur, in de AMS. De plek blijft vrij tot die hier ligt. Daarna is het weer een gewone plek.",
+ "The length is estimated from the weight and the density of each material, as in Bambu Studio.": "De lengte is geschat uit het gewicht en de dichtheid van elk materiaal, zoals in Bambu Studio.",
+ "Filament printed": "Filament geprint"
 }

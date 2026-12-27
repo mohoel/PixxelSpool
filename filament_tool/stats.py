@@ -17,7 +17,7 @@ import zipfile
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import db, jsonfile, learning, settings
+from . import db, jsonfile, learning, lengths, settings
 from .brands import DEFAULT_NET_G
 from .logic import SPOOL_SELECT
 
@@ -869,16 +869,19 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     spools = [dict(r) for r in conn.execute(SPOOL_SELECT)]
     active = [s for s in spools if s["status"] != "empty"]
     by_mat: dict = {}
-    rest_g = value = 0.0
+    rest_g = value = rest_m = 0.0
     priced = 0
     for s in active:
         mat = {"SUPPORT": "Support", "SONSTIGES": "Other", "OTHER": "Other", "": "Other"}.get(db.material(s["line"]), db.material(s["line"]))
         frac = (s["remain_pct"] if s["remain_pct"] is not None else 100) / 100
         g = _net(s) * frac
-        m = by_mat.setdefault(mat, {"material": mat, "spools": 0, "grams": 0.0})
+        m = by_mat.setdefault(mat, {"material": mat, "spools": 0, "grams": 0.0, "m": 0.0})
+        long = g * lengths.per_gram(s["line"], s.get("brand"))
         m["spools"] += 1
         m["grams"] += g
+        m["m"] += long
         rest_g += g
+        rest_m += long
         p = _price(s)
         if p is not None:
             value += p * frac
@@ -890,7 +893,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     first = [str(r[0])[:7] for r in conn.execute("SELECT MIN(ts) FROM prints UNION ALL SELECT MIN(received_at) FROM spools UNION ALL SELECT MIN(ts) FROM dryings") if r[0]]
     start = min(first) if first else date.today().strftime("%Y-%m")
     span = _month_span(max(start, frm[:7]) if frm else start, to[:7]) if custom else [m for m in _months() if m >= start]
-    months = {m: {"month": m, "grams": 0.0, "cost": 0.0, "spent": 0.0, "prints": 0, "unpriced": 0, "kwh": 0.0, "power": 0.0} for m in span}
+    months = {m: {"month": m, "grams": 0.0, "cost": 0.0, "spent": 0.0, "prints": 0, "unpriced": 0, "kwh": 0.0, "power": 0.0, "m": 0.0} for m in span}
     dry = amsdry.overview(conn, lo, hi, w, a)       # drying in the AMS: electricity of its own
     # STA-7: unpriced = prints with filament but without a cost (a spool without a price): the cost is more than shown
     for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COALESCE(SUM(grams), 0) AS g, COALESCE(SUM(cost), 0) AS c, "
@@ -913,9 +916,21 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COUNT(*) AS n FROM prints WHERE ts >= ? AND ts <= ?" + w + " GROUP BY m", (lo, hi, *a)):
         if r["m"] in months:
             months[r["m"]]["prints"] = r["n"]
+    first, ago = _first_printer(), (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d %H:%M:%S")
+    long_all, long_30, long_by = 0.0, 0.0, {}        # metres: of the range and printer chosen, of the last 30 days, per printer
+    for ts, name, m in lengths.printed(conn):
+        name = name or first or "–"
+        if ts >= ago:
+            long_30 += m
+        if lo <= ts <= hi:
+            long_by[name] = long_by.get(name, 0) + m
+            if not printer or name == printer:
+                long_all += m
+                if ts[:7] in months:
+                    months[ts[:7]]["m"] += m
     for m in months.values():
-        for k in ("grams", "cost", "spent", "kwh", "power"):
-            m[k] = round(m[k], {"grams": 0, "kwh": 3}.get(k, 2))
+        for k in ("grams", "cost", "spent", "kwh", "power", "m"):
+            m[k] = round(m[k], {"grams": 0, "kwh": 3, "m": 1}.get(k, 2))
     prints = []
     for r in conn.execute("SELECT * FROM prints WHERE ts >= ? AND ts <= ?" + w + " ORDER BY id DESC LIMIT ?", (lo, hi, *a, 100 if custom else 30)):
         p = dict(r)
@@ -961,7 +976,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
              "opened": sum(1 for s in active if s.get("opened_at")), "refill": sum(1 for s in active if s.get("is_refill"))}
     return {
         "stock": {"spools": len(active), "grams": round(rest_g), "value": round(value, 2), "priced": priced,
-                  "materials": sorted(({**m, "grams": round(m["grams"])} for m in by_mat.values()), key=lambda x: -x["grams"]),
+                  "m": round(rest_m, 1), "materials": sorted(({**m, "grams": round(m["grams"]), "m": round(m["m"], 1)} for m in by_mat.values()), key=lambda x: -x["grams"]),
                   "empty_total": sum(1 for s in spools if s["status"] == "empty"),
                   "colors": colors, "state": state,
                   "per_month": round(used90 / 3), "reach_months": round(rest_g / (used90 / 3), 1) if used90 >= 50 else None,
@@ -969,7 +984,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
                   "months6": [{"month": m, "grams": round(g6.get(m, 0))} for m in _months(6)]},
         "months": list(months.values()),
         "prints": prints,
-        "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "cost": round(tot["c"], 2) if tot["c"] is not None else None,
+        "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "m": round(long_all, 1), "cost": round(tot["c"], 2) if tot["c"] is not None else None,
                          # electricity: of the prints that were measured (energy.py), None when there is none
                          "kwh": round(tot["kwh"], 3) if tot["nk"] else None, "power": round(tot["pw"], 2) if tot["pw"] is not None else None, "measured": tot["nk"]},
         "dry": dry, "dry_all": amsdry.total(conn),
@@ -979,12 +994,12 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         "price_history": price_history(conn, lo, hi),
         "range": {"from": frm, "to": to, "custom": custom},
         "this_month": dict(conn.execute("SELECT COUNT(*) AS prints, COALESCE(SUM(grams), 0) AS grams, SUM(cost) AS cost, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints "
-                                        "WHERE ts >= datetime('now', 'localtime', '-30 days')").fetchone()),
+                                        "WHERE ts >= datetime('now', 'localtime', '-30 days')").fetchone()) | {"m": round(long_30, 1)},
         "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost, SUM(kwh) AS kwh, SUM(power_cost) AS power, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints").fetchone()),
         "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0],
         # two printers: printers that printed anything (for the filter), the first one also for prints without a name
         "printers": sorted({r[0] or first for r in conn.execute("SELECT printer FROM prints UNION SELECT printer FROM dryings")} - {""}),
         "printer": printer,
-        "by_printer": sorted(({**b, "grams": round(b["grams"])} for b in by_printer.values()), key=lambda b: -b["grams"])
+        "by_printer": sorted(({**b, "grams": round(b["grams"]), "m": round(long_by.get(b["printer"], 0), 1)} for b in by_printer.values()), key=lambda b: -b["grams"])
         if len(by_printer) > 1 else [],
     }

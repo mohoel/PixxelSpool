@@ -112,6 +112,14 @@ for (const ev of ["input", "change"]) document.addEventListener(ev, (e) => { if 
 document.addEventListener("click", (e) => { if (e.target.matches?.(".dayin > input")) try { e.target.showPicker?.(); } catch (err) { /* it is open already */ } });
 // weights: grams up to 999 g, from 1000 g on in kilograms with two decimals ("1,00 kg")
 const gkg = (g) => { g = +g || 0; return WUNIT() === "oz" ? fmtW(g) : Math.round(g) < 1000 ? `${Math.round(g)} g` : nfix(g / 1000, 2) + " kg"; };
+// a length of filament from metres: whole metres below a kilometre, then km; with oz/lb in feet and miles
+function fmtLen(m) {
+  m = +m || 0;
+  const [small, su, big, bu] = WUNIT() === "oz" ? [m / .3048, "ft", m / 1609.344, "mi"] : [m, "m", m / 1000, "km"];
+  return Math.round(small) < (bu === "mi" ? 5280 : 1000) ? `${Math.round(small)}\u00a0${su}` : `${nfix(big, big < 100 ? 1 : 0)}\u00a0${bu}`;
+}
+// a weight and how long that filament is: "7,20 kg · 2,4 km"
+const gkgLen = (g, m) => `${gkg(g)}${m >= .5 ? ` <span class="stlen"><span>· </span>${fmtLen(m)}</span>` : ""}`;
 const fmtTime = (d) => d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: HOUR12() });
 const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 function daysSince(d) { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((t - d) / 864e5); }
