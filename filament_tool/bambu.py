@@ -932,13 +932,28 @@ def _other_print(old: tuple, new: tuple) -> bool:
     return all(local) and not any(t.startswith("local::") for t, _ in (old, new))
 
 
+def same_print(old: tuple, new: tuple, was: float, now: float) -> bool:
+    """(task id, name) of a running print and how far it was: is that what the printer reports now, though under another id? Switched off in
+    the middle of a print, the A1 goes on with it as one started on its screen, without the id of the cloud."""
+    return bool(new[0]) and old[0] != new[0] and bool(_bare(old[1])) and _bare(old[1]) == _bare(new[1]) and now + 1 >= was >= 1 and not _other_print(old, new)
+
+
+def kept_row(conn, pid: str, task: str, name: str, progress: float):
+    """What the watcher stored of the print this printer reports now (table seats), None when it stored none of it."""
+    r = conn.execute("SELECT * FROM seats WHERE printer = ?", (pid,)).fetchone()
+    if not r or r["task"] == task:
+        return r
+    at = json.loads(r["log"] or "[]")
+    return r if at and same_print((r["task"], r["name"] or ""), (task, name), at[-1][1], progress) else None
+
+
 def kept_print(pid: str, jb: dict) -> tuple:
     """(ams_mapping, plate, path of the file PixxelSpool sent) of the print a printer reports first after a restart, as the watcher stored
     them (watcher._save_seats): the A1 says its slots only at the start of a print, its plate never. ([], 0, "") when it is not that
     print: less far than it was then."""
     try:
         with db.session() as conn:
-            r = conn.execute("SELECT log, slots, plate, file FROM seats WHERE printer = ? AND task = ?", (pid, jb["task"])).fetchone()
+            r = kept_row(conn, pid, jb["task"], jb["name"], jb["progress"] or 0)
         at, *kept = (json.loads(r["log"] or "[]"), json.loads(r["slots"] or "[]"), r["plate"] or 0, r["file"] or "") if r else ([], [], 0, "")
     except (sqlite3.Error, ValueError):
         return [], 0, ""

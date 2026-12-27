@@ -390,10 +390,13 @@ def real_plate(z, plate: int, jb: Optional[dict] = None, sent: int = 0, unsure: 
         pass
     if len(ps) == 1:
         return next(iter(ps))
-    if not jb or jb.get("plate_known"):
+    if not jb:
         return plate
     m = re.search(r"plate_(\d+)\.gcode", str(jb.get("file") or ""))
-    for n in (sent, int(m.group(1)) if m else 0, plate_of(jb.get("name"))):
+    path = int(m.group(1)) if m else 0
+    if jb.get("plate_known"):       # said once at the start: when that report got lost, it is still the one of the print before
+        return path if path in ps else plate
+    for n in (sent, path, plate_of(jb.get("name"))):
         if n and n in ps:
             return n
     if jb.get("remaining_min") and (jb.get("progress") or 0) <= 2:

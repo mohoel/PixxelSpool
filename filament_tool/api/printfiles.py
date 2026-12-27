@@ -366,6 +366,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
                 raise logic.InventoryError("No longer in the queue")
             if row:
                 control.sent_entry[t.pid] = row
+        control.given_back.pop(t.pid, None)
         noted = planned.sending(t.pid, plan, jb, row)
         was_on = t._mqtt
         try:

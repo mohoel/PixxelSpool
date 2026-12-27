@@ -29,6 +29,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Two readers or scales paired right after each other:** the second one could be given the code that was just used up, and its pairing failed (found by coyote1).
 - **Weighed before the print, and the printer was out of reach when it began:** if it had printed nothing since it was switched on, only a part of the print came off the spool.
 - **Home Assistant did not know how much is on an unopened spool:** it now shows the full weight instead of “unknown” (noticed thanks to PixxelVoice by @mohoel).
+- **Wrong amounts in rare cases:** when the power was gone in the middle of a print and a spool had been changed before, when a file has several plates and the connection was lost at the start, and when a print failed shortly after PixxelSpool had been cut off.
+- **A removed print you bring back** has today’s price of its spool, not one you deleted meanwhile.
+- **Print queue:** a copy counts, too, when the printer only begins after minutes.
+- **More ordered:** a spool that came from elsewhere days after the delivery no longer counts for the order when you raise its number.
 
 ## [1.5.0] – 2026-12-27
 

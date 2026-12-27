@@ -226,6 +226,8 @@ def ctl_printer(payload: dict, printing: bool = False):
 START_PENDING_S = 90
 BACK_S = 15         # after the connection was lost meanwhile: so long the printer has to say what it does, once it is back
 sent_entry: dict = {}         # printer id -> the queue entry whose copy was sent to it last, until that print ends
+LATE_S = 600        # a printer that did not answer: a print of that name beginning so soon after it is the one that was sent
+given_back: dict = {}          # printer id -> (when, name, entry): its copy waits again, as the printer never began
 start_pending: dict = {}       # printer id -> {at: when a print was sent, state, task: the printer's job state and task then}
 
 
@@ -259,9 +261,24 @@ def starting(pid: str) -> bool:
         planned.answered(pid, None if unsure else not none)
         if none and not unsure:
             t.not_begun()
+            row = sent_entry.get(pid)
             queue_tried(pid, False)
+            if row and t._sent:
+                given_back[pid] = (time.time(), t._sent[0], row)
         return False
     return True
+
+
+def began(pid: str, name: str) -> None:
+    """A print begins on this printer. Is it the one it was given up for (a slow printer, its answer got lost)? Then its copy counts after all."""
+    at, sent, row = given_back.pop(pid, (0, "", None))
+    if not row or pid in sent_entry or time.time() - at > LATE_S or bambu._bare(sent) != bambu._bare(name):
+        return
+    with db.session(write=True) as conn:
+        now = printqueue.started(conn, row["id"], row["sha"], row["plate"], pid)
+    if now:
+        sent_entry[pid] = now
+        broadcast({"type": "queue"})
 
 
 def queue_tried(pid: str, printed: bool) -> None:

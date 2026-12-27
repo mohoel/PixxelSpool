@@ -1,7 +1,7 @@
 """An order corrected after its spools came in: another color was in the box than ordered, or more of one than was noted. The spools
 that are here count for the order, they are not on their way any more, and they get the price paid."""
 from helper import Client, begin, done, new_spool, ok
-from filament_tool import db, main
+from filament_tool import db, main, settings
 
 begin()
 web = Client(main.app)
@@ -55,6 +55,16 @@ second = came(b)
 ok("one becomes three", edit(o, lambda ls: [{**ls[0], "qty": 3, "total": 60}]) == 200)
 ok("two are here, one is on its way", way(o) == {b: 1} and arrived(o) == {b: 2} and price(second) == 20, (way(o), arrived(o), price(second)))
 ok("fewer than are here: refused", edit(o, lambda ls: [{**ls[0], "qty": 1, "total": 20}]) >= 400)
+
+# everything is here; days later one of that color came from elsewhere, and one more is ordered
+o = order(b)
+came(b, o)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET created_at = datetime(created_at, '-5 days') WHERE order_id = ?", (o,))
+    settings.save({"orders": [{**x, "date": "2020-01-01", "id": x["id"]} if x["id"] == o else x for x in settings.load()["orders"]]})
+other = came(b)
+ok("one becomes two", edit(o, lambda ls: [{**ls[0], "qty": 2, "total": 40}]) == 200)
+ok("the new one is on its way, that from elsewhere is not part of it", way(o) == {b: 1} and arrived(o) == {b: 1} and price(other) is None, (way(o), arrived(o), price(other)))
 
 # the same color as a spool and as a refill: the one more costs the average, like the others
 web.post("/api/shoplist", json={"product_id": c, "on": True, "qty": 3})

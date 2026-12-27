@@ -167,20 +167,26 @@ class Watcher(threading.Thread):
         with self._lock:
             seen, self._seen[pid] = self._seen.get(pid, self._since), now
             run = self._runs.get(pid)
+            if run is not None and not run["over"] and st in BUSY + ENDS and run["at"] and bambu.same_print((run["task"], run.get("name") or ""), (task, j["name"]), run["at"][-1][1], p):
+                run["task"] = task      # the power was gone: still the same print, with its spools and all that was printed
             begun = st in BUSY and (run is None or bool(run["over"])) or run is not None and run["task"] != task and st in BUSY + ENDS
             if not begun and st in BUSY and run["at"] and pid in self._last:
                 begun = bambu.runs_again(task, run["at"][-1][1], p, time.monotonic() - self._last[pid]["at"])
             if begun:
-                _, at, cut = self._load_seats(pid, task, p) if run is None else ({}, [], {})
+                _, at, cut = self._load_seats(pid, task, p, j["name"]) if run is None else ({}, [], {})
                 # already under way: it began after the last report, a weight from between the two holds what was printed
                 run = self._runs[pid] = {"task": task, "at": at or ([[seen, p]] if p else []), "over": "", "cut": cut}
             if run is None or run["over"] or st not in BUSY + ENDS:
                 return begun
+            run["name"] = j["name"] or run.get("name") or ""
             gone, had = (snap.get("print") or {}).get("s_obj"), run["cut"]
             if st in ("running", "pause") and isinstance(gone, list):       # not while it prepares: perhaps still those of the print before
                 run["cut"] = {str(x): had.get(str(x), max(1, int(j["layer"] or 0))) for x in gone}
             at, old = list(run["at"]), bambu._f((snap.get("print") or {}).get("mc_percent"), 0)
+            grown = 0
             if st in ("prepare", "slicing"):
+                if run.get("old", old) < old < 100:     # it grows, so it is not that of the print before any more
+                    grown = old
                 run["old"] = old        # perhaps still that of the print before: when it fails now, nothing was printed
             elif st != "failed":
                 run.pop("old", None)
@@ -195,7 +201,7 @@ class Watcher(threading.Thread):
             if st in ENDS:
                 run["ended"] = self._until(at, now, p)
             # the preparation counts as percent, too (see _laid()): how far it was when the first layer began
-            pre = self._prepared(at)
+            pre = max(self._prepared(at), grown)
             if st == "running" and j["layers"] and j["layer"] is not None and p < 100:
                 if j["layer"] < 1:
                     pre = max(pre, p)
@@ -372,7 +378,7 @@ class Watcher(threading.Thread):
         new = False
         prev, self._job_state[pid] = self._job_state.get(pid), st
         gap = 0.0
-        if prev is None and st in ENDS and not j.get("two_d") and (gap := self._ended_unseen(pid, task, st, j.get("progress") or 0)):
+        if prev is None and st in ENDS and not j.get("two_d") and (gap := self._ended_unseen(pid, task, st, j.get("progress") or 0, raw)):
             prev = "running"
         self._before[pid] = prev
         if prev is None and not gap:
@@ -431,12 +437,21 @@ class Watcher(threading.Thread):
             # from the stored log of the print: the same time after a restart, so its messages are not told twice
             self._job_start[pid] = next((x[0] for x in (run or {}).get("at") or []), "") or time.strftime("%Y-%m-%d %H:%M:%S")
             if prev is not None:        # not after a restart in the middle of a print
+                self._late_start(pid, raw)
                 from . import stats
                 with db.session() as conn:
                     stats.missed_prints(conn, b.state.get("trays"))
-            self._seats[pid] = self._load_seats(pid, task, j.get("progress") or 0)[0] if prev is None else {}
+            if prev is None:
+                with db.session() as conn:
+                    if (r := bambu.kept_row(conn, pid, task, raw, j.get("progress") or 0)) and r["task"] != task:
+                        conn.execute("UPDATE energy SET task = ? WHERE printer = ? AND task = ?", (task, pid, r["task"]))
+            self._seats[pid] = self._load_seats(pid, task, j.get("progress") or 0, raw)[0] if prev is None else {}
             self._task[pid], self._run[pid], self._tags[pid] = task, run, {}
             self._skipped.pop(pid, None)
+        elif st in BUSY + ENDS and run is not None and run["task"] == task != self._task.get(pid, task):      # another id for it, see look()
+            with db.session() as conn:
+                conn.execute("UPDATE energy SET task = ? WHERE printer = ? AND task = ?", (task, pid, self._task[pid]))
+            self._task[pid] = task
         if st in ("running", "pause", *ENDS) and j.get("skipped"):      # not while it prepares: perhaps still those of the print before
             self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
         if st in BUSY and task:         # not yet said which print it is: what is known of the one before stays
@@ -547,11 +562,11 @@ class Watcher(threading.Thread):
         at = (self._run.get(pid) or {}).get("at") or []
         return at[-1][1] if at else 0
 
-    def _ended_unseen(self, pid: str, task: str, st: str, progress: float) -> float:
+    def _ended_unseen(self, pid: str, task: str, st: str, progress: float, name: str = "") -> float:
         """At the first look after a restart: seconds since this print, now over, was last seen running, 0 if it was not (or
         is booked: its seats are gone then). It is taken up again as if it had just ended."""
         end = 100 if st == "finish" else progress
-        seats, at, _ = self._load_seats(pid, task, 100)
+        seats, at, _ = self._load_seats(pid, task, 100, name)
         try:
             gap = max(1.0, (datetime.now() - datetime.fromisoformat(at[-1][0])).total_seconds()) if at else 0
         except (ValueError, TypeError):
@@ -590,6 +605,16 @@ class Watcher(threading.Thread):
         with db.session() as conn:
             conn.execute("UPDATE notices SET title = ?, args = ?, link = ? WHERE key = ? AND hidden = 0", (tpl, json.dumps(a, ensure_ascii=False), "url:" + m["url"], h[0]))
         return True
+
+    @staticmethod
+    def _late_start(pid: str, raw: str) -> None:
+        try:
+            from .api import control
+            control.began(pid, raw)
+        except sqlite3.OperationalError:       # this look comes again, see check()
+            raise
+        except Exception:
+            log.exception("Print queue: late start not counted")
 
     def _tried(self, pid: str, printed: bool) -> None:
         """The print started last is over: one from the queue that never began waits there again."""
@@ -684,6 +709,8 @@ class Watcher(threading.Thread):
             r = conn.execute("SELECT task, name, log FROM seats WHERE printer = ?", (pid,)).fetchone()
         try:
             at = json.loads(r["log"] or "[]") if r else []
+            if at and st in BUSY and bambu.same_print((r["task"], r["name"] or ""), (task, raw), at[-1][1], progress):
+                return False
         except ValueError:
             at = []
         # the same print goes on. Without an id of its own only when it is not less far than before: else the same file runs again
@@ -758,11 +785,11 @@ class Watcher(threading.Thread):
             if r["ams_bound"]:
                 segs[-1]["bound"] = True
 
-    def _load_seats(self, pid: str, task: str, progress: float) -> tuple:
+    def _load_seats(self, pid: str, task: str, progress: float, name: str = "") -> tuple:
         """After a restart in the middle of a print: (its seats, its "at" and "cut" of look()) as last stored."""
         try:
             with db.session() as conn:
-                r = conn.execute("SELECT data, log, cut FROM seats WHERE printer = ? AND task = ?", (pid, task)).fetchone()
+                r = bambu.kept_row(conn, pid, task, name, progress)
             data, at, cut = (json.loads(r["data"]), json.loads(r["log"] or "[]"), json.loads(r["cut"] or "{}")) if r else ({}, [], {})
         except ValueError:
             return {}, [], {}
@@ -777,7 +804,7 @@ class Watcher(threading.Thread):
                 conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
             return
         at = (self._run.get(pid) or {}).get("at") or []
-        if len(at) > 1 and at[-1][1] == at[-2][1]:      # nothing new since the last time: not stored again and again
+        if len(at) > 1 and at[-1][1] == at[-2][1] and at[-1][3:] == at[-2][3:]:      # nothing new since the last time: not stored again and again
             at = at[:-1]
         last = self._last.get(pid) or {}
         b = self.get_printers().get(pid)

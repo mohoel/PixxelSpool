@@ -581,6 +581,9 @@ def on_way(conn: sqlite3.Connection, lst: list, oid: str, pid: int, left: int, r
     return lst
 
 
+SAME_BOX = "+2 days"        # a parcel is unpacked and scanned within that time
+
+
 def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dict) -> tuple:
     """Edit order: the colors of the order as the dialog lists them now ([{id, qty, total, refill}], in their order).
     A color can come from the shopping list, change its number or refill, or leave the order (back on the shopping list,
@@ -614,14 +617,16 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
         if prev:
             x["used"].append(prev)
     # a color or a number corrected after the delivery (another one came than ordered): spools that are here already and of
-    # no other order count for it, as with an invoice (billing._inv_numbers)
+    # no other order count for it, as with an invoice (billing._inv_numbers). Not one added well after the order was here: that came from
+    # elsewhere, and the number was raised because more was ordered
+    last = max((r["created_at"] for rows in mine.values() for r in rows), default=None)
     taken = {r["id"] for of in all_order_spools(conn, st).values() for rows in of.values() for r in rows}
     for pid, x in sums.items():
         came, was = len(mine.get(pid) or []), old.get(str(pid)) or []
         if x["qty"] < came:
             raise ValueError(f"More spools of this color have arrived already: {x['name']}")
         here = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE product_id = ? AND order_id IS NULL AND not_ordered = 0 AND created_at >= ? "
-                                              "ORDER BY created_at, id", (pid, spools_since(o))) if r["id"] not in taken][:x["qty"] - came]
+                                              "AND (? IS NULL OR created_at <= datetime(?, ?)) ORDER BY created_at, id", (pid, spools_since(o), last, last, SAME_BOX)) if r["id"] not in taken][:x["qty"] - came]
         conn.executemany("UPDATE spools SET order_id = ? WHERE id = ?", [(oid, i) for i in here])
         left = x["qty"] - came - len(here)
         if was:     # only what the number changed by: a spool deleted since, or never linked, is not on its way again

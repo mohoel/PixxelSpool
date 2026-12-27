@@ -115,4 +115,11 @@ p, w, a = begun(sent=0)
 ok("a guess is not stored", p.plate_now() == 0 and p.state["weights"] == {"AMS 1 · Slot 1": 100}, (p.plate_now(), p.state["weights"]))
 with db.session() as c:
     ok("... as such", c.execute("SELECT plate FROM seats").fetchone()[0] == 0)
+
+# a printer that names the plate once, at the start: that report was lost, the plate of the print before still stands there
+with zipfile.ZipFile(file()) as z:
+    told = {"plate_known": True, "file": "/data/Metadata/plate_3.gcode"}
+    ok("the path of the G-code says it", printerfiles.real_plate(z, 2, told, 3) == 3)
+    ok("a path of no plate in the file does not count", printerfiles.real_plate(z, 2, {**told, "file": "/data/Metadata/plate_9.gcode"}, 3) == 2)
+    ok("without a path as the printer says", printerfiles.real_plate(z, 2, {**told, "file": "x.3mf"}, 3) == 2)
 done()

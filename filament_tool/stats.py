@@ -372,18 +372,28 @@ def price_gone(conn: sqlite3.Connection, spools: list) -> None:
     """These spools lost their own price (taken back, or the line price chosen instead): their prints cost what the line
     costs, or it is not known. Else a price typed by mistake would stay in them."""
     now = {i: per_gram(conn, i) for i in spools}
-    for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%spool_id%'").fetchall() if now else ():
+
+    def again(detail) -> Optional[tuple]:
+        """(cost, detail) of a print with these spools, None when it has none of them."""
         try:
-            detail = json.loads(r["detail"] or "[]")
+            detail = json.loads(detail or "[]")
         except ValueError:
-            continue
+            return None
         mine = [d for d in detail if d.get("spool_id") in now and (d.get("grams") or 0) > 0]
         for d in mine:
             pg = now[d["spool_id"]]
             d["cost"] = round(d["grams"] * pg, 2) if pg is not None else None
-        if mine:
-            costs = [d.get("cost") for d in detail]
-            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (None if None in costs else round(sum(costs), 2), json.dumps(detail), r["id"]))
+        costs = [d.get("cost") for d in detail]
+        return (None if None in costs else round(sum(costs), 2), json.dumps(detail)) if mine else None
+
+    for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%spool_id%'").fetchall() if now else ():
+        if new := again(r["detail"]):
+            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (*new, r["id"]))
+    for r in conn.execute("SELECT id, row FROM prints_trash WHERE row LIKE '%spool_id%'").fetchall() if now else ():      # also of a removed print: it may be brought back
+        row = json.loads(r["row"])
+        if new := again(row.get("detail")):
+            row["cost"], row["detail"] = new
+            conn.execute("UPDATE prints_trash SET row = ? WHERE id = ?", (json.dumps(row), r["id"]))
 
 
 def _named(conn: sqlite3.Connection, detail: list) -> list:

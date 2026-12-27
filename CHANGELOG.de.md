@@ -29,6 +29,10 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Zwei Leser oder Waagen direkt nacheinander gekoppelt:** Das zweite Gerät konnte den schon verbrauchten Code bekommen, dann schlug seine Kopplung fehl (gefunden von coyote1).
 - **Vor dem Druck gewogen, und die Verbindung zum Drucker war beim Start weg:** Hatte er seit dem Einschalten noch nichts gedruckt, ging der Rolle nur ein Teil des Drucks ab.
 - **Home Assistant kannte das Gewicht ungeöffneter Rollen nicht:** Sie stehen dort jetzt mit ihrem vollen Gewicht statt mit „unbekannt“ (aufgefallen durch PixxelVoice von @mohoel).
+- **Falsche Mengen in seltenen Fällen:** nach einem Stromausfall mitten im Druck, wenn vorher eine Rolle gewechselt wurde, bei Dateien mit mehreren Platten, wenn die Verbindung beim Start abriss, und wenn ein Druck früh fehlschlug, nachdem PixxelSpool abrupt aus war.
+- **Ein gelöschter Druck, den du zurückholst,** hat den heutigen Preis seiner Rolle, nicht einen inzwischen gelöschten.
+- **Warteschlange:** Ein Exemplar zählt auch dann, wenn der Drucker erst nach Minuten anfängt.
+- **Nachbestellt:** Eine Rolle, die Tage nach der Lieferung von woanders kam, zählt nicht mehr zur Bestellung, wenn du deren Anzahl erhöhst.
 
 ## [1.5.0] – 2026-12-27
 
