@@ -5346,7 +5346,7 @@
  "{0} more spools to load": "Faltan {0} bobinas por cargar",
  "left nozzle": "boquilla izquierda",
  "right nozzle": "boquilla derecha",
- "Loaded": "Cargadas",
+ "Loaded": "Ya cargado",
  "Not detected yet: {0}": "Aún sin detectar: {0}",
  "{0} goes back to {1}": "{0} vuelve a {1}",
  "{0} goes back into the storage": "{0} vuelve al almacén",
