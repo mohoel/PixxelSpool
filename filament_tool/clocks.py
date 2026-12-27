@@ -21,7 +21,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import clock_back, db, logic, scales, settings, wireless_reader
+from . import clock_back, db, hms, logic, scales, settings, wireless_reader
 
 log = logging.getLogger("clock")
 HOLDS = (0, 5, 10, 20, 30, 60, 300, -1)     # how long a message stays: 0 = not shown, -1 = until a button is pressed
@@ -75,9 +75,28 @@ WORDS = {"new": {"de": "NEU", "en": "NEW", "es": "NUEVA", "fr": "NEUVE", "nl": "
          "silica": {"de": "TROCKENMITTEL", "en": "DESICCANT", "es": "DESECANTE", "fr": "DESSICCANT", "nl": "DROOGMIDDEL"},
          "air": {"de": "FENSTER AUF", "en": "OPEN WINDOW", "es": "VENTILAR", "fr": "AERER", "nl": "LUCHTEN"},
          "clogged": {"de": "Düse verstopft", "en": "Nozzle clogged", "es": "Boquilla obstruida", "fr": "Buse bouchée", "nl": "Nozzle verstopt"},
+         "power": {"de": "Stromausfall", "en": "Power failure", "es": "Corte de luz", "fr": "Coupure de courant", "nl": "Stroomuitval"},
+         "runout": {"de": "Filament leer", "en": "Filament empty", "es": "Filamento agotado", "fr": "Filament épuisé", "nl": "Filament op"},
+         "stuck": {"de": "Filament klemmt", "en": "Filament stuck", "es": "Filamento atascado", "fr": "Filament coincé", "nl": "Filament zit vast"},
+         "cutter": {"de": "Messer klemmt", "en": "Cutter stuck", "es": "Cuchilla atascada", "fr": "Lame coincée", "nl": "Mes zit vast"},
+         "door": {"de": "Tür offen", "en": "Door open", "es": "Puerta abierta", "fr": "Porte ouverte", "nl": "Deur open"},
+         "cover": {"de": "Abdeckung ab", "en": "Cover fell off", "es": "Tapa suelta", "fr": "Capot tombé", "nl": "Kap los"},
+         "spaghetti": {"de": "Spaghetti", "en": "Spaghetti", "es": "Espagueti", "fr": "Spaghetti", "nl": "Spaghetti"},
+         "check_plate": {"de": "Druckplatte prüfen", "en": "Check plate", "es": "Revisar placa", "fr": "Vérifier plateau", "nl": "Plaat controleren"},
+         "by_hand": {"de": "Filament von Hand", "en": "Filament by hand", "es": "Filamento a mano", "fr": "Filament à la main", "nl": "Filament met de hand"},
+         "halted": {"de": "{0} angehalten", "en": "{0} paused", "es": "{0} en pausa", "fr": "{0} en pause", "nl": "{0} gepauzeerd"},
+         "check": {"de": "{0} prüfen", "en": "Check {0}", "es": "Revisar {0}", "fr": "Vérifier {0}", "nl": "{0} controleren"},
+         "printer": {"de": "Drucker", "en": "printer", "es": "impresora", "fr": "imprimante", "nl": "printer"},
          "gifts": {"de": "Geschenke", "en": "Gifts", "es": "Regalos", "fr": "Cadeaux", "nl": "Cadeaus"},
          "buy": {"de": "NACHKAUFEN", "en": "BUY", "es": "COMPRAR", "fr": "ACHETER", "nl": "KOPEN"},
 }
+# what stops a print most often, in words of our own: Bambu Lab's are whole sentences (see _trouble). By the code of the message,
+# those of the AMS name the unit in their second byte
+TROUBLE = (("power", r"03008007|0300400D"), ("runout", r"03008004"), ("clogged", r"03008016|03004006|0300801C"),
+           ("stuck", r"(?:07|12|18)..80(?:03|05|06|10|13|28)"), ("cutter", r"(?:07|12|18)..800[12]|0300800B"),
+           ("door", r"0300800F|03008042|0300404B"), ("cover", r"03008005"), ("spaghetti", r"03008003|0C00C004|0C008042"),
+           ("check_plate", r"03008019|0500(?:8051|8061|8062|808C|4095)|0C008009"))
+TROUBLE_MOST = 40       # a sentence of Bambu Lab's up to this length runs through as it is
 BUSY = {"prepare", "running", "pause", "slicing", "init"}
 
 _lock = threading.RLock()
@@ -586,17 +605,41 @@ def _plain(text: str, most: int = 60) -> str:
     t = re.split(r"(?<=[.!?])\s", str(text or "").strip())[0].rstrip(".")
     t = t.replace("ß", "ss")
     t = "".join(c if c.lower() in "äöü" else unicodedata.normalize("NFKD", c).encode("ascii", "ignore").decode() for c in t)
-    t = re.sub(r"[^A-Za-z0-9ÄÖÜäöü .,:%+!?°-]", " ", t)
-    return re.sub(r"\s+", " ", t).strip()[:most]
+    t = re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9ÄÖÜäöü .,:%+!?°-]", " ", t)).strip()
+    if len(t) <= most:
+        return t
+    cut = t[:most + 1].rfind(" ")       # not in the middle of a word, unless it is a very long one
+    return t[:cut if cut >= most // 2 else most].rstrip(" ,:-")
+
+
+def _trouble(key: str, args: list) -> str:
+    """What is wrong with a printer, short: the usual things in words of our own, a short sentence of Bambu Lab's as it is, for anything
+    else which printer to look at. The whole text and the code stay in the bell. key and args: see watcher.py."""
+    if key.startswith("hand:"):
+        return _plain(word("by_hand"))
+    m = re.search(r"(@\d+)?:([0-9A-F]{8,16})(?:#\d+)?$", key)
+    code, halted = (m[2], bool(m[1])) if m else ("", False)
+    out = hms._runout(code)
+    what = "runout" if out and out[2] != 4 else next((k for k, rx in TROUBLE if re.fullmatch(rx, code)), "")
+    if what:
+        return _plain(word(what))
+    from . import bambu
+    name = str(args[2]) if len(args) == (4 if halted else 3) else ""        # its name only with several printers
+    text = str(args[1] or "") if len(args) > 1 else ""
+    if len(args) == 2 and text in [bambu.name_of(p) for p in list(get_printers())]:       # a code without a text: its name stands there
+        name, text = text, ""
+    if text and len(_plain(text, 1000)) <= TROUBLE_MOST:
+        return _plain(text)
+    name = name or word("printer")
+    t = _plain(word("halted" if halted else "check").replace("{0}", name), TROUBLE_MOST)
+    return t[:1].upper() + t[1:]
 
 
 def _note_view(kind: str, key: str, args: list, level: str, link: str) -> Optional[dict]:
     """A notice as a view of the clock: a symbol (or the spool in its color) and a short word."""
     num = lambda v: str(round(v)) if isinstance(v, (int, float)) else str(v or "")
     if kind == "printer" or key.startswith("hms:"):
-        # what is wrong in words, running through (the code stays in the bell: nobody reads "0300" on a clock)
-        text = _plain(args[1]) if len(args) > 1 and args[1] else ""
-        return {"k": "error" if level == "bad" else "warn", "t": text or word("error")}
+        return {"k": "error" if level == "bad" else "warn", "t": _trouble(key, args)}
     if kind == "job":
         return {"k": "spool", "c": _spool_colors(link) or ["FF8C00"], "t": word("short" if key.endswith(":short") else "tight")}
     if kind == "print":

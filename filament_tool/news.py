@@ -1,8 +1,8 @@
 """Messages that open after the start: what a release brings, notes about a printer model, questions to everyone.
 
 All of them are in NEWS below, each with its conditions. The server picks the one that is due (pick), the window is
-drawn by newsWindow in static/js/news.js. At most one opens per start; while the setup assistant, the tour or another window is
-open, it waits. Texts are English and translated in locales/*.json like all others.
+drawn by newsWindow in static/js/news.js. At most one opens per start, only a question (ask) follows right after what's new; while the
+setup assistant, the tour or another window is open, it waits. Texts are English and translated in locales/*.json like all others.
 
     python3 tools/news.py           # checks the list: dates, icons, places, translations, and names what has run out
 
@@ -36,7 +36,8 @@ An entry:
                 follows right after it (if there is nothing new to show, for example on a new installation, its button says
                 "Let's go"). Two greetings never follow each other: the second one waits for the next start
     ask         the name of a setting that the message tells about: the first button (its label is `yes`) makes it true, the second one (`no`) false.
-                Closed with Esc it comes again at the next start
+                Closed with Esc it comes again at the next start. It comes right after what's new when that is closed (newsAsk in js/news.js),
+                or by itself at the next start
     adv         True: the window about the advanced control (advPitch in js/advanced.js): what it adds, what stays, and the way to the guide.
                 Comes once, whatever closes it
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
@@ -66,15 +67,15 @@ NEWS = [
      "text": "2026 is printed. Thank you for being part of PixxelSpool!",
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
-    # everybody who has a printer and never turned on the advanced control. Who sets up PixxelSpool now reads it in the assistant
-    {"id": "advanced-control", "version": "1.5.0", "who": "update", "needs": ["printer", "!control"], "adv": True,
-     "title": "Your printer, without detours",
-     "text": "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more."},
     # everybody who set up PixxelSpool before this version: until then the assistant said that there are no statistics at all
     {"id": "count-installs", "version": "1.5.0", "who": "update", "needs": ["!counting"], "ask": "count_installs", "yes": "Yes, count me in", "no": "No, thanks",
      "title": "May I count you in?",
      "text": "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. Nothing from your storage is sent.",
      "lines": ["You can change this at any time under Options › About › Privacy."]},
+    # everybody who has a printer and never turned on the advanced control. Who sets up PixxelSpool now reads it in the assistant
+    {"id": "advanced-control", "version": "1.5.0", "who": "update", "needs": ["printer", "!control"], "adv": True,
+     "title": "Your printer, without detours",
+     "text": "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more."},
     {"id": "1.5.0", "version": "1.5.0", "release": True,
      "text": "Watch, plan, save.", "support": True, "film": "a-simple-thing",
      "tiles": [
@@ -343,12 +344,18 @@ def _needs(n: dict, c: dict) -> bool:
     return all((f[1:] not in c["facts"]) if f.startswith("!") else (f in c["facts"]) for f in n.get("needs") or [])
 
 
-def pick(c: dict, ver, notes: str = "", items: Optional[list] = None) -> Optional[dict]:
+ONLY = ("ask", "models")
+
+
+def pick(c: dict, ver, notes: str = "", items: Optional[list] = None, only: str = "") -> Optional[dict]:
     """The one message that is due now, or None. After an update what's new comes first (as tiles, or the plain
     changelog `notes` when the version has no entry here), only a greeting (scene) is shown before it; everything else waits for the next start, in the order of
     the list. c: version, since (what the device saw last), first_version, prev_version, setup_done, today, seen,
-    device_seen, host, models, facts."""
+    device_seen, host, models, facts. only: "ask" looks for a question alone (right after what's new), "models" for a note about a
+    printer model (one was just added): nothing else may come then."""
     due = [n for n in (NEWS if items is None else items) if applies(n, c, ver)]
+    if only:
+        return next((n for n in due if n.get(only)), None)
     hello = None if c.get("greeted") else next((n for n in due if n.get("scene")), None)
     if hello:
         return hello

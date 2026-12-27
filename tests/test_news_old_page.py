@@ -30,20 +30,28 @@ ok("one without a memory keeps none", ask("")["version"] == "", ask("")["version
 ok("the page of another version as well", ask(OLD, "1.4.9")["item"] is None)
 r = ask(OLD, __version__)
 ok("loaded anew: what's new, with its film", (r["item"] or {}).get("id") == rel and r["item"].get("film") and r["version"] == __version__, r["item"] and r["item"]["id"])
+r = c.get(f"/api/news?only=ask&page={__version__}").json()
+ok("closed: the question right after it, and only that", (r["item"] or {}).get("id") == "count-installs" and not r["notes"] and not r["more"], r["item"])
+ok("not on the page of another version", c.get("/api/news?only=ask&page=1.4.9").json()["item"] is None)
 r = ask(__version__, __version__)
-ok("at the next start the question, with yes and no", (r["item"] or {}).get("id") == "count-installs" and r["item"]["yes"] and r["item"]["no"], r["item"])
+ok("or at the next start, with yes and no", (r["item"] or {}).get("id") == "count-installs" and r["item"]["yes"] and r["item"]["no"], r["item"])
 ok("closed without an answer (as an old page does)", seen() and seen(answer=None) and seen(answer="yes") and settings.load()["count_installs"] is None)
 ok("it comes again", (ask(__version__, __version__)["item"] or {}).get("id") == "count-installs", settings.load()["news_seen"])
 ok("what the device remembers does not hold it back", (ask(__version__, __version__, "count-installs")["item"] or {}).get("id") == "count-installs")
 for answer in (True, False):
     reset()
     ok(f"answered {answer}", seen(answer=answer) and settings.load()["count_installs"] is answer)
+    ok("and nothing follows what's new then", c.get(f"/api/news?only=ask&page={__version__}").json()["item"] is None)
     ok("and never asked again", ask(__version__, __version__)["item"] is None and seen() and settings.load()["count_installs"] is answer)
 ok("looked at by hand: always", c.get("/api/news?show=count-installs").json()["item"]["id"] == "count-installs")
 reset(first_version=__version__)
 ok("a new installation: no film, no question", ask("", __version__)["item"] is None, ask("", __version__)["item"])
 settings.save({"setup_done": False})
 ok("nor while it is set up", ask("", __version__)["item"] is None)
+
+# in the middle of the work (a printer was added): a note about its model, never the question, the advanced control or what's new
+reset(lan_control=False, setup_done=True)
+ok("a printer was added: nothing but notes about its model", ask(OLD, __version__)["item"] and c.get(f"/api/news?since={OLD}&only=models&page={__version__}").json()["item"] is None)
 
 # the film
 for n in (n for n in news.NEWS if n.get("film")):

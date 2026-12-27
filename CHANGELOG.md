@@ -13,6 +13,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
 - **The log** says of every scan which reader it was, what came out and the color code on the tag, never its serial number, and when the NFC module of a wireless reader drops out.
+- **The question whether you want to be counted** now comes right after “What's new”. Without an answer nothing is counted, and a no stays a no.
+- **“Preparing” instead of “Printing”** while the printer still measures its bed, heats or cleans the nozzle before the first layer, in Home Assistant too.
+- **Short messages on the pixel clock:** “Power failure” or “Filament empty” instead of a long sentence that stops halfway. The whole text is in the bell.
 
 ### Fixed
 - **A known color was asked about as unknown:** Bambu Lab writes the same color on its tags sometimes with a zero more (A01-W02 instead of A01-W2, PLA Matte Ivory White for example). PixxelSpool now knows both.

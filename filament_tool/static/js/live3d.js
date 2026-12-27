@@ -24,7 +24,7 @@ function live3dSync() {
     q("[data-l3name]").textContent = [p.name || L("Print job"), p.printer_name].filter(Boolean).join(" · ");
   } else if (v.last) v.view.live(v.last = { ...v.last, run: false, done: v.last.done || p?.connected && p.state === "finish" });
   const other = active && !f && v.job !== p.file;       // the next print, its file is not there (yet)
-  const word = other ? L("Another print is running now. Its 3D view is not available yet.") : active ? p.state === "running" ? "" : tr(p.state_text) : !p?.connected ? L("not connected") : v.last?.done ? L("Print finished") : L("Print cancelled");
+  const word = other ? L("Another print is running now. Its 3D view is not available yet.") : active ? p.state === "running" && !p.prepares ? "" : tr(p.state_text) : !p?.connected ? L("not connected") : v.last?.done ? L("Print finished") : L("Print cancelled");
   setHtml(q("[data-l3tiles]"), `${active && !other ? jobTiles(p) : ""}${word ? `<p class="l3state" role="status">${esc(word)}</p>` : ""}`);
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-live3d]"); if (b) { e.stopPropagation(); live3dOpen(b.dataset.live3d); } }, true);

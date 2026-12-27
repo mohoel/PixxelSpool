@@ -243,6 +243,8 @@ def ha_state(request: Request):
         cal, st_now = bool(c.get("calibration")), c.get("state") or ("offline" if not c.get("connected") else "idle")
         if cal and st_now in ("finish", "failed"):
             st_now = "idle"
+        elif c.get("prepares"):     # before the first layer, as on its card
+            st_now = "prepare"
         short = [{"slot": r["slot"], "need_g": r["need_g"], "have_g": r["have_g"], "spool": (_ha_spool(r.get("spool"), lang) or {}).get("name")}
                  for r in job.get("rows") or [] if r.get("state") == "short"] if job.get("active") else []
         devices.append({"id": pid, "name": qp["name"], "model": qp["model"], "connected": bool(c.get("connected")),

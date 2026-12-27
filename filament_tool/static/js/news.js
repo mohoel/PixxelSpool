@@ -67,25 +67,32 @@ async function refresh() {
 // which one is due, and for whom, is decided by the server (news.py, all messages are listed there). Here is the window.
 const newsIds = () => { try { return JSON.parse(pref("newsSeen", "[]")); } catch (e) { return []; } };
 let newsBusy = false, newsModels = null;
-async function startNews(greeted = false) {
+// only: "models", a note about a printer model that was just added, and nothing else in the middle of the work
+async function startNews(greeted = false, only = "") {
   const wish = new URLSearchParams(location.search).get("news");      // ?news=<id>: look at one, it does not count as seen
   if (wish) return showNews(wish);
   if (newsBusy || $("#upreturn") || spoolPage) return;      // opened by a sticker: the spool first, the news next time
   newsBusy = true;
   try {
-    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}${greeted ? "&greeted=1" : ""}&page=${encodeURIComponent(window.PS_RELEASE || "")}`), n = r.item;
+    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}${greeted ? "&greeted=1" : ""}${only ? "&only=" + only : ""}&page=${encodeURIComponent(window.PS_RELEASE || "")}`), n = r.item;
     // seen only once the window was closed with its button: who leaves through a tile finds it again at the next start
     const seen = () => {
       if (n?.scene) return api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});      // a greeting: the version's news still follows
       if (n?.once === "device") setPref("newsSeen", JSON.stringify([...newsIds(), n.id].slice(-50)));
       else if (n && !n.release) api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});
-      setPref("seenVersion", r.version);
+      if (!only) setPref("seenVersion", r.version);
     };
-    if (!n && !r.notes) return seen();
+    if (!n && !r.notes) return only ? null : seen();
     while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
     if (n?.scene) { if (await helloWindow(n, r.more)) { await seen(); setTimeout(() => startNews(true), 260); } }
     else { if (n?.film && pref("filmSeen", "") !== n.film) await filmWindow(n.film); await newsWindow(r, seen); }
   } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
+}
+// what's new was closed: a question nobody has answered yet (news.py, ask) follows at the same start, everything else at the next one
+async function newsAsk() {
+  for (let i = 0; i < 20 && (!i || busyForAsk()); i++) await new Promise((go) => setTimeout(go, 260));      // the window before fades out
+  if (spoolPage || busyForAsk() || $("#upreturn")) return;
+  try { const r = await api(`api/news?only=ask&page=${encodeURIComponent(window.PS_RELEASE || "")}`); if (r.item) await newsWindow(r); } catch (e) { /* offline: at the next start */ }
 }
 // the film of a release (news.py, film): first only its title picture. A tap loads and plays it, with sound; skipped, at its end or when it
 // cannot be played, what comes next follows. again: opened from the message about the release
@@ -267,7 +274,7 @@ async function showNews(id) {
 // a printer was added while PixxelSpool is open: there may be a note about its model
 function newsForModels() {
   const now = (printerData?.printers || []).map((p) => p.model).sort().join();
-  if (printerData && newsModels !== null && now !== newsModels) startNews();
+  if (printerData && newsModels !== null && now !== newsModels) startNews(false, "models");
   if (printerData) newsModels = now;
 }
 // the moving pictures above the details of a tile, one per topic (by its icon)
@@ -600,6 +607,7 @@ async function newsWindow(r, seen, at = null) {
     v = await shown; setTimeout(() => { land(); newsFilms(); }, 260);
   }
   if (typeof v !== "string" || v === "mail") seen?.();
+  if (typeof v !== "string" && seen && (n.release || r.notes)) await newsAsk();
   if (v === "mail") location.href = `mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(b.mail)}`;
   else if (typeof v === "string") { const i = v.startsWith("tile:") ? +v.slice(5) : null; goTo(i === null ? v : tiles[i].go, i); }
 }

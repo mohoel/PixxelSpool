@@ -17,7 +17,7 @@ ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0", due(since="1.
 ok("not where it is on already", due(facts={"printer", "counting", "control"}) is None, due(facts={"printer", "counting", "control"}))
 ok("not without a printer", due(facts={"counting"}) is None, due(facts={"counting"}))
 ok("not on a new installation", due(first_version="1.5.0") is None, due(first_version="1.5.0"))
-ok("the question about counting follows at the next start", due(facts={"printer"}, seen=["advanced-control"]) == "count-installs", due(facts={"printer"}, seen=["advanced-control"]))
+ok("the question about counting comes before it", due(facts={"printer"}) == "count-installs", due(facts={"printer"}))
 c = Client(app)
 ok("closed: remembered for the installation", c.request("POST", "/api/news/seen", {"id": "advanced-control"}).status_code == 200 and "advanced-control" in settings.load()["news_seen"], settings.load()["news_seen"])
 ok("and it turned nothing on", not settings.load()["lan_control"] and "control" not in system._news_facts()["facts"], settings.load()["lan_control"])

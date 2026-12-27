@@ -824,7 +824,15 @@ def job(state: dict) -> dict:
         "two_d": two_d(p), "calibration": calibrates(p),
         "at_module": two_d(p) and (st in BUSY or module_on(p)),       # not once the module is off: its last job is named until the next print
         "skipped": len(p["s_obj"]) if isinstance(p.get("s_obj"), list) else 0,    # objects skipped on the printer
+        "prepares": prepares(p),
     }
+
+
+def prepares(p: dict) -> bool:
+    """The printer says that it prints, but it still measures its bed, heats or cleans the nozzle: it names such a step (stg_cur; 0, 255
+    and -1 are none) before the first layer. Only with a file that counts its layers: without them a step would also be one in the middle."""
+    return (p.get("gcode_state") or "").lower() == "running" and _f(p.get("stg_cur")) not in (None, 0, 255, -1) \
+        and bool(_f(p.get("total_layer_num"))) and not _f(p.get("layer_num")) and not two_d(p) and not calibrates(p)
 
 
 def calibrates(p: dict) -> bool:
@@ -1032,8 +1040,8 @@ def printer_view(state: dict, printer: str = "") -> dict:
     feed = feeding(p)
     return {
         "feeding": feed,
-        "model": model, "state": jb["state"], "two_d": jb["two_d"], "at_module": jb["at_module"], "calibration": jb["calibration"],
-        "state_text": ("Loading filament" if feed["load"] else "Unloading filament") if feed else "Calibrating" if jb["calibration"] and jb["state"] in ("prepare", "slicing", "running") else "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
+        "model": model, "state": jb["state"], "two_d": jb["two_d"], "at_module": jb["at_module"], "calibration": jb["calibration"], "prepares": jb["prepares"],
+        "state_text": ("Loading filament" if feed["load"] else "Unloading filament") if feed else "Calibrating" if jb["calibration"] and jb["state"] in ("prepare", "slicing", "running") else "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT["prepare"] if jb["prepares"] else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
         "name": jb["name"], "progress": jb["progress"], "remaining_min": jb["remaining_min"],
         "layer": jb["layer"], "layers": jb["layers"], "temps": temps,
         "errors": len(hms), "print_error": jb["print_error"], "wifi": p.get("wifi_signal") or "",
@@ -2290,7 +2298,7 @@ class BambuThread(threading.Thread):
         if hum != told and (not 0 <= time.time() - at < 60 or len(hum) != len(told) or any(a != b and (a is None or b is None or abs(a - b) > 1) for a, b in zip(hum, told))):
             self._hum = hum, time.time()
         sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
-                           for t in ts], self._hum[0], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left, feeding(pr)])
+                           for t in ts], self._hum[0], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], jb["prepares"], left, feeding(pr)])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
             # a new print: read its file again even if it has the same id as the last one (#189: a local print of the

@@ -115,17 +115,19 @@ def _news_facts(since: str = "", got: str = "") -> dict:
 
 
 @router.get("/api/news")
-def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = False, page: str = ""):
+def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = False, page: str = "", only: str = ""):
     """The message to open after the start, if one is due. since: the version this device saw last, got: the ids it has
     shown (those that come once per device). greeted: it has just shown a greeting. show: one message by its id or "latest", whatever its conditions say.
     page: the version of the page that asks. One that is still open from before an update (up to 1.4.1 they do not say theirs) knows neither
-    the new messages nor their texts: it gets nothing, and the version it saw last stays, so that everything comes once it is loaded anew."""
+    the new messages nor their texts: it gets nothing, and the version it saw last stays, so that everything comes once it is loaded anew. only: see news.pick."""
     c = {**_news_facts(since, got), "greeted": greeted}
     if not show and page != c["version"]:
         return {"more": False, "version": since, "early": False, "notes": "", "item": None}
     if show:
         item = news.find(show, c["version"], updater._ver)
         notes = updater.local_notes("") if show == "latest" or (item or {}).get("release") else ""
+    elif only in news.ONLY:
+        notes, item = "", news.pick(c, updater._ver, only=only)
     else:
         notes = updater.local_notes(since) if c["setup_done"] and since and not news.quiet(c["version"], since, updater._ver) else ""
         item = news.pick(c, updater._ver, notes)
