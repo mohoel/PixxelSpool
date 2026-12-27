@@ -18,6 +18,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - The print queue says which spools to put into the AMS for the next prints, all in one go: which slot, where they lie and which spool goes back. It ticks them off by itself.
 - A printer that installs its firmware shows how far it is. Until it is done PixxelSpool starts nothing on it and asks before it switches its plug off.
 - The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. The notice about it opens this window.
+- “Text for Claude” (Colors › •••): say what you want, tick which data goes along, and copy a finished text to paste into Claude, for a 3D model in your colors or a question about your filament. PixxelSpool sends nothing itself. Idea by @mohoel.
 
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.

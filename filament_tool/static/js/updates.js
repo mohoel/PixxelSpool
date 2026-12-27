@@ -60,8 +60,9 @@ function drawSystem() {
   box.innerHTML = h;
   box.querySelector("[data-copy]")?.addEventListener("click", () => copyText(box.querySelector(".oscmd pre").textContent));
 }
+// true (or a promise of it) once it is copied; said null: without a word
 function copyText(text, said = L("Copied")) {
-  const done = () => toast(said);
+  const done = () => { if (said) toast(said); return true; };
   // the clipboard API needs https (and in Home Assistant's frame it may be refused): plain http in the home network
   // still copies the old way, through a hidden field
   const old = () => {
@@ -69,10 +70,10 @@ function copyText(text, said = L("Copied")) {
     ta.value = text; ta.readOnly = true; ta.style.cssText = "position:fixed;top:0;left:0;opacity:0";
     document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
     let ok = false; try { ok = document.execCommand("copy"); } catch (e) { /* the text stays selectable */ }
-    ta.remove(); if (ok) done(); else toast(L("The browser didn't allow copying."));
+    ta.remove(); return ok ? done() : void toast(L("The browser didn't allow copying."));
   };
   if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(done, old);
-  old();
+  return old();
 }
 function drawUpdate() {
   const box = $("#updatebox"), u = updSt; if (!box) return;
