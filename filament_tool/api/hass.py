@@ -95,9 +95,13 @@ def _ha_spool(sp: Optional[dict], lang: str) -> Optional[dict]:
     pct = sp.get("remain_pct")
     pct = pct if pct is None else round(pct, 1)
     full = float(sp.get("weight_g") or sp.get("net_g") or 0) or None
+    if pct is not None:
+        left = round(full * pct / 100) if full else None
+    else:       # never opened: it is full, as in gramsLeft() of js/check3mf.js; opened and never weighed: nobody knows
+        left = None if sp.get("opened_at") or sp.get("ams_slot") else round(full or 1000)
     return {"id": sp.get("id"), "name": " ".join(x for x in (sp.get("line"), color) if x), "line": sp.get("line"),
             "color_name": color, "hex": sp.get("hex"), "bambu_no": sp.get("bambu_no"), "remain_pct": pct,
-            "remain_g": round(full * pct / 100) if full and pct is not None else None, "slot": sp.get("slot_id"),
+            "remain_g": left, "slot": sp.get("slot_id"),
             "colors": _ha_colors(sp), "refill": bool(sp.get("is_refill"))}
 
 

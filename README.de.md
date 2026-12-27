@@ -185,6 +185,7 @@ du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu,
 - **Als Integration:** fertige Karten fürs Dashboard, dazu Drucker, Kamera, Bild des Drucks, Rollen, Lager und
   Warteschlange als Entitäten für Automationen, mit jeder Variante. Füg dafür
   [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
+- **Mit der Stimme:** [PixxelVoice](https://github.com/mohoel/home-assistant-voice-display#pixxelvoice-ask-for-filament-local) von @mohoel sagt dir, wo eine Rolle liegt und wie viel noch drauf ist.
 
 ### Außerdem
 

@@ -184,6 +184,7 @@ modes off again. In Bambu Studio you connect it once more, with its IP address a
 - **As an integration:** ready-made cards for your dashboard, plus printers, camera, picture of the print,
   spools, storage and queue as entities for automations, with every version. Add
   [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) in the Marketplace for it.
+- **By voice:** [PixxelVoice](https://github.com/mohoel/home-assistant-voice-display#pixxelvoice-ask-for-filament-local) by @mohoel answers where a spool is and how much is left.
 
 ### And also
 

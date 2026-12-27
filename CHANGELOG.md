@@ -23,6 +23,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **A slot kept free for an ordered color** was given up as soon as the spool went into the reserve or the AMS first. It now stays free until the spool has its slot.
 - **Two readers or scales paired right after each other:** the second one could be given the code that was just used up, and its pairing failed (found by coyote1).
 - **Weighed before the print, and the printer was out of reach when it began:** if it had printed nothing since it was switched on, only a part of the print came off the spool.
+- **Home Assistant did not know how much is on an unopened spool:** it now shows the full weight instead of “unknown” (noticed thanks to PixxelVoice by @mohoel).
 
 ## [1.5.0] – 2026-12-27
 

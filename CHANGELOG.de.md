@@ -23,6 +23,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Ein freigehaltener Platz für eine bestellte Farbe** verfiel, sobald die Rolle erst in die Reserve oder ins AMS kam. Er bleibt jetzt frei, bis die Rolle ihren Platz hat.
 - **Zwei Leser oder Waagen direkt nacheinander gekoppelt:** Das zweite Gerät konnte den schon verbrauchten Code bekommen, dann schlug seine Kopplung fehl (gefunden von coyote1).
 - **Vor dem Druck gewogen, und die Verbindung zum Drucker war beim Start weg:** Hatte er seit dem Einschalten noch nichts gedruckt, ging der Rolle nur ein Teil des Drucks ab.
+- **Home Assistant kannte das Gewicht ungeöffneter Rollen nicht:** Sie stehen dort jetzt mit ihrem vollen Gewicht statt mit „unbekannt“ (aufgefallen durch PixxelVoice von @mohoel).
 
 ## [1.5.0] – 2026-12-27
 
