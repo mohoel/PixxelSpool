@@ -99,8 +99,8 @@ async function newsAsk() {
 async function filmWindow(name, again = false) {
   const file = `static/news/${name}-${innerHeight > innerWidth ? "9x16" : "16x9"}`, v = `?v=${encodeURIComponent(window.PS_RELEASE || "")}`, seen = () => setPref("filmSeen", name);
   const shown = ask(`<div class="filmbox"><img src="${file}.webp${v}" alt=""><button type="button" class="filmgo" aria-label="${esc(L("Watch the film"))}">${icon("play")}</button></div>
-    <p class="filmsay">${esc(L("The new PixxelSpool in a good minute. With sound, in English."))}</p>`, { block: true, noCancel: true, keep: true, cls: "filmdlg", ok: L(again ? "Close" : "Skip") });
-  const dlg = [...document.querySelectorAll(".filmdlg")].pop(), box = dlg.querySelector(".filmbox"), go = box.querySelector(".filmgo"), film = document.createElement("video"), end = () => dlg.querySelector("[data-dok]").click();
+    <p class="filmsay">${esc(L("The new PixxelSpool in a good minute. With sound, in English."))}</p>`, { block: true, noCancel: true, keep: true, cls: "filmdlg relfilm", ok: L(again ? "Close" : "Skip") });
+  const dlg = [...document.querySelectorAll(".relfilm")].pop(), box = dlg.querySelector(".filmbox"), go = box.querySelector(".filmgo"), film = document.createElement("video"), end = () => dlg.querySelector("[data-dok]").click();
   dlg.setAttribute("aria-label", L("Watch the film")); box.querySelector("img").onerror = (e) => e.target.remove();
   go.onclick = () => {
     seen(); film.controls = film.playsInline = true; film.poster = file + ".webp" + v; film.src = file + ".mp4" + v;
