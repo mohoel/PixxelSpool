@@ -12,7 +12,7 @@
   /* the title: the content passes under it */
   .dlg.lowwin.orderdlg.ordnew:not(.ordarcdlg) > .sheetx + h3, .dlg.lowwin.listdlg > h3.wintitle, .dlg.lowwin.listdlg > .tool > h3:first-child, .dlg.lowwin:is(.detsheet:not(.listdlg), .catsheet) > :is(.dhead, .cshead),
   .dlg.dlg.lowwin.askdlg > h3, .dlg.lowwin .ctldlg > .ctlhead { position: sticky; top: -22px; z-index: 5; margin: -22px -16px 6px; padding: 22px 62px 12px 16px; border-radius: 26px 26px 0 0; background: linear-gradient(var(--card) calc(100% - 12px), transparent); }
-  .dlg.dlg.lowwin.askdlg > h3, .dlg.lowwin .ctldlg > .ctlhead { padding-right: 16px; }
+  .dlg.dlg.lowwin.askdlg > h3, .dlg.lowwin .ctldlg > .ctlhead { padding-right: 16px; } .dlg.dlg.lowwin.askdlg:has(> .rpdots) > h3 { padding-right: 64px; }      /* a long name stays clear of "…" */
   .dlg.dlg.lowwin:is(.askdlg, .listdlg, .monthdlg, .sharedlg, .orderdlg.ordnew) :is(h3.wintitle, .tool > h3:first-child, .ctlhead h3), .dlg.dlg.dlg.lowwin > h3 { font-size: 20px; }
   .dlg.lowwin:is(.detsheet, .catsheet) > .sheetx.sheetx { position: sticky; top: -10px; right: auto; display: grid; place-items: center; margin: -10px -2px -24px auto; z-index: 6; }
   .dlg.lowwin.listdlg > h3.wintitle, .dlg.lowwin.listdlg > .tool > h3:first-child, .dlg.lowwin:is(.detsheet:not(.listdlg), .catsheet) > :is(.dhead, .cshead) { margin-top: -46px; }

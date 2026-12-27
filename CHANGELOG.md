@@ -19,6 +19,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **The question whether you want to be counted** now comes right after “What's new”. Without an answer nothing is counted, and a no stays a no.
 - **“Preparing” instead of “Printing”** while the printer still measures its bed, heats or cleans the nozzle before the first layer, in Home Assistant too.
 - **Short messages on the pixel clock:** “Power failure” or “Filament empty” instead of a long sentence that stops halfway. The whole text is in the bell.
+- **Starting a print without scrolling:** the window now fits on a laptop. Tags, designer and license are below the picture, and “Start print” and “The build plate is empty” always stay in sight, also with many colors.
 
 ### Fixed
 - **A known color was asked about as unknown:** Bambu Lab writes the same color on its tags sometimes with a zero more (A01-W02 instead of A01-W2, PLA Matte Ivory White for example). PixxelSpool now knows both.

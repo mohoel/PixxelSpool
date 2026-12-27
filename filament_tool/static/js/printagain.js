@@ -37,7 +37,7 @@ async function printAgain(sha, pre = {}) {
   const name = fileStem(plan.name);
   let closed = false;
   // as the print card of the history: the picture (or 3D) big on the left, the info on the right
-  const pr = ask(`<div class="reprint">${shot3d(name, "")}<div class="rpinfo"><div data-rpbody></div><p class="sub dnote" data-rpmsg role="status" hidden></p></div></div>`,
+  const pr = ask(`<div class="reprint"><div class="rppic">${shot3d(name, "")}<div class="rpabout"></div></div><div class="rpinfo"><div data-rpbody></div><p class="sub dnote" data-rpmsg role="status" hidden></p></div></div>`,
     { block: true, title: name, ok: L("Start print"), cls: "reprintdlg", extra: [{ label: L("Download"), value: "dl" }, ...(pre.queue ? [] : [{ label: L("Add to queue"), value: "q" }]),
       { label: L("Remove"), value: "rm", danger: true, hidden: !!pre.queue }], before: () => send(),
       failed: () => { ready(); onAms(); } });      // meanwhile the build plate may be said to be empty no more, or something else was printed
@@ -226,6 +226,9 @@ async function printAgain(sha, pre = {}) {
     im.src = plateImg(sha, st.plate, true);
     bind3d(shot, st, `api/archive/${sha}/toolpath?plate=${st.plate}`, other);
   };
+  // with two columns, tags, designer and license stand below the picture: what a start needs fits beside it without scrolling
+  const twoCols = matchMedia("(min-width: 1000px)"), about = dlg.querySelector(".rpabout");
+  let aboutNow = "";
   const draw = () => {
     const p = prn(), plate = pl(), auto = autoPick(p, plate?.filaments || []);
     st.auto = auto.out; st.why = auto.why; st.last = auto.last;
@@ -246,6 +249,8 @@ async function printAgain(sha, pre = {}) {
     // AR-HOOK advanced control: the printer cannot print yet (e.g. advanced control / developer mode missing).
     // advancedMissingCard(printer, ctx) – from the advanced-control guide, when it exists – may return its own card
     // (HTML) for that printer; without it (or when it gives "") the reason stays a note as before. Start print stays off.
+    const rows = [markRow(sha, arc || markOf(sha)), designRows(plan.design)], side = twoCols.matches ? detList(rows) : "";
+    if (side !== aboutNow) about.innerHTML = aboutNow = side;      // unchanged: the focus stays in it
     toQueue(!p && !pre.queue && fit?.why === "Not while the printer is printing");
     const blocked = !p && plan.printers.length ? plan.printers.find((x) => x.id === st.printer) || fit : null;
     const adv = blocked && typeof advancedMissingCard === "function" ? advancedMissingCard(blocked, { sha, plan, dlg, okBtn }) || "" : "";
@@ -256,7 +261,7 @@ async function printAgain(sha, pre = {}) {
         plan.printers.length > 1 ? sel(L("Printer"), `<select data-rp="printer" aria-label="${esc(L("Printer"))}">${plan.printers.map((x) => `<option value="${esc(x.id)}"${x.why && !advBlocked(x) ? " disabled" : ""}${x.id === (st.printer || fit.id) ? " selected" : ""}>${esc(x.name)}${x.why && !advBlocked(x) && x.id !== (st.printer || fit.id) ? " – " + esc(tr(x.why)) : ""}</option>`).join("")}</select>`)
           : plan.printers.length ? detRow(L("Printer"), esc(plan.printers[0].name)) : "",
         plates.length > 1 ? sel(L("Plate"), `<select data-rp="plate" aria-label="${esc(L("Plate"))}">${plates.map((x) => `<option value="${x.plate}"${x.plate === st.plate ? " selected" : ""}>${esc(L("Plate {0}", x.plate))} · ${esc(gkg(x.grams))}</option>`).join("")}</select>`) : "",
-        markRow(sha, arc || markOf(sha)), designRows(plan.design),
+        ...(side ? [] : rows),
       ])}
       ${!why && plan.model && !p.model ? `<p class="sub dnote">${esc(L("PixxelSpool does not know the model of this printer: check that the file was sliced for it."))}</p>` : ""}
       ${why ? adv || `<p class="sub dnote">${esc(why)}${fit?.why === "Not while the printer is printing" && !pre.queue ? ". " + esc(L("In the queue it is up as soon as the printer is free.")) : ""}${plan.printers.length ? "" : ` <a href="#" data-rpaddpr>${esc(L("Add printer"))}</a>`}</p>` : `<h4 class="rsec">${L("Filaments")}</h4>
@@ -273,8 +278,8 @@ async function printAgain(sha, pre = {}) {
   // drawn anew in one movement: what is below the filaments slides to its new place, what they showed fades out. The window keeps its height
   const rpSoft = (redraw) => {
     const box = dlg.querySelector(".reprint"), card = () => body.querySelector(".rpfils"), parts = () => [...body.children].flatMap((x) => (x === card() ? [x, ...x.children] : [x])), tops = (l) => l.map((x) => x.getBoundingClientRect().top);
-    const was = tops(parts()), old = card(), r = old?.getBoundingClientRect(), copy = old && stillCopy(old), y = dlg.scrollTop;
-    box.style.minHeight = box.getBoundingClientRect().height + "px"; redraw(); dlg.scrollTop = y;
+    const was = tops(parts()), old = card(), r = old?.getBoundingClientRect(), copy = old && stillCopy(old), y = dlg.scrollTop, by0 = box.scrollTop, h = box.getBoundingClientRect().height + "px";
+    box.style.minHeight = getComputedStyle(dlg).display === "flex" ? `min(${h}, calc(100dvh - 220px))` : h; redraw(); dlg.scrollTop = y; box.scrollTop = by0;      // scrolls by itself there
     const list = parts(), now = tops(list), at = list.indexOf(card()); if (CALM.matches || !copy || at < 0) return;
     const b = body.getBoundingClientRect(), by = now.map((t, i) => (was[i] ?? t) - t);
     if (was.length === now.length) list.forEach((x, i) => { const d = by[i] - (x.parentElement === card() ? by[at] : 0); if (Math.abs(d) > 1) x.animate([{ transform: `translateY(${d}px)` }, { transform: "translateY(0px)" }], motion.C.soft); });
@@ -331,6 +336,7 @@ async function printAgain(sha, pre = {}) {
     ready();
   };
   draw();
+  twoCols.addEventListener("change", draw);
   // RM: the AMS changed (overview refresh): the slots again, the filaments not chosen by hand mapped anew
   // of the others only whether they can print: one of them printing uses up filament all the time, that changes nothing here
   const rpSig = () => JSON.stringify([plan.printers.map((x) => x.id === st.printer ? x : { ...x, slots: 0 }), (overview?.ams || []).map((t) => [t.printer, t.name, t.spool?.id])]);
@@ -350,7 +356,7 @@ async function printAgain(sha, pre = {}) {
     const at = body.contains(document.activeElement) && document.activeElement; draw();
     if (at) winAgain(at)?.focus({ preventScroll: true });
   };
-  const v = await pr; closed = true;
+  const v = await pr; closed = true; twoCols.removeEventListener("change", draw);
   if (reprintAms === onAms) reprintAms = null;
   st.v3d?.dispose();
   if (v === "dl") { downloadArchived(sha); return true; }

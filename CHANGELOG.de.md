@@ -19,6 +19,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Die Frage, ob du mitgezählt werden möchtest,** kommt jetzt direkt nach „Was ist neu“. Ohne Antwort zählt nichts, und ein Nein bleibt ein Nein.
 - **„Bereitet vor“ statt „Druckt“,** solange der Drucker vor der ersten Schicht noch das Bett vermisst, heizt oder die Düse reinigt, auch in Home Assistant.
 - **Kurze Meldungen auf der Pixeluhr:** „Stromausfall“ oder „Filament leer“ statt eines langen Satzes, der mittendrin aufhört. Der ganze Text steht in der Glocke.
+- **Druck starten ohne Scrollen:** Das Fenster passt jetzt ganz auf einen Laptop. Schlagwörter, Designer und Lizenz stehen unter dem Bild, und „Druck starten“ und „Die Druckplatte ist leer“ bleiben immer im Blick, auch bei vielen Farben.
 
 ### Behoben
 - **Eine bekannte Farbe galt als unbekannt:** Bambu Lab schreibt dieselbe Farbe auf den Tags manchmal mit einer Null mehr (A01-W02 statt A01-W2, zum Beispiel PLA Matte Elfenbeinweiß). PixxelSpool kennt jetzt beides.

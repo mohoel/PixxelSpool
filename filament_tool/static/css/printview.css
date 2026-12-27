@@ -62,8 +62,19 @@
   .lowwin.reprintdlg .rpempty { bottom: 60px; } .lowwin.reprintdlg .pshot:not(.is3d) { height: 72px; min-height: 0; } .lowwin.reprintdlg .pshot:not(.is3d) img { max-height: 100%; }
   .dlg.dlg.lowwin.reprintdlg.askdlg > .actions { flex-wrap: nowrap; } .dlg.dlg.lowwin.reprintdlg.askdlg > .actions > [data-dok] { flex: 1 1 0; min-width: min-content; }
 }
+/* the name and the buttons stay in sight, only what is between them scrolls when it is a lot (many colors on a small screen) */
+@media (min-width: 701px) {
+  .dlg.askdlg.reprintdlg { display: flex; flex-direction: column; overflow: hidden; }
+  .reprintdlg > :not(.reprint) { flex: none; }
+  .reprintdlg > .reprint { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -18px; padding: 0 18px; }
+  .reprintdlg .rpempty { position: sticky; bottom: 0; z-index: 6; background: color-mix(in srgb, var(--warn) 13%, var(--card)); } .reprintdlg .rpempty:has(input:checked) { background: color-mix(in srgb, var(--good) 13%, var(--card)); }
+  .reprint .rpfils:has(> :nth-child(3)) > .rpfil { row-gap: 0; min-height: 0; padding-block: 4px 1px; } .reprintdlg .rpfils:has(> :nth-child(3)) .rpfil > dd > select { padding-block: 3px; min-height: 0; }      /* many colors: closer together */
+}
 @media (min-width: 1000px) {
   .dlg.askdlg.reprintdlg { width: min(940px, calc(100vw - 80px)); }
+  .rppic { position: sticky; top: 0; min-width: 0; } .reprint .rppic .pshot { position: relative; margin-bottom: 10px; }
+  .reprint .rppic .pshot:not(.is3d) img { max-height: max(180px, calc(100dvh - 350px)); }      /* room for tags, designer and license below */
+  .reprintdlg .rppic .pshot .v3d { max-height: max(200px, calc(100dvh - 420px)); }
   .reprint { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); gap: 22px; align-items: start; }
   .reprint .pshot { position: sticky; top: 0; margin: 0; justify-content: center; min-height: 280px; }
   .reprintdlg .reprint .pshot img { max-width: none; }
