@@ -67,4 +67,34 @@ got = rest(3 * HALF, 800, left=0)
 ok("how long it takes was not known: spread over the whole time, as before", 75 <= got < 80, got)
 got = rest(600, 900 - 16.7, back=1200)
 ok("back sooner than it could be over: up to then", 79 < got < 84, got)
+
+
+def before(idle_after) -> float:
+    """Switched on, nothing printed since. The spool is weighed, and the connection is gone while a print of 200 g begins."""
+    clear()
+    clock.off = -6 * 3600
+    p, w = printer(weights={SLOT: 200}), new_watcher()
+    s = new_spool(remain_pct=100, weighed=1)
+    slot = unit(tray(0), *EMPTY, bits="1")
+    step(p, w, gcode_state="IDLE", ams=slot)
+    put_in(SLOT, s)
+    clock.go(3600)
+    with db.session(write=True) as c:
+        c.execute("UPDATE spools SET remain_pct=90, measured_at=? WHERE id=?", (clock.strftime("%Y-%m-%d %H:%M:%S"), s))
+    clock.go(600)
+    if idle_after:
+        step(p, w, gcode_state="IDLE", ams=slot)
+    p.state["status"] = "error"
+    clock.go(3600)
+    p.state["status"] = "connected"
+    step(p, w, gcode_state="RUNNING", mc_percent=50, mc_remaining_time=60, **JOB)
+    clock.go(3600)
+    step(p, w, gcode_state="FINISH", mc_percent=100, mc_remaining_time=0)
+    return spool(s)["remain_pct"]
+
+
+got = before(True)
+ok("weighed, then seen idle, then a print began unseen: all of it comes off", got == 70, got)
+got = before(False)
+ok("not seen since it was weighed: it may have begun before that", 70 < got <= 80, got)
 done()

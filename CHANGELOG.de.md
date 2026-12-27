@@ -21,6 +21,8 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Eine bekannte Farbe galt als unbekannt:** Bambu Lab schreibt dieselbe Farbe auf den Tags manchmal mit einer Null mehr (A01-W02 statt A01-W2, zum Beispiel PLA Matte Elfenbeinweiß). PixxelSpool kennt jetzt beides.
 - **Eine Rolle in unbekannter Farbe ging verloren,** wenn die nächste gescannt wurde, bevor du gesagt hast, welche Farbe es ist. In einer Lieferung wartet sie jetzt unter „noch nicht eingelagert“, sonst sagt es dir eine Meldung.
 - **Ein freigehaltener Platz für eine bestellte Farbe** verfiel, sobald die Rolle erst in die Reserve oder ins AMS kam. Er bleibt jetzt frei, bis die Rolle ihren Platz hat.
+- **Zwei Leser oder Waagen direkt nacheinander gekoppelt:** Das zweite Gerät konnte den schon verbrauchten Code bekommen, dann schlug seine Kopplung fehl (gefunden von coyote1).
+- **Vor dem Druck gewogen, und die Verbindung zum Drucker war beim Start weg:** Hatte er seit dem Einschalten noch nichts gedruckt, ging der Rolle nur ein Teil des Drucks ab.
 
 ## [1.5.0] – 2026-12-27
 

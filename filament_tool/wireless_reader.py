@@ -147,11 +147,16 @@ def _clean_name(name: str, fallback: str) -> str:
 
 # ---------------------------------------------------------------- pairing (from the options page)
 
+def _fresh_code() -> str:
+    """Only with _lock held."""
+    _code.update(code=f"{secrets.randbelow(1_000_000):06d}", until=time.time() + CODE_SECONDS, fails=0, burned=0)
+    return _code["code"]
+
+
 def new_code() -> dict:
     """A fresh 6-digit pairing code; an older one stops working."""
     with _lock:
-        _code.update(code=f"{secrets.randbelow(1_000_000):06d}", until=time.time() + CODE_SECONDS, fails=0, burned=0)
-        return {"code": _code["code"], "expires_in": CODE_SECONDS}
+        return {"code": _fresh_code(), "expires_in": CODE_SECONDS}
 
 
 def cancel_code() -> None:
@@ -164,8 +169,10 @@ def code_active() -> bool:
 
 
 def current_code() -> str:
-    """The code shown right now, or a new one."""
-    return _code["code"] if code_active() else new_code()["code"]
+    """The code shown right now, or a new one. It waits for a device that is being paired: its code is used up in a moment, and the
+    next device must not get that one."""
+    with _lock:
+        return _code["code"] if code_active() else _fresh_code()
 
 
 def _dev(v) -> str:

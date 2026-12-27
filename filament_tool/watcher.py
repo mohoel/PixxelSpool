@@ -159,6 +159,9 @@ class Watcher(threading.Thread):
         j = bambu.job(snap)
         st, task, now = j["state"], j["task"] or j["name"], time.strftime("%Y-%m-%d %H:%M:%S")
         if not st or not task:
+            if st and st not in BUSY:       # switched on and nothing printed since: a print that begins unseen began after this
+                with self._lock:
+                    self._seen[pid] = now
             return False
         p = 100 if st == "finish" else j["progress"] or 0
         with self._lock:
