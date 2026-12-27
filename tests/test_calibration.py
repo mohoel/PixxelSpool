@@ -41,8 +41,8 @@ w._printer("p2", t)
 t.raw["print"].update(gcode_state="FINISH", mc_percent=100, mc_remaining_time=0)
 t._changed()
 w._printer("p2", t)
-ok("no print in the statistics, no 'print finished'",
-   db.connect().execute("SELECT COUNT(*) FROM prints").fetchone()[0] == prints_before and len(bell()) == bell_before,
+ok("no print in the statistics, no 'print finished', but told that it is done",
+   db.connect().execute("SELECT COUNT(*) FROM prints").fetchone()[0] == prints_before and bell()[bell_before:] == ["Calibration finished|[]"],
    bell()[bell_before:])
 ok("a print afterwards", (t.raw["print"].update(gcode_state="RUNNING", subtask_name="Benchy", gcode_file="plate_1.gcode")
                           or bambu.job(t.raw)["calibration"]) is False)

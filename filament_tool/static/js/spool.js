@@ -691,6 +691,11 @@ function missedNew(tag, p = panel) {
   setPref("deliv", JSON.stringify(deliv)); beep(false);
 }
 
+// the card of a new spool is open on every screen: added to the storage on one of them, the others show the spool as well
+function storedElsewhere() {
+  const p = panel, uid = p?.tag?.tray_uid; if (!["new", "unmapped", "plain"].includes(p?.kind) || !uid || p.storing || p.sending) return;
+  const sp = allSpools().find((x) => x.tray_uid === uid); if (sp) showSpool(sp, p.tag);
+}
 function handleScan(r) {
   if (r.kind === "new" && deliv?.auto && !r.proposal.swap) {      // a spool that has to make room first is a question for the user
     const at = Date.now();

@@ -250,7 +250,7 @@ function fillSettings() {
   $("#minnotice").checked = st.min_notice !== false; $("#roomnotice").checked = st.room_notice !== false; $("#amshumon").checked = st.ams_hum_on !== false;
   $("#amshumrow").hidden = st.ams_hum_on === false; set("#setReaderLow", st.reader_low_pct ?? 20);
   $("#dryfields").hidden = st.dry_on === false;
-  set("#setScanPause", (st.scan_pause_ms ?? 500) / 1000);
+  set("#setScanPause", ((st.scan_pause_ms ?? 500) / 1000).toLocaleString(NUMLOC()));
   set("#setLogRows", st.log_rows ?? 5);
   set("#setLow", st.low_remain_pct); set("#setKeep", st.backup_keep_days); set("#setPoll", st.ha_poll_seconds);
   const ha = overview?.ha || {};

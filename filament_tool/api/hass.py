@@ -6,12 +6,13 @@ import json
 import logging
 import re
 import time
+import zlib
 from typing import Optional
 
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, camera, clocks, db, habuttons, halink, insights, lengths, live, logic, notices, push, queries, settings, stats, taps, watcher
+from .. import auth, bambu, camera, clocks, db, dye, habuttons, halink, insights, lengths, live, logic, notices, push, queries, settings, stats, taps, watcher
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -111,6 +112,15 @@ def _ha_camera(pid: str) -> bool:
     return bool(cfg and cfg.get("on", True) and settings.load().get("camera", "off") != "off" and (camera.jpeg_camera(cfg) or camera.available()))
 
 
+_dyed: dict = {}        # printer -> (picture and colors, the bytes)
+
+
+def _ha_dyed(pid: str, pic) -> tuple:
+    """(what tells the picture apart, its colors): the print in the colors it is really printed in, not those of its file."""
+    cols = [c[:3] for c in machines.tint(pid)]
+    return f"{pic.stem}-{int(pic.stat().st_mtime)}" + (f"-{zlib.crc32(json.dumps(cols).encode()):08x}" if cols else ""), cols
+
+
 def _ha_picture(pid: str):
     """The plate picture of the print that runs on this printer or ran last (a file), None without one."""
     t = printers.get(pid)
@@ -125,7 +135,15 @@ def ha_picture(printer: str = ""):
     p = _ha_picture(printer)
     if not p:
         return JSONResponse({"error": "No picture"}, status_code=404)
-    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-store"})
+    key, cols = _ha_dyed(printer, p)
+    if not cols:
+        return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-store"})
+    if _dyed.get(printer, ("",))[0] != key:
+        try:
+            _dyed[printer] = (key, dye.picture(p.read_bytes(), cols))
+        except ValueError:          # a kind of picture that cannot be dyed: as it is
+            _dyed[printer] = (key, p.read_bytes())
+    return Response(_dyed[printer][1], media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 def _ha_messages(card: dict) -> list:
@@ -259,7 +277,7 @@ def ha_state(request: Request):
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
                          "messages": _ha_messages(c), "units": _ha_units(trays) if c.get("connected") else [],
-                         "camera": _ha_camera(pid), "picture": f"{pic.stem}-{int(pic.stat().st_mtime)}" if pic else None,      # picture: changes with the print
+                         "camera": _ha_camera(pid), "picture": _ha_dyed(pid, pic)[0] if pic else None,      # picture: changes with the print
                          "ready": bool(nxt and qp["ready"]),
                          "next": _ha_print(nxt) if nxt else None})
     storage, shelves = _ha_storage(ov, lang)

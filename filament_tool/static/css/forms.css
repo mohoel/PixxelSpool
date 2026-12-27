@@ -51,7 +51,7 @@
    leave the tiles' own transforms, opacity and outlines alone. Safari never frees a moving tile that is
    replaced: redraws keep the tiles (patchHtml in app.js). Not on tiles that blink or are being dragged. */
 @supports (animation-timeline: view()) {
-  :root:not(.calm) #cabs .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging),
+  :root:not(.calm) #cabs:not(.many) .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging),
   :root:not(.calm) #catalog .colors > .color {
     animation: slotflow linear both; animation-timeline: view(); }
   @keyframes slotflow {

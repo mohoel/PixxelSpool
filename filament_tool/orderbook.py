@@ -627,16 +627,22 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
             raise ValueError(f"More spools of this color have arrived already: {x['name']}")
         here = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE product_id = ? AND order_id IS NULL AND not_ordered = 0 AND created_at >= ? "
                                               "AND (? IS NULL OR created_at <= datetime(?, ?)) ORDER BY created_at, id", (pid, spools_since(o), last, last, SAME_BOX)) if r["id"] not in taken][:x["qty"] - came]
+        n = next((n for n, e in enumerate(lst) if shoplist.open_entries(e) and e["id"] == pid), None)
+        counted = shoplist.items_got(conn, lst)[n] if n is not None else 0
         conn.executemany("UPDATE spools SET order_id = ? WHERE id = ?", [(oid, i) for i in here])
         left = x["qty"] - came - len(here)
+        if n is not None and (here or not was) and (was or left <= 0):
+            # noted as well: these spools no longer count for that entry, so its number goes down with them. A color added
+            # to the order now comes from the list: what was not counted yet is bought, too
+            counted -= shoplist.items_got(conn, lst)[n]
+            qty = int(lst[n].get("qty") or 1) - (counted if was else max(counted, x["qty"]))
+            lst = lst[:n] + ([{**lst[n], "qty": qty}] if qty > 0 else []) + lst[n + 1:]
         if was:     # only what the number changed by: a spool deleted since, or never linked, is not on its way again
             n = next((n for n, e in enumerate(lst) if shoplist.match_entry(e, pid, oid)), None)
             before = max(0, int(lst[n].get("qty") or 1) - shoplist.items_got(conn, lst)[n]) if n is not None else 0
             if n is not None and not x["grew"]:
                 x["refill"] = bool(lst[n].get("refill"))
             left = min(left, max(0, before + x["qty"] - sum(max(1, int(it.get("qty") or 1)) for it in was)))
-        if not was and left <= 0:               # taken from the shopping list, and it is here: nothing left to buy
-            lst = [e for e in lst if not (shoplist.open_entries(e) and e["id"] == pid)]
         lst = on_way(conn, lst, oid, pid, left, x["refill"])
     for k, its in old.items():
         if not k.isdigit() or not conn.execute("SELECT 1 FROM products WHERE id = ?", (int(k),)).fetchone():
@@ -718,6 +724,8 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     relisted, fresh = None, set()
     if lines is not None and was_lines is not None and not other and _line_marks(was_lines) != _line_marks(order_lines(conn, oid)["lines"]):
         raise ValueError("The order has changed in the meantime")
+    if day is not None and re.fullmatch(r"\d{4}-\d\d-\d\d", str(day)):       # checked below; the spools that came since then may count for it now
+        o["date"] = str(day)
     if lines is not None and not other:         # the colors themselves changed (number, refill, taken out, added)
         o["items"], relisted = _relines(conn, st, o, lines, mine)
         had = {r["id"] for rows in mine.values() for r in rows}

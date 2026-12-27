@@ -120,7 +120,12 @@ $("#q").addEventListener("mousedown", (e) => { if (isIOS() && document.activeEle
 function clearSearch() {
   clearTimeout(searchT); $("#q").value = ""; $("#results").hidden = true; $("#qclear").hidden = true; highlight(null); $("#q").blur();
 }
-$("#q").addEventListener("keydown", (e) => { if (e.key === "Escape") clearSearch(); });
+// also when the field has lost the focus; "Back" of the phone comes here, too (back.js)
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || document.activeElement !== $("#q") && ($("#results").hidden || document.querySelector(".dlgwrap"))) return;
+  if (!$("#results").hidden) { e.preventDefault(); e.stopPropagation(); }
+  clearSearch();
+}, true);
 $("#q").addEventListener("input", () => { $("#qclear").hidden = !$("#q").value; });
 $("#qclear").addEventListener("pointerdown", (e) => e.preventDefault());   // keep the focus until the click (the field would collapse first)
 $("#qclear").onclick = clearSearch;

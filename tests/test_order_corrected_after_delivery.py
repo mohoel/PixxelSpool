@@ -1,7 +1,7 @@
 """An order corrected after its spools came in: another color was in the box than ordered, or more of one than was noted. The spools
 that are here count for the order, they are not on their way any more, and they get the price paid."""
 from helper import Client, begin, done, new_spool, ok
-from filament_tool import db, main, settings
+from filament_tool import db, main, settings, shoplist
 
 begin()
 web = Client(main.app)
@@ -66,6 +66,17 @@ other = came(b)
 ok("one becomes two", edit(o, lambda ls: [{**ls[0], "qty": 2, "total": 40}]) == 200)
 ok("the new one is on its way, that from elsewhere is not part of it", way(o) == {b: 1} and arrived(o) == {b: 1} and price(other) is None, (way(o), arrived(o), price(other)))
 
+# noted with a wrong day and one too few: both corrected in one go, what came since the right day counts
+o = order(c)
+came(c, o)
+more = came(c)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET created_at = datetime(created_at, '-3 days') WHERE id = ? OR order_id = ?", (more, o))
+opened = web.get(f"/api/orders/{o}/lines").json()["lines"]
+day = db.connect().execute("SELECT date('now', 'localtime', '-5 days')").fetchone()[0]
+r = web.patch(f"/api/orders/{o}", json={"date": day, "items": [{**{k: opened[0][k] for k in ("id", "refill")}, "qty": 2, "total": 40}], "was": opened})
+ok("day and number together", r.status_code == 200 and arrived(o) == {c: 2} and way(o) == {} and price(more) == 20, (r.text[:200], arrived(o), way(o), price(more)))
+
 # the same color as a spool and as a refill: the one more costs the average, like the others
 web.post("/api/shoplist", json={"product_id": c, "on": True, "qty": 3})
 with db.session(write=True) as conn:
@@ -93,4 +104,27 @@ o = order(a)
 came(c, not_ordered=1)
 ok("c added", edit(o, lambda ls: ls + [{"id": c, "qty": 1, "total": 20, "refill": False}]) == 200)
 ok("both are on their way", way(o) == {a: 1, c: 1}, way(o))
+# three noted, one of them is here: the order it came with is corrected, and two are still to buy, not three again
+d = db.connect().execute("SELECT id FROM products WHERE sold_as IS NULL OR sold_as = '' ORDER BY id LIMIT 1 OFFSET 8").fetchone()[0]
+
+
+def open_qty(pid):
+    return [e["qty"] - g for e, g in zip(settings.load()["shop_list"], shoplist.items_got(db.connect(), settings.load()["shop_list"])) if e["id"] == pid and e.get("state") != "ordered"]
+
+
+for n, left in ((3, [2]), (1, [])):
+    settings.save({"shop_list": [], "orders": []})
+    with db.session(write=True) as conn:
+        conn.execute("DELETE FROM spools")
+    o = order(a)
+    came(a, o)
+    web.post("/api/shoplist", json={"product_id": d, "on": True, "qty": n})
+    settings.save({"shop_list": [{**e, "since": "2026-01-01 00:00:00"} if e["id"] == d else e for e in settings.load()["shop_list"]]})
+    came(d)
+    ok(f"{n} noted, one came", open_qty(d) == [n - 1], open_qty(d))
+    ok("counted for the order", edit(o, lambda ls: ls + [{"id": d, "qty": 1, "total": 20}]) == 200 and arrived(o).get(d) == 1 and way(o) == {}, (arrived(o), way(o)))
+    ok("what is still to buy", open_qty(d) == left, (open_qty(d), settings.load()["shop_list"]))
+    if n == 3:      # one more of it in the box
+        came(d)
+        ok("and another one", open_qty(d) == [1] and edit(o, lambda ls: [{**x, "qty": 2, "total": 40} if x["id"] == d else x for x in ls]) == 200 and open_qty(d) == [1], open_qty(d))
 done()

@@ -118,6 +118,34 @@ _arc_now: dict = {}
 _ran_key: dict = {}      # printer -> the running print and its slots, as last looked at
 
 
+_tint: dict = {}         # printer -> (print, its colors), see tint()
+
+
+def _print_colors(pid: str, t) -> list:
+    """The colors of the running print (stats.recolor), from the spools in its slots."""
+    here = {x.get("name"): x.get("color") for x in t.state.get("trays") or []}
+    hx = lambda c: "#" + str(c or "").lstrip("#")[:6].upper()
+    rows = [{"grams": r["need_g"] + r["used_g"], "hex": (r.get("spool") or {}).get("hex") or hx(here.get(r["slot"])), "fils": r["fils"], **{k: (r.get("spool") or {}).get(k) for k in ("line", "colors")}} for r in (ams.job_view(pid) or {}).get("rows") or []]
+    return stats.recolor(rows)
+
+
+def tint(pid: str) -> list:
+    """[[filament, color of the file, color printed]] of the print that runs on this printer or ran last, [] when they are those of the file."""
+    t = printers.get(pid)
+    jb = bambu.job(t.snapshot()) if t else {}
+    task = jb.get("task")
+    if not task:
+        return []
+    if jb["state"] in ACTIVE_JOB:
+        job = ams.current_job(pid)
+        _tint[pid] = (task, _print_colors(pid, t) if job and job["fils"] else [])
+    elif _tint.get(pid, ("",))[0] != task:       # PixxelSpool was started since: as it was recorded
+        with db.session() as conn:
+            r = conn.execute("SELECT * FROM prints WHERE substr(task, 1, ?) IN (?, ?) ORDER BY id DESC LIMIT 1", (len(task) + 1, task + "|", task + "@")).fetchone()
+            _tint[pid] = (task, stats._recolored(dict(r), stats._named(conn, json.loads(r["detail"] or "[]"))).get("recolor") or [] if r else [])
+    return _tint[pid][1]
+
+
 def _remember_colors(pid: str) -> bool:
     """The running print's file keeps the colours it is really printed in (archive.ran). Only looked at again when
     the print, its slots or what lies in them changed."""
@@ -131,11 +159,9 @@ def _remember_colors(pid: str) -> bool:
            json.dumps(sorted(job["weights"])))
     if _ran_key.get(pid) == key:
         return False
-    tint = {x.get("name"): x.get("color") for x in t.state.get("trays") or []}
-    hx = lambda c: "#" + str(c or "").lstrip("#")[:6].upper()
-    rows = [{"grams": r["need_g"] + r["used_g"], "hex": (r.get("spool") or {}).get("hex") or hx(tint.get(r["slot"])), "fils": r["fils"], **{k: (r.get("spool") or {}).get(k) for k in ("line", "colors")}} for r in (ams.job_view(pid) or {}).get("rows") or []]
+    cols = _print_colors(pid, t)
     _ran_key[pid] = key
-    return archive.ran(arc["sha"], arc.get("plate"), stats.recolor(rows))
+    return archive.ran(arc["sha"], arc.get("plate"), cols)
 
 
 REMOVED_PUSH_DELAY = 30   # seconds: a spool only moved to another AMS slot is back (and its tag read) before that

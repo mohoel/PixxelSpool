@@ -35,6 +35,11 @@ function drawAuth() {
     try { const r = await post("api/auth/password", { current: cur(), password: $("#auNew").value }); await showRecoveryCode(r.code); loadAuth(); toast(L("Password changed")); }
     catch (e) { toast(e.message); }
   };
+  // Enter goes on: to the next of the fields, after the last one it saves
+  box.onkeydown = (e) => {
+    const f = [...box.querySelectorAll("#auCur, #auNew, #auNew2")], n = f.indexOf(e.target); if (e.key !== "Enter" || n < 0) return;
+    e.preventDefault(); f[n + 1] ? f[n + 1].focus() : box.querySelector("#auOn, #auChange").click();
+  };
   if ($("#auCode")) $("#auCode").onclick = async () => {
     const current = await askCurrentPw(L("New recovery code"), L("The old code stops working. Please enter your current password."));
     if (current == null) return;

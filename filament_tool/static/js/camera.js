@@ -58,7 +58,9 @@ function pcheck(pid) {
   }).join("")}</ul>`;
 }
 // the printer always reports the time of a calibration with every step, even if only one was chosen
-const fmtLeft = (p) => L(p.calibration ? "up to {0} left" : "{0} left", fmtMin(p.remaining_min));
+const fmtLeft = (p) => p.calibration ? L("up to {0} left", fmtMin(p.remaining_min)) : leftTxt(p.remaining_min, p.progress);
+// the last minute can take longer than one (the printer cleans up, too). At 0 while it still prepares nothing is known yet
+const leftTxt = (m, pct = 100) => Math.round(m) <= 1 && pct >= 50 ? L("almost done") : L("{0} left", fmtMin(m));
 function fmtMin(m) {
   if (m == null) return "";
   m = Math.round(m); const h = Math.floor(m / 60);

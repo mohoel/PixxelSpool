@@ -186,7 +186,7 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
                 log.info("Print archive: no room for %s (%d MB)", name, len(raw) // 2 ** 20)
                 return None
             jsonfile.write(f, raw)
-            base = str(name or "").rsplit("/", 1)[-1] or "print"
+            base = " ".join(re.sub(r"[\x00-\x1f\x7f\u2028\u2029]+", " ", str(name or "")).split()).rsplit("/", 1)[-1] or "print"      # one line
             if not base.lower().endswith(".3mf"):
                 base += ".gcode.3mf"
             _write_meta(f, {"name": base, "size": len(raw), "model": info["model"] or model, "filaments": info["filaments"],

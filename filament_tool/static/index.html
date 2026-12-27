@@ -296,7 +296,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <p class="sub nohaapp" id="readerinfo"></p>
       <div class="optcard nohaapp">
       <div class="optrow readermode nohaapp"><span title="“Automatic” finds a USB reader and a PN532 by itself. Only choose a type if your reader is not detected.">Reader type</span><div class="seg on-always" id="readerseg"><button data-rmode="auto">Automatic</button><button data-rmode="usb">USB reader</button><button data-rmode="pn532">PN532 via I2C</button></div></div>
-      <div class="optrow nowiz nohaapp"><span title="The reader reads nothing for this long after a scan, so a spool is not detected twice">Pause after a scan</span><span><input id="setScanPause" type="number" min="0" max="5" step="0.1" inputmode="decimal"> seconds</span></div>
+      <div class="optrow nowiz nohaapp"><span title="The reader reads nothing for this long after a scan, so a spool is not detected twice">Pause after a scan</span><span><input id="setScanPause" type="text" size="4" autocomplete="off" inputmode="decimal"> seconds</span></div>
       </div>
       <div id="readertest" class="readertest nohaapp" hidden></div>
       <details class="readerhelp nohaapp">

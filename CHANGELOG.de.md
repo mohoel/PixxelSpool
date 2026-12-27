@@ -12,6 +12,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ### Neu
 - **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, für jeden Zeitraum und Drucker und für dein Lager. Alle bisherigen Drucke zählen mit. Geschätzt aus der Dichte des Materials, mit den Werten aus Bambu Studio. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
+- **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat.
 
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
@@ -20,6 +21,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **„Bereitet vor“ statt „Druckt“,** solange der Drucker vor der ersten Schicht noch das Bett vermisst, heizt oder die Düse reinigt, auch in Home Assistant.
 - **Kurze Meldungen auf der Pixeluhr:** „Stromausfall“ oder „Filament leer“ statt eines langen Satzes, der mittendrin aufhört. Der ganze Text steht in der Glocke.
 - **Druck starten ohne Scrollen:** Das Fenster passt jetzt ganz auf einen Laptop. Schlagwörter, Designer und Lizenz stehen unter dem Bild, und „Druck starten“ und „Die Druckplatte ist leer“ bleiben immer im Blick, auch bei vielen Farben.
+- In der letzten Minute eines Drucks steht jetzt „gleich fertig“ statt „noch 1 min“.
+- **Home Assistant:** Das Bild eines Drucks zeigt die Farben, in denen wirklich gedruckt wird, nicht die aus der Datei.
+- Die Seite ist auf langsamen Geräten und bei großem Lager schneller da: Die Startanimation hält sie nicht mehr auf, und der Browser hat weniger zu tun.
 
 ### Behoben
 - **„Lager einrichten“ war schwarz und zerrissen:** Das Fenster mit dem kurzen Film füllte den ganzen Bildschirm, im Einrichtungsassistenten und beim „?“ im Lager. Es ist wieder ein normales Fenster.
@@ -33,6 +37,11 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Ein gelöschter Druck, den du zurückholst,** hat den heutigen Preis seiner Rolle, nicht einen inzwischen gelöschten.
 - **Warteschlange:** Ein Exemplar zählt auch dann, wenn der Drucker erst nach Minuten anfängt.
 - **Nachbestellt:** Eine Rolle, die Tage nach der Lieferung von woanders kam, zählt nicht mehr zur Bestellung, wenn du deren Anzahl erhöhst.
+- **„Zurück“ und Escape:** Beides beendet jetzt das Wählen eines neuen Platzes und schließt die Treffer der Suche. Am Handy verließ „Zurück“ stattdessen die Seite.
+- Die Karte „Neue Rolle“ schließt sich auf deinen anderen Geräten, sobald die Rolle auf einem davon eingelagert ist.
+- **Bestellungen:** Die Statistik zeigt dieselbe Summe wie die Bestellung (beim Runden gingen Cent verloren), Tag und Anzahl lassen sich in einem Schritt berichtigen, und eine dreifach vorgemerkte Farbe zählt herunter, wenn eine Rolle davon zu einer Bestellung kommt.
+- **Aufräumen ohne Reserve:** Lag eine Farbe doppelt im Lager und hast du eine andere Rolle auf ihren Platz gezogen, ließ sich der Plan nicht ausführen.
+- Kleinigkeiten: Komma in den Gewichten eigener Marken und in der Scan-Pause, Enter in den Kennwortfeldern, die AMS-Marke verdeckt die Farbnummer nicht mehr, und Druckdateien mit Zeilenumbruch im Namen.
 
 ## [1.5.0] – 2026-12-27
 

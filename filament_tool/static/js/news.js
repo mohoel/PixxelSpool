@@ -34,7 +34,7 @@ const orSay = (p) => p.catch((e) => toast(tr(e.message)));
 async function refresh() {
   const first = !overview, mine = inTurn(refresh);
   const now = await api("api/overview"); await strip.settled(); if (!mine()) return;
-  overview = now;
+  overview = now; storedElsewhere();
   if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
   if (first) drawAudit();
   tidyOther();

@@ -115,6 +115,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || e.target.closest?.("input, textarea, select")) return;
   if (document.querySelector(".dlgwrap, #ihelpPop, #stats.open, #bell.open")) return;
   if (selMode) { e.preventDefault(); selMode = false; sel.clear(); pick = null; markPick(); markSel(); return; }
+  if (pick) { e.preventDefault(); e.stopPropagation(); pick = null; markPick(); return; }      // choosing a new place for a spool
   if (!SORT.on || tidyMode() === 3) return;
   e.preventDefault(); sortEnd(false);
 }, true);

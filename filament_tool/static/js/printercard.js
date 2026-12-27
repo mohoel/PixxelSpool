@@ -159,7 +159,7 @@ function jobTiles(p) {
     const d = new Date(Date.now() + m * 60000), tom = new Date(); tom.setDate(tom.getDate() + 1);
     end = fmtTime(d);
     const day = d.toDateString() === new Date().toDateString() ? "" : d.toDateString() === tom.toDateString() ? L("tomorrow") : fmtDay(d);
-    foot = [day, L("{0} left", fmtMin(m))].filter(Boolean).map(esc).join(" · ");
+    foot = [day, leftTxt(m, p.progress ?? 0)].filter(Boolean).map(esc).join(" · ");
   }
   return detTiles(detTile(L("Progress"), pct != null ? `${pct} %` : "–", { foot: pct != null ? `<span class="dbar"><i style="width:${pct}%"></i></span>` : "" }),
     p.calibration ? detTile(L("Time left"), m ? fmtMin(m) : "–", { foot: m ? esc(L("at most")) : "" }) : detTile(L("Ends"), end, { foot }));

@@ -1,6 +1,6 @@
 """A printer does not answer and begins only after PixxelSpool gave up waiting: the copy from the queue waited again and counts after all."""
 from helper import done, ok, watcher
-from plans import add, by_hand, control, db, fresh, machine, printfiles, row
+from plans import add, by_hand, control, fresh, machine, row
 
 
 def given_up(copies=2):

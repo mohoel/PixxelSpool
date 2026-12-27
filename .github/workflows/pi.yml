@@ -51,3 +51,6 @@ jobs:
             echo "PixxelSpool $VERSION: downloaded once per installation to count them. There is nothing else in here." > "$f"
             gh release upload "$TAG" "$f"
           done
+          # nothing loads this one: its number says how often somebody else downloads the files above as well (search engines, scanners)
+          f=installed-check.txt
+          grep -qx "$f" <<< "$have" || { echo "PixxelSpool $VERSION: no installation downloads this file, it is here to compare. There is nothing else in here." > "$f"; gh release upload "$TAG" "$f"; }

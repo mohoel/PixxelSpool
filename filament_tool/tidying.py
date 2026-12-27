@@ -242,10 +242,20 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
     _cabs = {c["key"]: c for c in db.cabinets()}
     _all = {r["id"]: dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 1 OR s.slot_id IS NOT NULL")}
     _stay = {r["slot_id"] for r in _all.values() if r["in_cabinet"] and (r["id"] in hold or (keep_manual and r["manual_place"]))}
+    one = {k for k, c in _cabs.items() if not c.get("multi")}
+    # no reserve for the further spool of a color: all of that color stay where they are, none of them could be moved (color_blocks)
+    twice: dict = {}
+    for s in _all.values():
+        if s["in_cabinet"] and _cab.get(s["slot_id"]) in one:
+            twice.setdefault(s["product_id"], []).append(s)
+    stuck = {pid for pid, x in twice.items() if len(x) > 1 and not _has_reserve(conn, x[0]["line"])}
+    _stay |= {s["slot_id"] for pid in stuck for s in twice[pid]}      # nor can another spool be put on their slots by hand
     ok_pin: dict = {}
     for sid, x in pin.items():
         sp = _all.get(sid)
         here = sp and sp["in_cabinet"] and sp["slot_id"]     # a spool in a dry box, a locked or a material slot stays there
+        if here in _stay and sp["product_id"] in stuck:
+            continue
         if here and (here in _l or (_o.get(here) or {}).get("dry") or (_o.get(here) or {}).get("mats")):
             continue
         if sp and x in _cab and (not cab or _cab[x] == cab) and db.takes(_cabs.get(_cab[x]) or {}, sp["line"]) \
@@ -263,14 +273,7 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
                                               or (keep_manual and s.get("manual_place")) or s["id"] in hold)
     # the colors that have their slot, over all storages with one spool per color (color_blocks): first those of the spools that
     # stay where they are, also in the storages that are not tidied up now
-    one = {c["key"] for c in db.cabinets() if not c.get("multi")}
     seen = {s["product_id"] for s in _all.values() if s["in_cabinet"] and _cab.get(s["slot_id"]) in one and ((cab and _cab[s["slot_id"]] != cab) or rests(s))}
-    # no reserve for the further spool of a color: all of that color stay where they are, none of them could be moved (color_blocks)
-    twice: dict = {}
-    for s in _all.values():
-        if s["in_cabinet"] and _cab.get(s["slot_id"]) in one:
-            twice.setdefault(s["product_id"], []).append(s)
-    stuck = {pid for pid, x in twice.items() if len(x) > 1 and not _has_reserve(conn, x[0]["line"])}
     per: dict = {}          # every storage: its slots, the ones to fill in order, what moves, the free kept slots, the room
     for c in db.cabinets():
         slots = [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' AND cabinet = ? ORDER BY "

@@ -12,6 +12,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ### Added
 - **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, for any time and printer and for your storage. All prints so far count. Estimated from the density of the material, with the values of Bambu Studio. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
+- **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed.
 
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
@@ -20,6 +21,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **“Preparing” instead of “Printing”** while the printer still measures its bed, heats or cleans the nozzle before the first layer, in Home Assistant too.
 - **Short messages on the pixel clock:** “Power failure” or “Filament empty” instead of a long sentence that stops halfway. The whole text is in the bell.
 - **Starting a print without scrolling:** the window now fits on a laptop. Tags, designer and license are below the picture, and “Start print” and “The build plate is empty” always stay in sight, also with many colors.
+- The last minute of a print now says “almost done” instead of “1 min left”.
+- **Home Assistant:** the picture of a print shows the colors it is really printed in, not those of the file.
+- The page opens faster on slow devices and with a large storage: the opening animation no longer holds it up, and the browser has less to do.
 
 ### Fixed
 - **“Setting up storage” was black and torn apart:** the window with the short film filled the whole screen, in the setup wizard and at the “?” of the storage. It is a normal window again.
@@ -33,6 +37,11 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **A removed print you bring back** has today’s price of its spool, not one you deleted meanwhile.
 - **Print queue:** a copy counts, too, when the printer only begins after minutes.
 - **More ordered:** a spool that came from elsewhere days after the delivery no longer counts for the order when you raise its number.
+- **“Back” and Escape:** both now end choosing a new slot, and they close the hits of the search. On the phone “Back” left the page instead.
+- The card “New spool” closes on your other devices as soon as the spool is stored on one of them.
+- **Orders:** the statistics show the same sum as the order (cents were lost to rounding), the day and the number can be corrected in one go, and a color you noted three times counts down when one of them joins an order.
+- **Tidying up without a reserve:** with a color twice in the storage, dragging another spool onto its slot led to a plan that could not be carried out.
+- Small things: decimal commas in the weights of your own brands and in the scan pause, Enter in the password fields, the AMS mark no longer covers the color number, and print files with a line break in their name.
 
 ## [1.5.0] – 2026-12-27
 

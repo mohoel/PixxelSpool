@@ -105,6 +105,7 @@ function drawBare() {
 function drawStorage() {
   if (FROZEN) return;
   document.body.classList.toggle("cabdetail", cabMode === "detail");
+  $("#cabs").classList.toggle("many", (overview?.slots.length || 0) > 400);      // so many tiles moving with the scroll position keep the browser busy all the time (forms.css)
   // wide screens have no compact/detail difference: there the switch is just cabinet view / list
   // phones in landscape (iPhone Duo unfolded) also get compact/detail: wide cabinets have small tiles there too
   const narrow = NARROW_STORAGE.matches || detailWide(), shown = !narrow && cabMode === "detail" ? "compact" : cabMode;

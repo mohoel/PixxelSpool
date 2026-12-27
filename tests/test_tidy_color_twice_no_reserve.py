@@ -1,4 +1,6 @@
 """A color twice in a storage with one spool per color (several per color was switched off) and no reserve: tidying up still works."""
+import json
+from urllib.parse import quote
 from helper import Client, begin, done, ok
 from filament_tool import db, main, settings
 
@@ -24,6 +26,15 @@ for how in ("by=line", "by=color", "by=line&reserve=1", "by=line&keep=1"):
     ok("  the two stay, the others are tidied up", at.get(ids[0]) == slots[8] and at.get(ids[1]) == slots[10] and len(set(at.values())) == 4
        and {at[ids[2]], at[ids[3]]} == {slots[0], slots[1]}, at)
     ok("  nothing left to do", c.get("/api/tidy?" + how).json()["steps"] == [])
+
+# another spool dragged onto the slot of one of the two in the preview (the page swaps them), and one of the two onto a free slot
+with db.session() as conn:
+    at = dict(conn.execute("SELECT id, slot_id FROM spools WHERE in_cabinet = 1").fetchall())
+for pin in ({ids[2]: at[ids[0]], ids[0]: at[ids[2]]}, {ids[1]: slots[6]}):
+    res = c.get("/api/tidy?by=line&pin=" + quote(json.dumps(pin))).json()
+    moves = [{"id": s["spool"]["id"], **({"hold": True} if s.get("hold") else {"slot_id": s["to"]})} for s in res["steps"]]
+    r = c.post("/api/spools/moves", json={"moves": moves}) if moves else None
+    ok("dragged onto their slot: the plan still works, the two stay", (r is None or r.status_code == 200) and all(res["target"].get(str(i), at[i]) == at[i] for i in ids[:2]), (moves, r and r.text[:200]))
 
 # two spools change places, one of them is held for a moment: not on a slot of a storage that has its color already
 with db.session(write=True) as conn:

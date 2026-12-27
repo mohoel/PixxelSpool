@@ -5289,5 +5289,10 @@
  "A spool of this color is here already, in the reserve ({0}). The slot stays free until it is put here. After that it is a normal slot again.": "Er is al een spoel van deze kleur, in de reserve ({0}). De plek blijft vrij tot die hier ligt. Daarna is het weer een gewone plek.",
  "A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again.": "Er is al een spoel van deze kleur, in de AMS. De plek blijft vrij tot die hier ligt. Daarna is het weer een gewone plek.",
  "The length is estimated from the weight and the density of each material, as in Bambu Studio.": "De lengte is geschat uit het gewicht en de dichtheid van elk materiaal, zoals in Bambu Studio.",
- "Filament printed": "Filament geprint"
+ "Filament printed": "Filament geprint",
+ "almost done": "bijna klaar",
+ "Calibration finished on {0}": "Kalibratie klaar op {0}",
+ "Calibration failed": "Kalibratie mislukt",
+ "Calibration failed on {0}": "Kalibratie mislukt op {0}",
+ "A color that is in the storage twice stays where it is: there is no reserve for the second spool.": "Een kleur die twee keer in de opslag staat, blijft waar hij is: er is geen reserve voor de tweede spoel."
 }

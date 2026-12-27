@@ -54,7 +54,7 @@ if run:
        and f"bootwind {w['turn'] / 1000:g}s cubic-bezier(.{w['x1'] * 10:g},0,.{w['x2'] * 10:g},1) {w['from'] / 1000:g}s" in css, w)
 
 # switched off, or without motion: "the page appears without waiting", so before anything that waits for a calm moment
-off = js.find("if (still()) return fade();")
+off = js.find("if (still() || performance.now() > SLOW_MS) return fade();")
 ok("nothing flies: the page comes at once", 0 < off < js.index("let start = ") and off < js.index("requestAnimationFrame(look)"))
 
 # Safari hands a movement to the display only without linear() and with its first and last picture named; else it waits for the page

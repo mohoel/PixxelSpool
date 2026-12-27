@@ -379,6 +379,8 @@ async function tidyPinTo(id, slot) {
   if (other) SORT.pin[other.id] = here.kind === "cabinet" ? here.id : SORT.start.get(other.id);
   SORT.hold = (SORT.hold || []).filter((x) => x !== id && x !== other?.id);
   SORT.sel = null; await tidySuggest(SORT.cab || "");
+  // the server did not take it: the color is here twice, the storage has one spool per color and there is no reserve for the other
+  if (SORT.pin[id] && SORT.target?.[id] !== slot) { delete SORT.pin[id]; if (other) delete SORT.pin[other.id]; toast(L("A color that is in the storage twice stays where it is: there is no reserve for the second spool.")); }
 }
 // the button for the spool selected in the preview: placed by you -> let it move again; on a storage slot -> lock that
 // slot (a locked slot stays as it is, also next time); from the reserve -> leave it there this time

@@ -504,6 +504,9 @@ class Watcher(threading.Thread):
             new |= notices.add("print", f"pause:{task}:{int(j['progress'] or 0)}", on("Print paused: {0}"), args, "warn", printer=pid)
         if st in ENDS and prev in BUSY:
             self._save_seats(pid, False)
+        if j["calibration"] and prev in BUSY and st not in BUSY and not gap and (st in ENDS or (self._last.get(pid) or {}).get("pct", 0) >= 95):
+            new |= notices.add("print", f"calib:{pid}:{self._job_start.get(pid, '')}", *(("Calibration failed on {0}" if pn else "Calibration failed", [pn] if pn else [], "bad") if st == "failed"
+                               else ("Calibration finished on {0}" if pn else "Calibration finished", [pn] if pn else [], "ok")), printer=pid)
         # a spool ran out: a tap opens it, to check it out
         link = lambda m: f"spool:{self._gone[pid, m['ecode']]}" if (pid, m["ecode"]) in self._gone and m["ecode"] in self._outs.get(pid, ()) else "url:" + m["url"]
         if stopped:     # can happen more than once in a print (a second spool runs out): the progress is in the key

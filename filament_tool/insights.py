@@ -49,6 +49,21 @@ def spending(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
         y, mo = int(hi[:4]), int(hi[5:7]) - 119          # at most the last 120 months
         first = max(first, f"{y + (mo - 1) // 12:04d}-{(mo - 1) % 12 + 1:02d}")
         months = [have.get(m) or {"month": m, "spools": 0, "total": 0} for m in reversed(_month_span(first, hi[:7]))]
+    # the price of a spool is rounded to a cent: what is missing to the total of a complete order is added, as "Shop" shows it
+    st, cents = settings.load(), {}
+    ordered = {o.get("id"): o for o in st.get("orders") or [] if isinstance(o, dict) and o.get("kind") not in ("shop", "other") and o.get("total") is not None}
+    for oid, of in (orderbook.all_order_spools(conn, st) if ordered else {}).items():
+        rows, o = [r for x in of.values() for r in x], ordered.get(oid)
+        if not o or not rows or any(r["price"] is None or r["price_own"] for r in rows) or len(rows) != sum(max(1, int(it.get("qty") or 1)) for it in o.get("items") or []):
+            continue
+        diff = round(float(o["total"]) - sum(float(r["price"]) for r in rows), 2)
+        if 0 < abs(diff) <= .005 * len(rows) + .001:
+            m = conn.execute(f"SELECT substr({day}, 1, 7) AS month, {day} AS day FROM spools s WHERE s.id = ?", (rows[0]["id"],)).fetchone()
+            if lo <= m["day"] <= hi:
+                cents[m["month"]] = cents.get(m["month"], 0) + diff
+    for m in months:
+        if m["total"] and m["month"] in cents:
+            m["total"] = round(m["total"] + cents[m["month"]], 2)
     lines = []
     for r in conn.execute(
             "SELECT l.name AS line, SUM(COALESCE(s.weight_g, l.net_g, 1000)) AS grams, COUNT(*) AS spools, ROUND(SUM(s.price), 2) AS total, "

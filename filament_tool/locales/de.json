@@ -5289,5 +5289,10 @@
  "A spool of this color is here already, in the reserve ({0}). The slot stays free until it is put here. After that it is a normal slot again.": "Eine Rolle dieser Farbe ist schon da, in der Reserve ({0}). Der Platz bleibt frei, bis sie hier liegt. Danach ist er wieder ein normaler Platz.",
  "A spool of this color is here already, in the AMS. The slot stays free until it is put here. After that it is a normal slot again.": "Eine Rolle dieser Farbe ist schon da, im AMS. Der Platz bleibt frei, bis sie hier liegt. Danach ist er wieder ein normaler Platz.",
  "The length is estimated from the weight and the density of each material, as in Bambu Studio.": "Die Länge ist aus dem Gewicht und der Dichte des Materials geschätzt, wie in Bambu Studio.",
- "Filament printed": "Filament verdruckt"
+ "Filament printed": "Filament verdruckt",
+ "almost done": "gleich fertig",
+ "Calibration finished on {0}": "Kalibrierung fertig an {0}",
+ "Calibration failed": "Kalibrierung fehlgeschlagen",
+ "Calibration failed on {0}": "Kalibrierung fehlgeschlagen an {0}",
+ "A color that is in the storage twice stays where it is: there is no reserve for the second spool.": "Eine Farbe, die doppelt im Lager steht, bleibt, wo sie ist: Für die zweite Rolle gibt es keine Reserve."
 }

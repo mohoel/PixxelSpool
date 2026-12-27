@@ -3,6 +3,7 @@
 // The icon flies to the logo in the header and is the logo from then on; the page behind settles at the same time. Where no header is in sight (sign-in, setup wizard) or without motion it only fades.
 // Smooth also while the page is busy: it is drawn behind the loading screen before anything takes off, and all that moves is handed to the browser at once.
 const BOOT_MS = 1300;
+const SLOW_MS = 2800;      // the data took so long: nobody waits for the flight as well
 // the spool as boot.css turns it, ms after its start: rolled in, a rest, then a turn with every WIND.turn. Its angle and speed (degrees, degrees per ms)
 const WIND = { rolled: 900, from: 1150, turn: 1900, x1: .6, x2: .3 };
 function bootTurn(t) {
@@ -55,7 +56,7 @@ function bootDone() {
   // all that will move gets its own layer now, while the spool still turns: built at the takeoff, half of the flight was over before Safari showed it
   const parts = still() ? [] : bootParts(), layers = [...parts.map(([el]) => el), $("header h1"), ...boot.querySelectorAll(".booticon, .bootname, .bootglow, .bootbg")].filter(Boolean);
   for (const el of layers) el.style.willChange = "transform, opacity";
-  if (still()) return fade();       // nothing flies: nothing to wait for (with a large storage the page came two seconds later on a slow phone)
+  if (still() || performance.now() > SLOW_MS) return fade();       // nothing flies: nothing to wait for (with a large storage the page came two seconds later on a slow phone)
   let start = () => {
     start = () => {};
     if (still()) return fade();
