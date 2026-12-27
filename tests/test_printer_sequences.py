@@ -132,7 +132,7 @@ ok("the first layer begins: all of it is still needed", (row["need_g"], row["use
 step(p, w, gcode_state="FAILED")
 ok("stopped in the first layer: next to nothing booked", spool(s)["remain_pct"] == 100 and used(prints()[0]) == [(s, 0)], (spool(s), prints()))
 told, tried, control.queue_tried = [], control.queue_tried, lambda pid, printed: told.append(printed)
-for name, far, layer, want in (("while it prepares", 8, 0, "Print failed: {0}"), ("at the same percentage, some layers up", 8, 4, "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g")):
+for name, far, layer, want in (("while it prepares", 8, 0, "Print failed: {0}"), ("at the same percentage, some layers up", 8, 4, "Print not finished: {0}. What happened?")):
     p, w, s = start(CLOUD)
     step(p, w, gcode_state="RUNNING", mc_percent=0, layer_num=0, total_layer_num=40)
     step(p, w, mc_percent=1, layer_num=min(1, layer))

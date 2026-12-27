@@ -1,0 +1,24 @@
+/* "What happened?" after a print that was not finished (js/whyfailed.js): in the strip's card and in the printer card */
+.whysvg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.scline.stop i { background: color-mix(in srgb, var(--ink) 42%, transparent); }
+.why { margin-top: 18px; } .whyhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; } .why h4 { margin: 0; font-size: 17px; line-height: 1.25; font-weight: 650; letter-spacing: -.018em; }
+.why .whyall { position: relative; flex: none; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13.5px; font-weight: 400; color: var(--quiet); white-space: nowrap; } .why .whyall::after { content: ""; position: absolute; inset: -13px -8px; }
+.whyrow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; max-width: 420px; }
+.why .whyrow button { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 17px; background: none; box-shadow: none; color: inherit; transition: transform var(--spring-snap); }
+.why .whyrow button:active { transform: scale(.94); }
+.whyic { display: grid; place-items: center; flex: none; width: 100%; height: 58px; border-radius: 17px; background: var(--srfill); color: var(--ink); } .whyic svg { width: 30px; height: 30px; stroke-width: 1.5; }
+.whyic.on { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-ink); }
+.whyrow small { max-width: 100%; font-size: 12.5px; line-height: 1.2; font-weight: 500; text-align: center; letter-spacing: -.01em; hyphens: auto; }
+.why .whyline { display: flex; align-items: flex-start; gap: 13px; width: 100%; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 17px; background: none; box-shadow: none; color: inherit; font-weight: 400; text-align: left; white-space: normal; animation: whyin .32s cubic-bezier(.2, .8, .2, 1); }
+.whyline .whyic { width: 48px; height: 48px; border-radius: 16px; } .whyline .whyic svg { width: 27px; height: 27px; } .whyline .grow { flex: 1; min-width: 0; }
+.whyline b { display: block; font-size: 15px; line-height: 1.3; font-weight: 650; letter-spacing: -.01em; } .whyline .sub { display: block; font-size: 12.5px; line-height: 1.35; } .whytip { display: block; margin-top: 3px; font-size: 14px; line-height: 1.4; text-wrap: pretty; }
+#stripcard .why .whyagain { background: var(--accent-fill); color: var(--on-fill); font-weight: 600; }
+.whyline .chev { margin-top: 1px; } .why .whyagain { display: block; width: 100%; min-height: 44px; margin: 14px 0 0; border-radius: 22px; font-size: 15px; animation: whyin .32s .06s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes whyin { from { opacity: 0; transform: translateY(6px); } } @media (prefers-reduced-motion: reduce) { .why .whyline, .why .whyagain { animation: none; } } .calm .why .whyline, .calm .why .whyagain { animation: none; }
+@media (hover: hover) { .why .whyrow button:hover .whyic, .why .whyline:hover .whyic { background: color-mix(in srgb, var(--accent) 12%, transparent); } .why .whyall:hover { color: var(--accent-ink); } }
+.pjobnew .scend + .why { margin-top: 16px; }
+/* the window with all reasons, the print's own card, the statistics */
+.dlg.whydlg .dlgpick button { justify-content: flex-start; gap: 13px; padding-inline: 16px; text-align: left; } .whydlg .whysvg { flex: none; width: 24px; height: 24px; } .dlg.whydlg .dlgpick button.on::after { margin-left: auto; }
+.dlist .whyat { display: inline; margin-right: 8px; } .dlist .drow.tiprow { min-height: 0; margin-top: -4px; padding-top: 0; border-top: 0; } .dlist .drow.tiprow dd { flex: 1; justify-content: flex-start; margin: 0; text-align: left; font-size: 14px; line-height: 1.4; color: var(--quiet); text-wrap: pretty; }
+.whypic svg { width: 25px; height: 25px; } .whypic.quiet { color: var(--quiet); }
+.prow > .prnsums { flex: none; white-space: nowrap; overflow-wrap: normal; }      /* phones broke "43 g" in two */

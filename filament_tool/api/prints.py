@@ -7,7 +7,7 @@ import zipfile
 
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, jobnames, logic, marks, notices, printerfiles, skipparts, stats
+from .. import archive, bambu, db, jobnames, logic, marks, misprints, notices, printerfiles, skipparts, stats
 from ..live import broadcast, printers
 from ..web import Body, Query, Router
 from . import printfiles
@@ -178,12 +178,23 @@ def prints_get(month: str = "", printer: str = "", frm: str = Query("", alias="f
 
 @router.patch("/api/prints/{print_id}")
 def print_rename(print_id: int, payload: dict = Body()):
-    """Rename one recorded print, or put it into a project (payload "project", empty = none)."""
+    """Rename one recorded print, put it into a project (payload "project", empty = none), or say what went wrong ("reason", see misprints.py)."""
     with db.session() as conn:
         if "name" in payload and not stats.rename_print(conn, print_id, payload.get("name")):
             raise logic.InventoryError("Print not found")
         if "project" in payload and not stats.set_project(conn, print_id, payload.get("project")):
             raise logic.InventoryError("Print not found")
+        if "reason" in payload:
+            try:
+                found = misprints.set_reason(conn, print_id, str(payload["reason"] or ""))
+            except ValueError:
+                raise logic.InventoryError("Unknown reason")
+            if not found:
+                raise logic.InventoryError("Print not found")
+            r = conn.execute("SELECT task FROM prints WHERE id = ?", (print_id,)).fetchone()
+    if "reason" in payload:     # "What happened?" is answered, on every device
+        notices.hide_key("failed:" + str(r["task"]).split("|", 1)[0])
+        broadcast({"type": "changed"})
     return {"ok": True}
 
 
@@ -256,10 +267,10 @@ def print_skipped_pick(print_id: int):
 
 
 @router.get("/api/prints/list")
-def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60, star: int = 0, tags: str = ""):
+def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60, star: int = 0, tags: str = "", why: str = ""):
     """The history of prints (Jobs › Prints), in parts, also for one print file (sha) or one print (id)."""
     with db.session() as conn:
-        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit, bool(star), [int(t) for t in tags.split(",") if t.isdigit()][:20])
+        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit, bool(star), [int(t) for t in tags.split(",") if t.isdigit()][:20], why[:10])
 
 
 @router.put("/api/prints/mark/{key}")

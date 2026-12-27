@@ -13,6 +13,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ### Neu
 - **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, für jeden Zeitraum und Drucker und für dein Lager. Alle bisherigen Drucke zählen mit. Geschätzt aus der Dichte des Materials, mit den Werten aus Bambu Studio. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
 - **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat.
+- **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal, woran es lag: hat sich gelöst, Düse verstopft, Filament hing fest, mehr unter „Alle Gründe“. Ein Tippen genügt, dazu kommt ein Tipp; hat der Drucker den Grund selbst gemeldet, steht er schon da. „Kein Fehler“ zählt nicht als Fehldruck. In der Karte des Drucks kannst du den Grund später nachtragen oder ändern, auch bei einem fertigen, aber misslungenen Druck, und die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament.
 
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
@@ -24,6 +25,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - In der letzten Minute eines Drucks steht jetzt „gleich fertig“ statt „noch 1 min“.
 - **Home Assistant:** Das Bild eines Drucks zeigt die Farben, in denen wirklich gedruckt wird, nicht die aus der Datei.
 - Die Seite ist auf langsamen Geräten und bei großem Lager schneller da: Die Startanimation hält sie nicht mehr auf, und der Browser hat weniger zu tun.
+- Die Meldung über einen nicht fertigen Druck fragt jetzt, was los war, statt nach dem Wiegen der Reste. Das Wiegen bleibt: in der Karte des Drucks unter „Mengen ändern“.
 
 ### Behoben
 - **„Lager einrichten“ war schwarz und zerrissen:** Das Fenster mit dem kurzen Film füllte den ganzen Bildschirm, im Einrichtungsassistenten und beim „?“ im Lager. Es ist wieder ein normales Fenster.

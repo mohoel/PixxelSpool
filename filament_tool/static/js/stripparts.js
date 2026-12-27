@@ -23,7 +23,7 @@ const SR_DIGITS = Array.from({ length: 10 }, (_, i) => `<b>${i}</b>`).join("");
 const srNum = (n) => `<span class="srnum" aria-hidden="true">${String(n).split("").map((d) => `<span><i style="--d:${d}">${SR_DIGITS}</i></span>`).join("")}</span><span class="vh">${n} %</span>`;
 // the ring of a printer: how far it is, else its picture; the color says when it needs somebody
 function srRing(p) {
-  const done = srDone(p), failed = srFailed(p), runs = srRuns(p), n = done || failed ? 100 : runs ? Math.max(0, Math.min(99, Math.floor(p.progress))) : 0;
+  const done = srDone(p), failed = srFailed(p) && !whyDone(p), runs = srRuns(p), n = done || failed ? 100 : runs ? Math.max(0, Math.min(99, Math.floor(p.progress))) : 0;
   const level = p.connected ? pcls(p) : "", loud = p.connected && loudMsgs(p).length ? msgCls(p) : "";
   const pic = done ? SR_ICO.done : failed ? SR_ICO.bad : runs && p.state === "pause" ? SR_ICO.pause : runs ? srNum(n)
     : p.image ? `<img src="api/printer/${encodeURIComponent(p.id)}/image?v=${p.image}" alt="">` : SR_ICO.printer;
@@ -80,10 +80,11 @@ function scJob(p) {
   const low = (overview?.jobs || []).some((j) => j.printer === p.id && j.active && j.rows.some((r) => r.state === "tight" || r.state === "short"));
   const name = p.calibration ? L("Calibration") : p.name || L("Print job");
   return srRuns(p) ? `<div class="scjob"><div class="scname">${esc(name)}</div><div class="scline${p.state === "pause" ? " warn" : ""}"><i style="width:${Math.max(0, Math.min(100, p.progress)).toFixed(1)}%"></i></div>
-      <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? fmtLeft(p) : "")}</span></div>${low ? `<p class="scwarn">${inIcon("alert")} ${esc(L("Filament running low"))}</p>` : ""}</div>` : "";
+      <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? fmtLeft(p) : "")}</span></div>${low ? `<p class="scwarn">${inIcon("alert")} ${esc(L("Filament running low"))}</p>` : ""}</div>`
+    : srFailed(p) && p.over ? `<div class="scjob"><div class="scname">${esc(name)}</div>${whyBox(p)}</div>` : "";
 }
-// messages of the printer: the first two, all of them with their links are in the details
-const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).slice(0, 2).map((m) => `<button type="button" class="scmsg ${esc(m.level)}" data-scfull>${icoSvg(m.level === "info" ? "info" : "alert")}<span>${esc(m.text || L("Bambu Lab has no description for this code. Check the printer or the wiki."))}</span></button>${pmAnswers(p, m)}`).join("");
+// messages of the printer, without the one that says what "What happened?" says already: the first two, all of them with their links are in the details
+const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).filter((m) => !srFailed(p) || !p.over?.code || !m.ecode.startsWith(p.over.code.slice(0, 4)) || !m.ecode.endsWith(p.over.code.slice(-4))).slice(0, 2).map((m) => `<button type="button" class="scmsg ${esc(m.level)}" data-scfull>${icoSvg(m.level === "info" ? "info" : "alert")}<span>${esc(m.text || L("Bambu Lab has no description for this code. Check the printer or the wiki."))}</span></button>${pmAnswers(p, m)}`).join("");
 // full: all details, the printer card itself stands between the head and the buttons
 function scPrinter(p, full) {
   const units = srUnits(p), heat = (p.ctl?.heat?.length ? p.ctl.heat : p.temps || []).filter((h) => h.cur != null);

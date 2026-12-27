@@ -13,7 +13,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, layernote, live, logic, notices, printqueue, push, scales, settings,
+from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, layernote, live, logic, misprints, notices, printqueue, push, scales, settings,
                 spareparts, stats, taps, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
@@ -459,8 +459,10 @@ def _printer_card(pid: str, t) -> dict:
         with _job_done_lock:
             seen = _job_done.get(pid)
             if not seen or seen.get("key") != key:
-                seen = _job_done[pid] = {"key": key, "since": _job_end(key[1]) or time.time(), "hidden": False}
+                seen = _job_done[pid] = {"key": key, "since": _job_booked(key[1])[0] or time.time(), "hidden": False}
                 _job_done_save()
+        if st == "failed" and not pv["calibration"]:
+            pv["over"] = _over(pid, seen, key[1])
         hide_h = settings.load().get("job_done_h", 12)   # 0 = keep it until the next print
         pv["job_done_old"] = bool(seen.get("hidden")) or (bool(hide_h) and time.time() - float(seen.get("since") or 0) > hide_h * 3600)
     elif st in bambu.BUSY and pid in _job_done:   # the next print runs: forget the last one (not on a gap in the data)
@@ -470,21 +472,37 @@ def _printer_card(pid: str, t) -> dict:
     return {**head, "connected": True, **pv}
 
 
-def _job_end(task: str) -> float:
-    """When the print with this task id ended: the time it was booked for the statistics (watcher.Watcher books it
+def _over(pid: str, seen: dict, task: str) -> Optional[dict]:
+    """The recorded print behind the one that was not finished: "What happened?" in the card asks and answers for it. Its id is
+    kept with the end of the print: one started on the printer has no id of its own to find it by after a restart."""
+    if not seen.get("print") and (n := (live.watch.booked_as(pid, task) if live.watch else 0) or _job_booked(task)[1]):
+        with _job_done_lock:
+            seen["print"] = n
+            _job_done_save()
+    if not seen.get("print"):
+        return None
+    with db.session() as conn:
+        r = conn.execute("SELECT * FROM prints WHERE id = ?", (seen["print"],)).fetchone()
+        if not r or r["state"] != "failed" or (r["reached"] or 0) < 1:      # removed, or nothing was printed yet
+            return None
+        return {"id": r["id"], "grams": r["grams"], "cost": r["cost"], **stats._archived(dict(r)), **misprints.about(conn, r)}
+
+
+def _job_booked(task: str) -> tuple:
+    """(when the print with this task id ended, its id among the recorded ones): the time it was booked for the statistics (watcher.Watcher books it
     when the printer reports the end, whether or not anyone looks at the card), 0 if unknown. Not for a print started
     on the printer without a job id ("local::<file>"): an earlier print of the same file would answer."""
     if not task or task.startswith("local::"):
-        return 0
+        return 0, 0
     try:
         with db.session() as conn:
             like = re.sub(r"([\\%_])", r"\\\1", task)      # booked as "<task>|<day>" or "<task>@<start>|<day>"
-            r = conn.execute("SELECT ts FROM prints WHERE task LIKE ? ESCAPE '\\' OR task LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 1",
+            r = conn.execute("SELECT id, ts FROM prints WHERE task LIKE ? ESCAPE '\\' OR task LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT 1",
                              (like + "|%", like + "@%")).fetchone()
         t = time.mktime(time.strptime(r["ts"], "%Y-%m-%d %H:%M:%S")) if r and r["ts"] else 0
-        return t if 0 < t <= time.time() else 0
+        return (t, r["id"]) if 0 < t <= time.time() else (0, 0)
     except (sqlite3.Error, ValueError, OverflowError):
-        return 0
+        return 0, 0
 
 
 @router.post("/api/printer/{pid}/job_done/hide")

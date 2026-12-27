@@ -84,7 +84,7 @@ async function queueAdd(meta, o = {}) {
 // the plate picture from the print file (stats.save_thumb); without one an empty frame keeps the rows aligned
 const printThumb = (p) => p.thumb ? `<img class="pthumb"${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb?plate=${p.plate || 1}" loading="lazy" alt="">` : `<span class="pthumb none" aria-hidden="true"></span>`;
 const skipTxt = (p) => Lp(p.skipped, "{0} object skipped", "{0} objects skipped");
-const printLi = (p, withPrinter) => `<li data-print="${p.id}" class="prow" tabindex="0" aria-expanded="false">${printThumb(p)}<span class="grow">${esc(p.name || L("Print job"))}<span class="sub">${esc(dateShort(p.ts))}${withPrinter && p.printer ? " · " + esc(p.printer) : ""}${p.state === "failed" ? ` · <span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""}${p.project ? ` · <span class="pprojtag">${esc(p.project)}</span>` : ""}</span></span>`
+const printLi = (p, withPrinter) => `<li data-print="${p.id}" class="prow" tabindex="0" aria-expanded="false">${printThumb(p)}<span class="grow">${esc(p.name || L("Print job"))}<span class="sub">${esc(dateShort(p.ts))}${withPrinter && p.printer ? " · " + esc(p.printer) : ""}${whyState(p) ? ` · ${whyState(p)}` : ""}${p.project ? ` · <span class="pprojtag">${esc(p.project)}</span>` : ""}</span></span>`
   + `<b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b><span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>${CHEV}</li>`;   // the card has rename and remove
 function bindPrintRows(box, list) {
   box.querySelectorAll("ul.prints li.prow").forEach((li) => (li.onclick = li.onkeydown = (e) => {
@@ -128,7 +128,7 @@ function drawPrintSheet() {
     `${gkg(x.grams)}<span class="sub">${x.cost != null ? money(x.cost) : esc(L("no price"))}</span>`, x.spool_id && x.line ? { mark: "chev", attr: `data-ps="spool" data-id="${x.spool_id}" title="${esc(L("Show in storage"))}"` } : {}));
   ps.win.box.setAttribute("aria-label", p.name || L("Print job"));
   ps.win.box.innerHTML = `${WINX()}
-    ${detHead(printIcon(p), esc(p.name || L("Print job")), [p.printer, dateTimeShort(p.ts)].filter(Boolean).map(esc).join(" · ") + (p.state === "failed" ? ` · <span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""))}
+    ${detHead(printIcon(p), esc(p.name || L("Print job")), [p.printer, dateTimeShort(p.ts)].filter(Boolean).map(esc).join(" · ") + (whyBad(p) ? ` · <span class="badc">${esc(L("not successful"))}</span>` : !p.reason && p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""))}
     ${detMain(main, more)}
     <div class="psbody">${p.archive ? shot3d(p.name || L("Print job"), p.thumb ? `api/prints/${p.id}/thumb?big=1&plate=${p.plate || 1}` : `api/archive/${p.archive}/thumb?plate=${p.plate || 0}&big=1`, p.recolor)
       : p.thumb ? `<div class="pshot"><img${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb?big=1&plate=${p.plate || 1}" alt="${esc(p.name || L("Print job"))}"></div>` : ""}
@@ -136,8 +136,9 @@ function drawPrintSheet() {
     ${detTiles(detTile(L("Usage"), p.grams ? gkg(p.grams) : "–"),
       detTile(L("Costs"), p.cost != null && p.grams ? money(p.cost) : "–", { foot: p.cost == null && p.grams ? esc(L("no price")) : "" }), p.kwh != null ? detTile(L("Electricity"), p.power_cost != null ? money(p.power_cost) : fmtKwh(p.kwh), { foot: p.power_cost != null ? esc(fmtKwh(p.kwh)) : "" }) : "")}
     ${detList([
-      detRow(L("Status"), p.state === "failed" ? `<span class="badge bad">${L("Not successful · cancelled")}</span>`
-        : p.skipped ? `<span class="badge warn">${esc(L("Finished") + " · " + skipTxt(p))}</span>` : `<span class="badge ok">${L("Finished")}</span>`),
+      detRow(L("Status"), (p.state === "failed" && p.reached ? `<span class="sub whyat">${esc(L("at {0} %", Math.round(p.reached)))}</span>` : "") + (whyBad(p) ? `<span class="badge bad">${esc(p.reason ? whyName(p.reason) : L("Not successful · cancelled"))}</span>`
+        : p.reason ? `<span class="badge">${esc(whyName(p.reason))}</span>` : p.skipped ? `<span class="badge warn">${esc(L("Finished") + " · " + skipTxt(p))}</span>` : `<span class="badge ok">${L("Finished")}</span>`), { mark: "chev", attr: `data-ps="why" title="${esc(L("Choose the reason"))}"` }),
+      p.reason && whyTip(p) ? `<div class="drow tiprow"><dd>${esc([whyNote(p), whyTip(p)].filter(Boolean).join(". "))}</dd></div>` : "",
       p.archive && p.cut?.length ? detRow(L("Skipped"), "&nbsp;", { cls: "pskip" }) : "",
       `<div class="drow pprojrow"><dt>${L("Project")}</dt><dd><input data-pproj value="${esc(p.project || "")}" placeholder="${esc(L("e.g. Gift for Sam"))}" maxlength="80" autocomplete="off" aria-label="${esc(L("Project"))}"><button class="small" data-ps="project">${L("Save")}</button></dd></div>`,
       p.mark ? markRow(p.mark, p) : "",
@@ -197,6 +198,7 @@ async function printSheetAct(b) {
     ps.win.box.scrollTo({ top: 0, behavior: "smooth" }); ps.win.box.focus({ preventScroll: true }); return;
   }
   if (a === "queue") { let m; try { m = await api(`api/archive/${p.archive}/plan`); } catch (e) { return toast(tr(e.message)); } return queueAdd({ ...m, sha: p.archive }, { plate: p.plate }); }
+  if (a === "why") return whyPick(p);
   if (a === "usage") {
     // while the editor is open its own Save is the only one: the big button and "…" would hide it
     const top = ps.el.querySelector(".dmain"); top.hidden = true; ps.win.box.focus({ preventScroll: true });      // not on a hidden button

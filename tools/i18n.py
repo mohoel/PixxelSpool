@@ -170,6 +170,8 @@ EXTRA = [
     "Print paused on {2}: {3}. {1} ({0})", "Print paused: {2}. {1} ({0})",
     "Print finished, {2} object skipped: {0}. Check the amounts?", "Print finished, {2} objects skipped: {0}. Check the amounts?",
     "Print on {1} finished, {2} object skipped: {0}. Check the amounts?", "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?",
+    "Print not finished: {0}. What happened?", "Print on {1} not finished: {0}. What happened?", "Print not finished: {0}. {2}.", "Print on {1} not finished: {0}. {2}.",
+    # from before 1.5.1, they still stand in the bell
     "Print not finished: {0}. Weigh the leftovers and enter them?", "Print on {1} not finished: {0}. Weigh the leftovers and enter them?",
     "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g", "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g",
     "Printer reports {0} error(s). Please check the printer.", "The drying before the planned print ended early: {0}", "Printer error {0}: {1}",

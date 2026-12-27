@@ -17,7 +17,7 @@ import zipfile
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import db, jsonfile, learning, lengths, settings
+from . import db, jsonfile, learning, lengths, misprints, settings
 from .brands import DEFAULT_NET_G
 from .logic import SPOOL_SELECT
 
@@ -500,6 +500,7 @@ def _print(conn: sqlite3.Connection, r) -> dict:
     except ValueError:
         p["detail"] = []
     p["cut"] = cut_of(r)
+    p.update(misprints.about(conn, r))
     p.update(_archived(dict(r)))
     p["thumb"] = _pictured(dict(r), p)      # STA-10: the plate picture, like the list of recent prints
     p.update(_recolored(dict(r), p["detail"]))
@@ -512,10 +513,10 @@ def _whole(text) -> str:
 
 
 def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60,
-            star: bool = False, tags: Optional[list] = None) -> dict:
+            star: bool = False, tags: Optional[list] = None, why: str = "") -> dict:
     """The history (Jobs › Prints): recorded prints, newest first, in parts of limit, with the sums of all that match.
     q: every word has to be in the name, project, printer, a tag or a filament, or q is a project in quotes: just its prints; sha: the prints of one file; pid: one
-    print; star, tags (ids): only those marked like that (marks.py)."""
+    print; star, tags (ids): only those marked like that (marks.py). why: only the failed prints with this reason, "none": without one (misprints.py)."""
     from . import archive, marks
     w, a = _pf(printer)
     if sha:
@@ -526,6 +527,8 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
     mark, named = marks.every(conn), marks.tags(conn)
     if star or tags:
         rows = [r for r in rows if marks.fits(mark.get(marks.key_of(r)), star, tags or [])]
+    if why:
+        rows = [r for r in rows if misprints.bad(r) and (r["reason"] or "none") == why]
     first, words = _first_printer(), _whole(q).split()
     proj = str(q or "").strip()
     if len(proj) > 2 and proj[0] == proj[-1] == '"' and any(r["project"] == proj[1:-1] for r in rows):    # Statistics > Projects leads here with exactly this project
@@ -550,7 +553,7 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
     for p in out:
         p["printer"] = p["printer"] or first
     names = [r[0] for r in conn.execute("SELECT COALESCE(printer, ?) AS p FROM prints GROUP BY p ORDER BY p", (first,)) if r[0]]
-    return {"prints": out, "tags": named, "stars": any(m["star"] for m in mark.values()), "design": (archive.meta(sha) or {}).get("design") if sha else None, "count": len(rows), "failed": sum(1 for r in rows if r["state"] == "failed"), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
+    return {"prints": out, "tags": named, "stars": any(m["star"] for m in mark.values()), "design": (archive.meta(sha) or {}).get("design") if sha else None, "count": len(rows), "failed": sum(1 for r in rows if misprints.bad(r)), "ok": sum(1 for r in rows if r["state"] != "failed" and not r["reason"]), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
             "unpriced": sum(1 for r in rows if r["cost"] is None and (r["grams"] or 0) > 0), "printers": names,
             "projects": [r[0] for r in conn.execute("SELECT project FROM prints WHERE project IS NOT NULL GROUP BY project ORDER BY MAX(ts) DESC")],
             "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0]}
@@ -950,11 +953,11 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
             p["detail"] = []
         row = dict(p)
         p.update(_recolored(p, p["detail"]))
-        p.update(_archived(p))
+        p.update(misprints.about(conn, row), **_archived(p))
         p["thumb"] = _pictured(row, p)
         prints.append(p)
     tot = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c, "
-                       "SUM(CASE WHEN state = 'finish' THEN 1 ELSE 0 END) AS ok, SUM(kwh) AS kwh, SUM(power_cost) AS pw, COUNT(kwh) AS nk FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)).fetchone()
+                       f"SUM(CASE WHEN {misprints.GOOD} THEN 1 ELSE 0 END) AS ok, SUM(CASE WHEN {misprints.BAD} THEN 1 ELSE 0 END) AS bad, SUM(kwh) AS kwh, SUM(power_cost) AS pw, COUNT(kwh) AS nk FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)).fetchone()
     # per printer (prints without a printer belong to the first one)
     first = _first_printer()
     by_printer: dict = {}
@@ -994,12 +997,13 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
                   "months6": [{"month": m, "grams": round(g6.get(m, 0))} for m in _months(6)]},
         "months": list(months.values()),
         "prints": prints,
-        "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "m": round(long_all, 1), "cost": round(tot["c"], 2) if tot["c"] is not None else None,
+        "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "failed": tot["bad"] or 0, "grams": round(tot["g"]), "m": round(long_all, 1), "cost": round(tot["c"], 2) if tot["c"] is not None else None,
                          # electricity: of the prints that were measured (energy.py), None when there is none
                          "kwh": round(tot["kwh"], 3) if tot["nk"] else None, "power": round(tot["pw"], 2) if tot["pw"] is not None else None, "measured": tot["nk"]},
         "dry": dry, "dry_all": amsdry.total(conn),
         "used_month": round(used30),
         "projects": projects(conn, lo, hi, printer),
+        "misprints": misprints.overview(conn, lo, hi, w, a),
         "filaments": filaments(conn, lo, hi, printer),
         "price_history": price_history(conn, lo, hi),
         "range": {"from": frm, "to": to, "custom": custom},

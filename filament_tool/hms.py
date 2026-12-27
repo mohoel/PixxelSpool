@@ -224,7 +224,7 @@ def _tool_msg(en: dict, sec: str, ecode: str) -> bool:
 
 # a spool that ran out: the printer reports it in up to three ways at once, and in steps (wait while the rest is purged,
 # then "insert a new one" or "switched to another slot"). Per slot (or AMS) only the most telling one is shown
-_RUNOUT = re.compile(r"^(07|12|18)(\w\w)(?:2(\d)000002000[15]|2(\d)0000030002|(70)0000020007|(8011|[8C]030)|2(\d)0000030001)$")
+_RUNOUT = re.compile(r"^(07|12|18)(\w\w)(?:2([0-3])000002000[15]|2([0-3])0000030002|(70)0000020007|(8011|[8C]030)|2([0-3])0000030001)$")
 
 
 def _runout(ecode: str) -> Optional[tuple]:
@@ -241,6 +241,27 @@ def _runout(ecode: str) -> Optional[tuple]:
 # loading or unloading the external spool by hand, the printer asks for each step: pull the filament out, push it in,
 # does it come out of the nozzle? No error; it comes as an HMS code and as a print error at once
 _HAND = re.compile(r"^(?:(?:07|12|18)F[EF](?:800[367]|C0(?:0[3689A]|1[012])|200000020004|700000020003)|12FF8005)$")
+
+
+# what a print ended by, for "What happened?" (misprints.py): from the texts of these codes in Bambu Lab's lists. A clump on the
+# nozzle and spaghetti mean that the part came off the plate. The first pattern that fits counts
+_CAUSES = [(why, re.compile(f"^(?:{p})$")) for why, p in (
+    ("power", "03008007|0300400D"),
+    ("loose", "03008003|03008014|0C00C004|0C008042|0C008043|0C00803F|05008099|03001A0000020001|0C00030000030008"),
+    ("clog", "03004006|0300800D|03008016|0300801[ACE]|(?:07|12|18)[0-9A-F]{2}(?:8007|8013|8016)|03001A0000020002|030009000002000[1-5]|0C0003000002001C"
+             r"|(?:07|18)[0-9A-F]{2}7[0-3]000002000[36]|(?:07|18)[0-9A-F]{2}2[0-3]0000020009|12[0-9A-F]{2}2[0-3]0000020006"),
+    ("stuck", "03004008|(?:07|12|18)[0-9A-F]{2}(?:800[3456]|8010)|(?:07|18)[0-9A-F]{2}010000020002|(?:07|12|18)[0-9A-F]{2}1[0-3]0000020002"
+              r"|(?:07|18)[0-9A-F]{2}6[0-3]0000020001|(?:07|12|18)[0-9A-F]{2}7[0-3]0000020001|(?:07|18)[0-9A-F]{2}400000020004|12[0-9A-F]{2}8[0-3]0000020001"))]
+
+
+def cause(ecode: str) -> str:
+    """Why a print ended that stopped with this message (misprints.REASONS), "" when the code does not say it."""
+    ecode = str(ecode or "").upper()
+    if by_hand(ecode):
+        return ""
+    if _runout(ecode):
+        return "empty"
+    return next((why for why, p in _CAUSES if p.match(ecode)), "")
 
 
 def by_hand(ecode: str) -> bool:

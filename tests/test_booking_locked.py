@@ -107,7 +107,7 @@ def after(name, module, what, state, skipped=0):
     ok(name + ": booked once, with its electricity", len(x) == 1 and not left[0] and x[0]["kwh"] == 0.04 and x[0]["skipped"] == (skipped or None)
        and spool(s)["remain_pct"] == (80 if state == "FINISH" else 88), (x, spool(s)))
     link = f"print:{x[0]['id']}:" if state == "FAILED" or skipped else ""
-    ok(name + ": one message, it leads to the print", len(said) == 1 and said[0][1].startswith(link) and ("leftovers" in said[0][0]) == (state == "FAILED"), said)
+    ok(name + ": one message, it leads to the print", len(said) == 1 and said[0][1].startswith(link) and ("What happened" in said[0][0]) == (state == "FAILED"), said)
 
 
 for state in ("FINISH", "FAILED"):

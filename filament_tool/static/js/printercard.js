@@ -20,7 +20,7 @@ function shownPrinter() {
 const loudMsgs = (p) => (p.messages || []).filter((m) => !m.quiet);
 const msgCls = (p) => { const ls = loudMsgs(p).map((m) => m.level); return ls.includes("bad") ? "bad" : ls.includes("warn") ? "warn" : ls.length ? "info" : ""; };
 // a finished or failed print that is hidden (its × or after "Show finished prints") no longer colours the card
-function pcls(p) { return (p.state === "failed" && !p.job_done_old) || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" && !p.prepares ? "ok" : ""; }
+function pcls(p) { return (p.state === "failed" && !p.job_done_old && !whyDone(p)) || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" && !p.prepares ? "ok" : ""; }
 const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
 // the icon of a printer message: its color says how serious it is, the card itself stays as calm as the tiles
 // the hotend rack of the H2C: one of its rows up, to get at its hotends, or back to the middle
@@ -105,7 +105,7 @@ function pfull(p) {
   // filament on its way without a print: what happens now, in place of the last job
   const feed = p.feeding && !active ? `<div class="pjob pfeed" role="status"><i class="feedspin" aria-hidden="true"></i><div class="grow"><b>${esc(tr(p.state_text))}</b><span class="sub">${esc([traySlot(p.feeding.slot, p.id), tr(p.feeding.step)].filter(Boolean).join(" · "))}</span></div></div>` : "";
   return `${feed ? feed + ctl : showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}">${icoSvg("x")}</button>`}</div>
-    ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
+    ${ctl}${active ? jobTiles(p) : p.state === "failed" ? whyBox(p) : ""}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }
 // printers that do not read their nozzle are told which one is in them (bambu.nozzle_choice)

@@ -313,6 +313,8 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
         return
     # names of prints and printers stay as they are, also when one is a word of the app ("Lamp", "Box")
     plain, whole = kind in ("print", "printer", "takeoff"), args or []
+    if len(whole) > 2 and re.match(r"Print (on \{1\} )?not finished: \{0\}\. \{2\}", title):      # the print, the printer, then why
+        whole, args = whole[:2], [*whole[:2], *(_tr(a) for a in whole[2:])]
     if args and (title.startswith(("Button at", "Planned print not")) or key.startswith(("plancheck:", "planneddry:"))):      # first the name, then why
         plain, whole, args = True, args[:1], [args[0], *(_tr(a) if isinstance(a, str) else a for a in args[1:])]
     names = [a for a in whole if isinstance(a, str) and re.search(r"[^\d\s.,–-]", a)] if plain and kind != "printer" else []

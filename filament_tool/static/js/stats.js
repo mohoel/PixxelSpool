@@ -131,6 +131,7 @@ function bindStat(tab) {
   const tap = (sel, fn) => root.querySelectorAll(sel).forEach((b) => (b.onclick = b.onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); fn(b.dataset, b); }));
   tap("[data-stfil]", (x) => openColor(+x.stfil));
   tap("[data-stprn]", (x) => { statPrinter = x.stprn; setPref("statPrinter", statPrinter); loadStatsView(); window.scrollTo({ top: 0, behavior: calmOn() ? "auto" : "smooth" }); });      // the choice shows at the top
+  tap("[data-stwhy]", (x) => { arcPrn = statPrinter; arcQ = ""; openPrints("log", x.stwhy); const q = document.querySelector("[data-arcq]"); if (q) q.value = ""; loadPrnLog(false, true); });
   tap("[data-stproj]", (x) => { arcPrn = ""; arcQ = `"${x.stproj}"`; openPrints("log"); const q = document.querySelector("[data-arcq]"); if (q) q.value = arcQ; loadPrnLog(false, true); });
   if (CH[statPick[tab]]) stRead(tab, statMonth[tab]);
 }
@@ -157,16 +158,17 @@ function drawStatsView() {
   }));
   // usage: filament and prints of the chosen time and printer
   const uk = ["grams", "prints"], tile = (tab, k, val, note) => stTile({ ico: CH[k].ico, label: CH[k].label(), val, note, pick: k, on: statPick[tab] === k });
-  const used = d.months.filter((m) => m.prints).length, bp = statPrinter ? [] : d.by_printer, mg = Math.max(1, ...bp.map((b) => b.grams)), fl = d.filaments || [], mf = fl[0]?.grams || 1, pj = d.projects || [], mp = Math.max(1, ...pj.map((x) => x.grams));
+  const used = d.months.filter((m) => m.prints).length, bp = statPrinter ? [] : d.by_printer, mg = Math.max(1, ...bp.map((b) => b.grams)), fl = d.filaments || [], mf = fl[0]?.grams || 1, pj = d.projects || [], mis = d.misprints, mp = Math.max(1, ...pj.map((x) => x.grams));
   const pic = (name) => { const p = printerData?.printers?.find((x) => (x.printer_name || x.name) === name); return `<span class="stpic">${printerPic(p)}</span>`; };
   if (!uk.includes(statPick.usage)) statPick.usage = "grams";
   setHtml($("#stusage"), !pa.count ? `<div class="tool stcard">${blankCard("layers", L("No prints yet"), L("Every print is recorded by itself, with its filament and its cost."))}</div>` : `<div class="shopkpis stkpis stpicks">
       ${tile("usage", "grams", gkgLen(pt.grams, pt.m), used > 1 ? esc(L("{0} per month on average", gkg(pt.grams / used))) : "")}
-      ${tile("usage", "prints", pt.count.toLocaleString(NUMLOC()), pt.count ? esc(L("{0} successful", pctFloor(pt.ok, pt.count))) : "")}</div>
+      ${tile("usage", "prints", pt.count.toLocaleString(NUMLOC()), pt.count ? esc(pt.ok + pt.failed ? L("{0} successful", pctFloor(pt.ok, pt.ok + pt.failed)) : "") : "")}</div>
     ${stChartCard("usage", uk)}
     <div class="ovgrid stgrid2">
       <div>${fl.length ? stCard(L("Most used"), stList("fil", fl.map((p) => ({ lead: sw(p), name: cname(p), sub: esc(p.line), val: gkg(p.grams), val2: pctOf(p.grams, pt.grams), pct: 100 * p.grams / mf, attr: `data-stfil="${p.id}"` }))), { sub: esc(rangeName()) }) : ""}</div>
       <div>${bp.length ? stCard(L("By printer"), stList("prn", bp.map((b) => ({ lead: pic(b.printer), name: b.printer, sub: esc(Lp(b.count, "{0} print", "{0} prints")), val: gkgLen(b.grams, b.m), val2: b.cost != null ? atLeast(b, money(b.cost)) : "–", pct: 100 * b.grams / mg, attr: `data-stprn="${esc(b.printer)}"` })))) : ""}
+      ${mis ? stCard(L("Failed prints"), stList("why", mis.rows.map((x) => ({ lead: `<span class="stpic whypic${x.reason === "none" ? " quiet" : ""}">${WHY_ICO[x.reason]}</span>`, name: whyName(x.reason), sub: x.line ? esc(L("mostly with {0}", x.line)) : "", val: x.count, pct: 100 * x.count / mis.rows.reduce((a, y) => Math.max(a, y.count), 1), attr: `data-stwhy="${x.reason}"` }))), { sub: [mis.grams ? gkg(mis.grams) : "", mis.cost ? atLeast(mis, money(mis.cost)) : ""].filter(Boolean).join(" · ") }) : ""}
       ${pj.length ? stCard(withI(esc(L("Projects")), ihelp(L("Prints you put into a project (open a print in Jobs › Prints), added up."))), stList("proj", pj.map((x) => ({ name: x.name, val: gkg(x.grams), val2: x.cost != null ? atLeast(x, money(x.cost)) : "", pct: 100 * x.grams / mp, attr: `data-stproj="${esc(x.name)}"`,
         sub: `${esc(Lp(x.count, "{0} print", "{0} prints"))} · <span class="nobr">${esc(dateShort(x.last))}</span>${x.kwh ? ` · <span class="nobr">${esc(L("Electricity"))} ${x.power != null ? money(x.power) : fmtKwh(x.kwh)}</span>` : ""}` })))) : ""}</div>
     </div>`);

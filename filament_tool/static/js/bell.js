@@ -19,8 +19,8 @@ function ago(ts) {
   if (m < 60 * 24) return L("{0} h ago", Math.round(m / 60));
   return dateTimeShort(ts);
 }
-const nfirst = (n) => /^(Button at|Planned print not)/.test(n.title) || /^plan(check|neddry):/.test(n.key);      // first the name, then why
-const ntext = (n) => ["print", "printer"].includes(n.kind) && !nfirst(n) ? L(n.title, ...(n.args || []).map((a) => n.kind === "printer" ? unitText(a) : a)) : L(n.title, ...(n.args || []).map((a, i) => (typeof a === "string" && (i || !nfirst(n)) ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
+const nfirst = (n) => /^(Button at|Planned print not|Print (on \{1\} )?not finished: \{0\}\. \{2\})/.test(n.title) || /^plan(check|neddry):/.test(n.key);      // first the name, then why
+const ntext = (n) => ["print", "printer"].includes(n.kind) && !nfirst(n) ? L(n.title, ...(n.args || []).map((a) => n.kind === "printer" ? unitText(a) : a)) : L(n.title, ...(n.args || []).map((a, i) => (typeof a === "string" && (i || !nfirst(n)) && !(i === 1 && /^Print /.test(n.title)) ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {
   try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { if (toastNew) beep("note"); return; }
   if (toastNew) beep(bell.items[0]?.kind === "print" && /^Print finished/.test(bell.items[0].title) ? "done" : "note");
@@ -186,12 +186,13 @@ async function openLink(link) {
   if (k === "shop") shopGo("list");
   // the order that waits for its invoice: open, with its "Add invoice"
   if (k === "order") { shopGo("orders"); await loadOrders(); orderView(v); }
-  // a cancelled print: its card, with the amounts open to enter the weighed leftovers
+  // a cancelled print: its card, and what happened. One with skipped objects: with the amounts open to correct them
   if (k === "print") {
     const [id, month] = v.split(":"); let list;
     try { list = await api(`api/prints?month=${month}`); } catch (e) { toast(tr(e.message)); return; }
     const p = list.find((x) => String(x.id) === id); if (!p) { toast(L("Print not found")); return; }
-    openPrintSheet(p, list); printSheet?.el.querySelector('[data-ps="usage"]')?.click();
+    openPrintSheet(p, list);
+    if (p.state !== "failed") printSheet?.el.querySelector('[data-ps="usage"]')?.click(); else if (!p.reason) whyPick(p);
   }
 }
 // "Report a bug": the GitHub form with version, platform, browser and printer models filled in (no names or addresses)

@@ -12,7 +12,7 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 
-from . import amsdry, bambu, bedcool, db, drying, homeassistant, insights, logic, notices, push, settings, shoplist, spareparts, taps
+from . import amsdry, bambu, bedcool, db, drying, homeassistant, insights, logic, misprints, notices, push, settings, shoplist, spareparts, taps
 
 log = logging.getLogger(__name__)
 
@@ -85,6 +85,7 @@ class Watcher(threading.Thread):
         self._bad_at: dict = {}      # printer -> (when, code) of the error message that last came into the bell
         self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
         self._halted: dict = {}      # printer -> (when, key) of the last message that its print stands still, see _halt()
+        self._stop_err: dict = {}   # printer -> (task, percent, print error) of its last stop, for _why()
         self._hand: dict = {}        # printer -> [key of the notice, its text, when it last asked, still in the bell, pushed], see _by_hand()
         self._job_state: dict = {}
         self._before: dict = {}      # printer -> its state at the look before, see check()
@@ -119,7 +120,7 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: added again it gets the same id and must not go on with the print or the messages of before."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._stop_err, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
@@ -143,7 +144,7 @@ class Watcher(threading.Thread):
         """A backup was restored: the spools and prints known here belong to the state before. What follows is like the first
         look after a start."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._stop_err, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs, self._gone, self._fine):
                 d.clear()
             self._since = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -420,6 +421,8 @@ class Watcher(threading.Thread):
                 gone_h.pop(c, None)
         for c in now & gone_h.keys():
             del gone_h[c]
+        if st == "pause" and str(e := snap.get("print_error") or "").isdigit():
+            self._stop_err[pid] = (task, int(j["progress"] or 0), f"{int(e):08X}")
         off = notices.silent(pid) if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off and (not module or hms.alarm(m["ecode"], hms._dev(sn)))]
         at = time.monotonic()
@@ -649,12 +652,36 @@ class Watcher(threading.Thread):
                 self._bed.ended(pid, name, pn, task, bed)
             return new
         if rec and began:
-            # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)
-            g = round(rec["grams"] or 0)
-            tpl = ("Print on {1} not finished: {0}. Weigh the leftovers and enter them?" if pn else "Print not finished: {0}. Weigh the leftovers and enter them?") \
-                + (" Estimated: {2} g" if g else "")
-            return notices.add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", link, printer=cam)
+            # something was printed: a tap opens the print and asks what happened, unless the printer said it
+            why = self._why(pid, task, int(progress), rec["id"], last is None)
+            tpl = "Print on {1} not finished: {0}. " if pn else "Print not finished: {0}. "
+            return notices.add("print", f"failed:{task}", tpl + ("{2}." if why else "What happened?"), [name, pn or "", *([misprints.WORDS[why]] if why else [])], "bad", link, printer=cam)
         return notices.add("print", f"failed:{task}", "Print failed on {1}: {0}" if pn else "Print failed: {0}", [name, pn] if pn else [name], "bad", printer=cam)
+
+    def _why(self, pid: str, task: str, far: int, print_id: int, now: bool) -> str:
+        """The reason of a print that was not finished, when the printer said it: the error it ended with (now: it is still
+        there, no other print runs), or the message it stopped with and never went on from. One dealt with earlier says nothing."""
+        from . import hms
+        b = self.get_printers().get(pid) if now else None
+        codes = [f"{int(e):08X}"] if b and str(e := (b.snapshot().get("print") or {}).get("print_error") or "").isdigit() else []
+        raw, at, code = self._stop_err.pop(pid, ("", 0, ""))
+        if raw == task.split("@", 1)[0] and at == far:
+            codes.append(code)
+        start = f"hms:{task}@"
+        with db.session() as conn:
+            for r in conn.execute("SELECT key FROM notices WHERE substr(key, 1, ?) = ? ORDER BY id DESC LIMIT 20", (len(start), start)).fetchall():
+                at, _, code = r["key"][len(start):].split("#", 1)[0].partition(":")
+                if at.isdigit() and int(at) == far:
+                    codes.append(code)
+            hit = next(((why, c) for c in codes if (why := hms.cause(c))), None)
+            if hit:
+                misprints.set_reason(conn, print_id, *hit)
+        return hit[0] if hit else ""
+
+    def booked_as(self, pid: str, raw_task: str) -> int:
+        """The id of the print booked last on this printer, if it was the one it reports (its id or file), else 0."""
+        b = self._booked.get(pid)
+        return b[1]["id"] if b and raw_task and b[0].split("|", 1)[0].split("@", 1)[0] == raw_task else 0
 
     @staticmethod
     def _finished(task: str, name: str, pn: str, rec: Optional[dict], skipped: int, link: str, cam: str, more: list) -> bool:
@@ -971,6 +998,8 @@ class Watcher(threading.Thread):
                                          printed, (run or {}).get("ended") or "")
                 if new:         # all of it at once: a second try finds the print booked already
                     r = conn.execute("SELECT id, grams, ts FROM prints WHERE task = ?", (key,)).fetchone()
+                    if state == "failed":
+                        conn.execute("UPDATE prints SET reached = ? WHERE id = ?", (round(progress or 0), r["id"]))
                     if used:
                         energy.book(conn, r["id"], used)
                     if skipped:

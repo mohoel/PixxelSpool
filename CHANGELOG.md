@@ -13,6 +13,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ### Added
 - **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, for any time and printer and for your storage. All prints so far count. Estimated from the density of the material, with the values of Bambu Studio. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
 - **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed.
+- **What happened?** After a print that was not finished, the printer’s card asks once what went wrong: came loose, nozzle clogged, filament got stuck, and more under “All reasons”. One tap answers it, with one piece of advice; if the printer reported the reason itself, it is already there. “Nothing wrong” does not count as a failed print. You can add or change the reason later in the print’s card, also for a finished print that came out badly, and the statistics show what goes wrong most often and with which filament.
 
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
@@ -24,6 +25,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - The last minute of a print now says “almost done” instead of “1 min left”.
 - **Home Assistant:** the picture of a print shows the colors it is really printed in, not those of the file.
 - The page opens faster on slow devices and with a large storage: the opening animation no longer holds it up, and the browser has less to do.
+- The message about a print that was not finished now asks what happened instead of asking you to weigh the leftovers. Weighing is still there: in the print’s card under “Change amounts”.
 
 ### Fixed
 - **“Setting up storage” was black and torn apart:** the window with the short film filled the whole screen, in the setup wizard and at the “?” of the storage. It is a normal window again.

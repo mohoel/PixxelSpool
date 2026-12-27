@@ -86,7 +86,7 @@ step(p, w, gcode_state="FAILED", mc_percent=0)
 x = prints()
 ok("cancelled, the printer reports 0 %: what it had printed", x[0]["state"] == "failed" and x[0]["grams"] == 120
    and spool(s)["remain_pct"] == 88, x)
-ok("... and asks to weigh", notes()[-1][0].startswith("Print not finished: {0}. Weigh"), notes())
+ok("... and asks what happened", notes()[-1][0].startswith("Print not finished: {0}. What"), notes())
 p, w, s = begin_with()
 run(p, w, 60)
 step(p, w, gcode_state="IDLE", mc_percent=60)
