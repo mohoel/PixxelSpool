@@ -5325,5 +5325,18 @@
  "Print not finished: {0}. What happened?": "Impression non terminée : {0}. Que s’est-il passé ?",
  "Print on {1} not finished: {0}. What happened?": "Impression sur {1} non terminée : {0}. Que s’est-il passé ?",
  "Print not finished: {0}. {2}.": "Impression non terminée : {0}. {2}.",
- "Print on {1} not finished: {0}. {2}.": "Impression sur {1} non terminée : {0}. {2}."
+ "Print on {1} not finished: {0}. {2}.": "Impression sur {1} non terminée : {0}. {2}.",
+ "Price for others": "Prix pour les autres",
+ "For others {0}": "Pour les autres {0}",
+ "Enter price": "Saisir le prix",
+ "Suggestion": "Suggestion",
+ "Suggestion {0}": "Suggestion {0}",
+ "Always use this": "Toujours calculer ainsi",
+ "From now on {0} per print hour": "Désormais {0} par heure d’impression",
+ "You keep": "Il te reste",
+ "You pay": "Tu y mets",
+ "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament et électricité, plus {0} par heure d’impression pour l’usure et ton travail, arrondi au-dessus. Ce n’est qu’une suggestion, pas une facture.",
+ "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament, plus {0} par heure d’impression pour l’usure et ton travail, arrondi au-dessus. Ce n’est qu’une suggestion, pas une facture.",
+ "{0}: {1} ({2} of filament, {3} print time)": "{0} : {1} ({2} de filament, {3} d’impression)",
+ "Copied: {0}, {1}": "Copié : {0}, {1}"
 }

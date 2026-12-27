@@ -398,6 +398,13 @@ CREATE TABLE IF NOT EXISTS prints_trash (
     ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     row TEXT NOT NULL
 );
+-- what a print of this file costs others, said before printing (prices.py)
+CREATE TABLE IF NOT EXISTS file_prices (
+    sha TEXT NOT NULL,
+    plate INTEGER NOT NULL,
+    price REAL NOT NULL,
+    PRIMARY KEY (sha, plate)
+);
 -- star and tags of prints (marks.py). key: the print file (prints.archive), or "print:<id>" for a print without one
 CREATE TABLE IF NOT EXISTS print_tags (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1082,6 +1089,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE prints ADD COLUMN reason TEXT")
         conn.execute("ALTER TABLE prints ADD COLUMN reason_code TEXT")
         conn.execute("ALTER TABLE prints ADD COLUMN reached REAL")
+    if "price" not in pcols:            # what it costs others, when the user chose the amount (prices.py)
+        conn.execute("ALTER TABLE prints ADD COLUMN price REAL")
     if "kwh" not in pcols:              # electricity from the printer's plug (energy.py), with the price of that day
         conn.execute("ALTER TABLE prints ADD COLUMN kwh REAL")
         conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")

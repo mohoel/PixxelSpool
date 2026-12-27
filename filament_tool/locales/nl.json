@@ -5325,5 +5325,18 @@
  "Print not finished: {0}. What happened?": "Print niet voltooid: {0}. Wat ging er mis?",
  "Print on {1} not finished: {0}. What happened?": "Print op {1} niet voltooid: {0}. Wat ging er mis?",
  "Print not finished: {0}. {2}.": "Print niet voltooid: {0}. {2}.",
- "Print on {1} not finished: {0}. {2}.": "Print op {1} niet voltooid: {0}. {2}."
+ "Print on {1} not finished: {0}. {2}.": "Print op {1} niet voltooid: {0}. {2}.",
+ "Price for others": "Prijs voor anderen",
+ "For others {0}": "Voor anderen {0}",
+ "Enter price": "Prijs invullen",
+ "Suggestion": "Voorstel",
+ "Suggestion {0}": "Voorstel {0}",
+ "Always use this": "Altijd zo rekenen",
+ "From now on {0} per print hour": "Vanaf nu {0} per printuur",
+ "You keep": "Jij houdt",
+ "You pay": "Jij legt bij",
+ "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament en stroom, plus {0} per printuur voor slijtage en je werk, naar boven afgerond. Alleen een voorstel, geen factuur.",
+ "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filament, plus {0} per printuur voor slijtage en je werk, naar boven afgerond. Alleen een voorstel, geen factuur.",
+ "{0}: {1} ({2} of filament, {3} print time)": "{0}: {1} ({2} filament, {3} printtijd)",
+ "Copied: {0}, {1}": "Gekopieerd: {0}, {1}"
 }

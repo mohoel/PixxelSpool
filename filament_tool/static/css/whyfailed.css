@@ -21,4 +21,3 @@
 .dlg.whydlg .dlgpick button { justify-content: flex-start; gap: 13px; padding-inline: 16px; text-align: left; } .whydlg .whysvg { flex: none; width: 24px; height: 24px; } .dlg.whydlg .dlgpick button.on::after { margin-left: auto; }
 .dlist .whyat { display: inline; margin-right: 8px; } .dlist .drow.tiprow { min-height: 0; margin-top: -4px; padding-top: 0; border-top: 0; } .dlist .drow.tiprow dd { flex: 1; justify-content: flex-start; margin: 0; text-align: left; font-size: 14px; line-height: 1.4; color: var(--quiet); text-wrap: pretty; }
 .whypic svg { width: 25px; height: 25px; } .whypic.quiet { color: var(--quiet); }
-.prow > .prnsums { flex: none; white-space: nowrap; overflow-wrap: normal; }      /* phones broke "43 g" in two */

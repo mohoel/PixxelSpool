@@ -7,7 +7,7 @@ import zipfile
 
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, jobnames, logic, marks, misprints, notices, printerfiles, skipparts, stats
+from .. import archive, bambu, db, jobnames, logic, marks, misprints, notices, prices, printerfiles, skipparts, stats
 from ..live import broadcast, printers
 from ..web import Body, Query, Router
 from . import printfiles
@@ -178,12 +178,19 @@ def prints_get(month: str = "", printer: str = "", frm: str = Query("", alias="f
 
 @router.patch("/api/prints/{print_id}")
 def print_rename(print_id: int, payload: dict = Body()):
-    """Rename one recorded print, put it into a project (payload "project", empty = none), or say what went wrong ("reason", see misprints.py)."""
+    """Rename one recorded print, put it into a project (payload "project", empty = none), say what went wrong ("reason", see misprints.py) or what it costs others ("price", see prices.py)."""
     with db.session() as conn:
         if "name" in payload and not stats.rename_print(conn, print_id, payload.get("name")):
             raise logic.InventoryError("Print not found")
         if "project" in payload and not stats.set_project(conn, print_id, payload.get("project")):
             raise logic.InventoryError("Print not found")
+        if "price" in payload:
+            try:
+                found = prices.set_print(conn, print_id, payload["price"])
+            except (TypeError, ValueError):
+                raise logic.InventoryError("Please enter a number")
+            if not found:
+                raise logic.InventoryError("Print not found")
         if "reason" in payload:
             try:
                 found = misprints.set_reason(conn, print_id, str(payload["reason"] or ""))

@@ -14,6 +14,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, für jeden Zeitraum und Drucker und für dein Lager. Alle bisherigen Drucke zählen mit. Geschätzt aus der Dichte des Materials, mit den Werten aus Bambu Studio. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
 - **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat.
 - **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal, woran es lag: hat sich gelöst, Düse verstopft, Filament hing fest, mehr unter „Alle Gründe“. Ein Tippen genügt, dazu kommt ein Tipp; hat der Drucker den Grund selbst gemeldet, steht er schon da. „Kein Fehler“ zählt nicht als Fehldruck. In der Karte des Drucks kannst du den Grund später nachtragen oder ändern, auch bei einem fertigen, aber misslungenen Druck, und die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament.
+- **Preis für andere.** Tipp auf die Kosten eines Drucks, danach oder schon vor dem Drucken, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde für Verschleiß und deine Arbeit. Mit − und + änderst du ihn, „Immer so rechnen“ macht ihn zur Regel, dann kopieren oder teilen. Für wen der Druck war und ob er bezahlt ist, merkt sich PixxelSpool nie.
 
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
@@ -44,6 +45,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Bestellungen:** Die Statistik zeigt dieselbe Summe wie die Bestellung (beim Runden gingen Cent verloren), Tag und Anzahl lassen sich in einem Schritt berichtigen, und eine dreifach vorgemerkte Farbe zählt herunter, wenn eine Rolle davon zu einer Bestellung kommt.
 - **Aufräumen ohne Reserve:** Lag eine Farbe doppelt im Lager und hast du eine andere Rolle auf ihren Platz gezogen, ließ sich der Plan nicht ausführen.
 - Kleinigkeiten: Komma in den Gewichten eigener Marken und in der Scan-Pause, Enter in den Kennwortfeldern, die AMS-Marke verdeckt die Farbnummer nicht mehr, und Druckdateien mit Zeilenumbruch im Namen.
+- Auf dem Handy brechen Gramm und Kosten eines Filaments in der Karte eines Drucks nicht mehr in zwei Zeilen um.
 
 ## [1.5.0] – 2026-12-27
 

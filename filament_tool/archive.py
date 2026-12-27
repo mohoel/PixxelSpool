@@ -342,9 +342,10 @@ def intact(sha: str) -> bool:
 def listing() -> list:
     """All archived files, last printed first: sha, name, size, model, plates, added, used and how often they were
     printed (recorded prints linked to them)."""
-    from . import marks, stats
+    from . import marks, prices, stats
     counts, who, asked = {}, {}, {}
     with db.session() as conn:
+        others = prices.of_files(conn)
         mark = marks.every(conn)
         # printed: the prints that finished; the cancelled ones are counted on their own
         for r in conn.execute("SELECT archive, SUM(CASE WHEN state = 'failed' THEN 0 ELSE 1 END) AS n, "
@@ -378,6 +379,7 @@ def listing() -> list:
         pls = m.get("plates") or []
         for p in pls:
             p["cost"] = w["cost"].get(p.get("plate"), w["cost"].get(None) if len(pls) == 1 else None)
+            p["price"] = others.get((sha, p.get("plate")))
             d, ts = asked.get((sha, p.get("plate"))) or (asked.get((sha, None)) if len(pls) == 1 else None) or (None, "")
             now = p.pop("ran", None)        # running, or cancelled before anything was recorded
             col = now["colors"] if now and now["ts"] > (ts or "") else stats.recolor(d, p.get("filaments")) if d else []

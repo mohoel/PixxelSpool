@@ -14,6 +14,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, for any time and printer and for your storage. All prints so far count. Estimated from the density of the material, with the values of Bambu Studio. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
 - **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed.
 - **What happened?** After a print that was not finished, the printer’s card asks once what went wrong: came loose, nozzle clogged, filament got stuck, and more under “All reasons”. One tap answers it, with one piece of advice; if the printer reported the reason itself, it is already there. “Nothing wrong” does not count as a failed print. You can add or change the reason later in the print’s card, also for a finished print that came out badly, and the statistics show what goes wrong most often and with which filament.
+- **Price for others.** Tap the costs of a print, afterwards or before printing it, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour for wear and your work. Change it with − and +, make it your rule with “Always use this”, and copy or share it. PixxelSpool never keeps for whom it was or whether it was paid.
 
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
@@ -44,6 +45,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Orders:** the statistics show the same sum as the order (cents were lost to rounding), the day and the number can be corrected in one go, and a color you noted three times counts down when one of them joins an order.
 - **Tidying up without a reserve:** with a color twice in the storage, dragging another spool onto its slot led to a plan that could not be carried out.
 - Small things: decimal commas in the weights of your own brands and in the scan pause, Enter in the password fields, the AMS mark no longer covers the color number, and print files with a line break in their name.
+- On phones, the grams and costs of a filament in a print’s card no longer break into two lines.
 
 ## [1.5.0] – 2026-12-27
 

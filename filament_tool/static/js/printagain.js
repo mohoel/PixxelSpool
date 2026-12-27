@@ -21,11 +21,18 @@ function fileCost(fils, spoolFor = () => null) {
   return known ? { cost, all: known === (fils || []).length } : null;
 }
 const costTile = (arc, plate, spoolFor) => {
-  const was = arc?.plates?.find((x) => x.plate === plate?.plate)?.cost, fils = plate?.filaments;
-  if (was != null) return detTile(L("Costs"), money(was), { foot: esc(L("Last print")), cls: "costtile" });
-  const e = fileCost(fils, spoolFor);
-  return detTile(L("Costs"), e ? (e.all ? "≈ " : "≥ ") + money(e.cost) : "–", { foot: e ? esc(e.all ? L("Estimate") : L("Estimate, not every price known")) : "", cls: "costtile" });
+  const own = arc?.plates?.find((x) => x.plate === plate?.plate), was = own?.cost, e = was != null ? null : fileCost(plate?.filaments, spoolFor), cost = was ?? (e?.all ? e.cost : null);
+  // one plate of a file in the archive: what it would cost somebody else (price.js)
+  const x = own && cost != null && plate.grams > 0 && { sha: arc.sha, plate: own.plate, name: fileStem(arc.name), grams: plate.grams, cost, minutes: plate.minutes, price: own.price, pic: plateImg(arc.sha, own.plate), license: arc.design?.license, done: (v) => { own.price = v; costTile.again?.(); } };
+  if (x) costTile.of = x;
+  return detTile(L("Costs"), was != null ? money(was) : e ? (e.all ? "≈ " : "≥ ") + money(e.cost) : "–", { foot: x && (SET().price_hour != null || x.price != null) ? priceFoot(x) : was != null ? esc(L("Last print")) : e ? esc(e.all ? L("Estimate") : L("Estimate, not every price known")) : "",
+    cls: "costtile", ...(x ? { mark: "chev", attr: `data-prfile title="${esc(L("Price for others"))}"` } : {}) });
 };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-prfile]"), x = costTile.of; if (!b || !x) return;
+  costTile.again = () => { if (b.isConnected) b.querySelector(".dfoot").innerHTML = priceFoot(x); };
+  openPrice(x);
+});
 // true when the file was used (started, queued, downloaded), nothing when the window was cancelled
 async function printAgain(sha, pre = {}) {
   let plan; try { plan = await api(`api/archive/${sha}/plan`); } catch (e) { toast(tr(e.message)); return; }

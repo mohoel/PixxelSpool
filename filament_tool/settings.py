@@ -84,6 +84,7 @@ DEFAULTS = {
     "meters": {},             # its energy sensor per printer, for the electricity of the prints: {printer id: "sensor.…"}
     "ams_meters": {},         # the one of an AMS with a power supply of its own, for drying (amsdry.py): {"printer id:unit": "sensor.…"}
     "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
+    "price_hour": None,       # what others pay per print hour, on top of filament and electricity (prices.py). None: not used yet
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
     "update_check": True,
@@ -1035,6 +1036,14 @@ def save(patch: dict) -> dict:
             try:
                 cur["kwh_price"] = round(min(most(1000.0, cur), max(0.0, float(str(patch["kwh_price"] or 0).strip().replace(",", ".")))), 4)
             except ValueError:
+                raise InventoryError("Please enter a number")
+        if "price_hour" in patch:
+            from . import prices
+            from .brands import InventoryError
+            try:
+                v = patch["price_hour"]
+                cur["price_hour"] = None if v is None or v == "" else round(min(prices.MOST, max(0.0, float(v))), 6)
+            except (TypeError, ValueError):
                 raise InventoryError("Please enter a number")
         if isinstance(patch.get("room"), dict):
             r = patch["room"]

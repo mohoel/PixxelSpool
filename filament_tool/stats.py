@@ -17,7 +17,7 @@ import zipfile
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import db, jsonfile, learning, lengths, misprints, settings
+from . import db, jsonfile, learning, lengths, misprints, prices, settings
 from .brands import DEFAULT_NET_G
 from .logic import SPOOL_SELECT
 
@@ -500,7 +500,7 @@ def _print(conn: sqlite3.Connection, r) -> dict:
     except ValueError:
         p["detail"] = []
     p["cut"] = cut_of(r)
-    p.update(misprints.about(conn, r))
+    p.update(misprints.about(conn, r), **prices.about(conn, r))
     p.update(_archived(dict(r)))
     p["thumb"] = _pictured(dict(r), p)      # STA-10: the plate picture, like the list of recent prints
     p.update(_recolored(dict(r), p["detail"]))
@@ -953,7 +953,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
             p["detail"] = []
         row = dict(p)
         p.update(_recolored(p, p["detail"]))
-        p.update(misprints.about(conn, row), **_archived(p))
+        p.update(misprints.about(conn, row), **prices.about(conn, row), **_archived(p))
         p["thumb"] = _pictured(row, p)
         prints.append(p)
     tot = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c, "

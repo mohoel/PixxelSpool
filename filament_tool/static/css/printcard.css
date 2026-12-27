@@ -167,3 +167,4 @@
 .pskip > dd > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .pskip .skipmap { flex: none; display: grid; padding: 7px; border-radius: 10px; background: var(--empty); }
 .pskip canvas { width: 92px; height: 60px; object-fit: contain; }
+.dlist .drow[data-ps="spool"] dd { flex: none; white-space: nowrap; }      /* phones broke "43 g" in two */

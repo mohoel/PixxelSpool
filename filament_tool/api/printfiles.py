@@ -18,7 +18,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, dye, logic, marks, planned, printerfiles, printqueue, startcmd, timelapse
+from .. import archive, bambu, db, dye, logic, marks, planned, prices, printerfiles, printqueue, startcmd, timelapse
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, check3mf, control, signin
@@ -120,8 +120,15 @@ def archive_toolpath(sha: str, plate: int = 0, gz: int = 0, detail: str = "std")
 
 @router.patch("/api/archive/{sha}")
 def archive_rename(sha: str, payload: dict = Body()):
-    """{"name"}: another name for an archived file (its ending stays)."""
+    """{"name"}: another name for an archived file (its ending stays); {"price", "plate"}: what a print of it costs others (prices.py)."""
     _archived(sha)
+    if "price" in payload:
+        with db.session(write=True) as conn:
+            try:
+                prices.set_file(conn, sha, int(payload.get("plate") or 1), payload["price"])
+            except (TypeError, ValueError, OverflowError):
+                raise logic.InventoryError("Please enter a number")
+        return {"ok": True}
     try:
         name = archive.rename(sha, payload.get("name"))
     except ValueError:
