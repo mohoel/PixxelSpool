@@ -16,6 +16,8 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **What happened?** After a print that was not finished, the printer’s card asks once what went wrong: came loose, nozzle clogged, filament got stuck, and more under “All reasons”. One tap answers it, with one piece of advice; if the printer reported the reason itself, it is already there. “Nothing wrong” does not count as a failed print. You can add or change the reason later in the print’s card, also for a finished print that came out badly, and the statistics show what goes wrong most often and with which filament.
 - **Price for others.** Tap the costs of a print, afterwards or before printing it, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour for wear and your work. Change it with − and +, make it your rule with “Always use this”, and copy or share it. PixxelSpool never keeps for whom it was or whether it was paid.
 - The print queue says which spools to put into the AMS for the next prints, all in one go: which slot, where they lie and which spool goes back. It ticks them off by itself.
+- A printer that installs its firmware shows how far it is. Until it is done PixxelSpool starts nothing on it and asks before it switches its plug off.
+- The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. The notice about it opens this window.
 
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.

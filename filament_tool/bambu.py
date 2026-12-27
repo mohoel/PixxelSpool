@@ -878,12 +878,29 @@ def pr_has_state(data) -> bool:
 _odd_states: set = set()     # (printer id, gcode_state) already logged as neither busy nor startable
 
 
+UPDATING = "The printer is installing its firmware"
+_UPGRADE = {"DOWNLOADING", "FLASHING", "UPGRADE_REQUEST", "PRE_FLASH_START", "PRE_FLASH_SUCCESS"}
+
+
+def updating(state: dict) -> Optional[dict]:
+    """The printer says that it is installing its firmware, started there or in Bambu Studio: {"pct": how far or None}, else None.
+    dis_state 2 is "in progress", older firmware only has the word in status."""
+    u = (state.get("print") or {}).get("upgrade_state")
+    if not isinstance(u, dict) or not (int(_f(u.get("dis_state"), 0) or 0) == 2 if u.get("dis_state") is not None else str(u.get("status") or "").upper() in _UPGRADE):
+        return None
+    pct = _f(u.get("progress"), -1)
+    return {"pct": int(pct) if pct is not None and 0 < pct <= 100 else None}
+
+
 def startable(t) -> bool:
     """The printer's job state is known from this connection and lets a new print (or a move) start: idle, finished
-    or failed. An empty or unknown state, or one kept from before a reconnect, does not."""
+    or failed. An empty or unknown state, or one kept from before a reconnect, does not, nor does a firmware update."""
     if not (bool(t) and t.state.get("status") == "connected" and bool(getattr(t, "fresh", False))):
         return False
-    st = job(t.snapshot())["state"]
+    snap = t.snapshot()
+    if updating(snap):
+        return False
+    st = job(snap)["state"]
     if st in ("idle", "finish", "failed"):
         return True
     key = (getattr(t, "pid", ""), st)
@@ -891,6 +908,11 @@ def startable(t) -> bool:
         _odd_states.add(key)     # a state this firmware reports that we do not know: once per printer and state
         log.info("Printer %s reports the job state %r: not taken as free", key[0], st)
     return False
+
+
+def not_startable(t) -> str:
+    """What to say when startable() is False although it is connected and does not print."""
+    return UPDATING if t and updating(t.snapshot()) else "The printer has not reported its state yet"
 
 
 def _mapping(p: dict) -> list:

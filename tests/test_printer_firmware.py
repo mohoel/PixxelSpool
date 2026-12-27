@@ -75,4 +75,47 @@ with db.session() as c:
 ok("text", len(r) == 1 and json.loads(r[0]["args"]) == ["P-a, P-b", "01.04.00.00", "01.02.00.00, 01.03.00.00"]
    and r[0]["level"] == "info", r)
 
+# while it installs one
+for u, pct in (({"dis_state": 2, "status": "FLASHING", "progress": "42"}, 42), ({"dis_state": 2}, None), ({"dis_state": 2, "progress": "0"}, None),
+               ({"status": "DOWNLOADING", "progress": "7"}, 7), ({"dis_state": 2, "progress": "abc"}, None)):
+    ok(f"installs: {u}", bambu.updating({"print": {"upgrade_state": u}}) == {"pct": pct}, bambu.updating({"print": {"upgrade_state": u}}))
+for u in (None, "x", [], {}, {"dis_state": 0, "status": "IDLE"}, {"dis_state": 1, "status": "IDLE"}, {"dis_state": 3, "status": "UPGRADE_SUCCESS", "progress": "100"},
+          {"dis_state": 0, "status": "FLASHING"}, {"status": "UPGRADE_FAIL"}, {"dis_state": "x"}):
+    ok(f"does not: {u}", bambu.updating({"print": {"upgrade_state": u}}) is None)
+
+
+class Live:
+    pid, fresh = "a", True
+
+    def __init__(s):
+        s.state, s.v, s.u = {"status": "connected"}, "01.02.00.00", {"dis_state": 0}
+
+    def snapshot(s):
+        return {**state(s.v), "print": {"gcode_state": "IDLE", "upgrade_state": s.u}}
+
+
+t = Live()
+ok("free: a print may start", bambu.startable(t) and F.run("a", t) is None)
+t.u = {"dis_state": 2, "progress": "12"}
+ok("while it installs nothing starts", not bambu.startable(t) and bambu.not_startable(t) == bambu.UPDATING and F.run("a", t) == {"pct": 12})
+t.state = {"status": "error", "offline": True}
+ok("gone: it restarts", F.run("a", t) == {"restart": True} and not F.landed("a", t))
+t.state, t.u = {"status": "connected"}, {"dis_state": 0}
+ok("back, its version is not known yet", F.run("a", t) is None and not F.landed("a", t))
+t.v = "01.03.00.00"
+w.get_printers = lambda: {"a": t}
+ok("the new version is there: said once", w._landed("a", t) and not w._landed("a", t))
+with db.session() as c:
+    r = [dict(x) for x in c.execute("SELECT * FROM notices WHERE key LIKE 'fwin:%'")]
+ok("... with its name, a tap opens this printer", len(r) == 1 and json.loads(r[0]["args"]) == ["P-a", "01.03.00.00"] and r[0]["link"] == "prn:a", r)
+t.state = {"status": "error"}
+ok("not reachable later: that is no update", F.run("a", t) is None)
+t.state, t.u = {"status": "connected"}, {"dis_state": 2}
+F.run("a", t)
+F._runs["a"]["at"] -= F.AWAY + 1
+t.state = {"status": "error"}
+ok("gone for too long: not reachable", F.run("a", t) is None)
+t.state = {"status": "off"}
+ok("switched off in PixxelSpool", F.run("a", t) is None and "a" not in F._runs)
+
 done()

@@ -217,7 +217,7 @@ def archive_plan(sha: str):
         elif control.starting(pid):
             why = str(logic.InventoryError("A print file is on its way to this printer already"))
         elif not bambu.startable(t):
-            why = str(logic.InventoryError("The printer has not reported its state yet"))
+            why = bambu.not_startable(t)
         slots = loaded(pid) if t and not why else []
         if slots and (sides := bambu.slot_sides(t.snapshot())):       # two nozzles: which one each slot feeds
             slots = [{**x, "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)} for x in slots]
@@ -349,7 +349,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
         if jb["state"] in bambu.BUSY:      # started at its screen while the file was on its way
             raise logic.InventoryError("The printer is still printing")
         if not bambu.startable(t):      # the connection was lost on the way: what is known of it is old
-            raise logic.InventoryError("Printer is not connected")
+            raise logic.InventoryError(bambu.UPDATING if bambu.updating(t.snapshot()) else "Printer is not connected")
         if control.starting(t.pid):     # a calibration was started
             raise logic.InventoryError("A print file is on its way to this printer already")
         if _printed_last(t, plan) != before:      # something was printed while the file was on its way: it may lie on the build plate

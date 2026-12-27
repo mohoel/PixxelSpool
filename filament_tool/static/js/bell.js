@@ -181,6 +181,7 @@ async function openLink(link) {
   if (k === "view") showView(v);
   if (k === "printer") showPrinter(false, v);
   if (k === "opt") openOpt(v);
+  if (k === "prn") { await loadBambuCfg(); openDev(link); }
   if (k === "dry") showDryList();
   if (k === "queue") showQueue();
   if (k === "shop") shopGo("list");

@@ -11,6 +11,7 @@ async function loadBambuCfg() {
 function bbState(p) {
   const st = p.state || {}, d = String(st.detail || "");
   if (!p.on) return { k: "none", t: L("Not in use") };
+  if (p.updating) return { k: "wait", t: fwSay(p) };
   if (st.status === "connected") return { k: "ok", t: L("Printer connected") };
   if (st.status !== "error" && !st.offline) return { k: "wait", t: L("Connecting …") };
   if (st.offline) return { k: "off", t: L("Not reachable"), again: true, help: [st.seen ? L("last seen {0}", seenAt(st.seen)) : "",
@@ -116,7 +117,7 @@ function drawBambuCfg() {
       <small class="ohint bbst">${bbSign(s.k)}<span>${esc(s.t)}</span><span class="bbip">${esc(p.ip)}</span></small></span>${CHEV}</summary>
       <div class="ordbody">${bbHelp(p, s)}<label class="ordline tgl"><span>${L("Use this printer")}</span><input type="checkbox" role="switch" data-bbon ${p.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>
       <div class="actions"><button class="small" data-bbedit>${L("Edit")}</button><button class="small" data-bbpic>${L("Change picture")}</button>${p.image ? `<button class="small" data-bbstd>${L("Standard picture")}</button>` : ""}<button class="small danger" data-bbdel>${L("Remove")}</button></div>
-      ${p.firmware ? `<div class="ordline nowiz"><span>${L("Firmware")}</span><span class="fwver">${esc(p.firmware.now)}${p.firmware.new ? `<small class="ohint">${esc(L("Newer: {0}", p.firmware.new))}${p.firmware.asof ? " · " + esc(L("as of {0}", dateShort(p.firmware.asof))) : ""}</small>` : ""}</span></div>` : ""}
+      ${fwRow(p)}
       ${devLines(p)}<div class="ordline habline nowiz" data-habfor="${esc(p.id)}" hidden></div></div></details></li>`; }).join("");
   $("#bbList").hidden = !ps.length;
   drawHab();

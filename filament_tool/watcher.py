@@ -361,6 +361,8 @@ class Watcher(threading.Thread):
     def _printer(self, pid: str, b) -> bool:
         if not b or b.state.get("status") != "connected" or not getattr(b, "fresh", True):
             return False        # not fresh: what is known is from before the connection was lost
+        if self._landed(pid, b):
+            return True
         j = bambu.job(b.snapshot())
         module = j["at_module"]
         j["two_d"] = j["two_d"] or j["calibration"]        # a calibration is no print either
@@ -1378,6 +1380,12 @@ class Watcher(threading.Thread):
                    "info", "opt:updatetool")
 
     # --- newer firmware for a printer (firmware.py): one entry per version, also for several printers of a model
+    def _landed(self, pid: str, b) -> bool:
+        """The printer is back with its new firmware."""
+        from . import firmware
+        v = firmware.landed(pid, b)
+        return bool(v) and notices.add("update", f"fwin:{pid}:{v}", "{0} has its new firmware: {1}", [bambu.name_of(pid), v], "info", f"prn:{pid}")
+
     def _firmware(self) -> bool:
         from . import firmware
         if not settings.load().get("update_check", True):
@@ -1396,7 +1404,8 @@ class Watcher(threading.Thread):
             if not ps:
                 continue
             names, now = ", ".join(sorted(n for _, n, _ in ps)), ", ".join(sorted({x for _, _, x in ps}))
-            new |= notices.add("update", f"fw:{v}:" + "+".join(sorted(x[0] for x in ps)), "Newer firmware for {0}: {1} (installed: {2})", [names, v, now], "info", "opt:bambutool")
+            new |= notices.add("update", f"fw:{v}:" + "+".join(sorted(x[0] for x in ps)), "Newer firmware for {0}: {1} (installed: {2})", [names, v, now], "info",
+                               f"prn:{ps[0][0]}" if len(ps) == 1 else "opt:bambutool")
         return new
 
     # --- a new version needs a new system step from install.sh (host.SETUP_LEVEL)

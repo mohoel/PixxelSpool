@@ -133,7 +133,7 @@ def _why(e: dict) -> str:
     if not t or t.state.get("status") != "connected":
         return "Printer is not connected"
     if not bambu.startable(t):
-        return "The printer has not reported its state yet"
+        return bambu.not_startable(t)
     if e["clear"] is None or mark(pid) != e["clear"] or _unseen(pid, e["seen"], time.time()):
         return NOT_CLEAR
     if _error(t):
@@ -271,7 +271,7 @@ def _dry(e: dict, now: float) -> bool:
         _dry_seen[e["id"]] = "Printer is not connected"
         return False
     elif busy(pid) or not bambu.startable(t):
-        _dry_seen[e["id"]] = "The printer is still printing"
+        _dry_seen[e["id"]] = bambu.UPDATING if bambu.updating(t.snapshot()) else "The printer is still printing"
         return False
     elif not signin.adv_allowed() or bambu.signed(t.snapshot().get("print") or {}):
         why = "The printer allows this only in LAN-only mode with developer mode"

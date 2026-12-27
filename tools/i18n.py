@@ -30,6 +30,8 @@ EXTRA = [
     "AMS {0} · Slot {1}", "{0} · AMS {1} · Slot {2}",
     # bambu.py: filament loaded or unloaded without a print
     "Loading filament", "Unloading filament", "The nozzle heats up", "The filament is cut", "The filament is pulled back", "The filament is pushed in", "The nozzle is flushed",
+    # bambu.py, watcher.py: a printer installs its firmware
+    "The printer is installing its firmware", "{0} has its new firmware: {1}",
     # db.py: the disk is full
     "There is no disk space left. Please free some space on the device PixxelSpool runs on.",
     "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.",

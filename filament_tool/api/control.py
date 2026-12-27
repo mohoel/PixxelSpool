@@ -159,6 +159,8 @@ def printer_plug(payload: dict = Body()):
     if not on and not payload.get("force") and (sent or not (t and bambu.startable(t))):
         if sent or t and t.state.get("status") == "connected" and bambu.job(t.snapshot())["state"] in bambu.BUSY:
             raise logic.InventoryError("The printer is printing")
+        if t and t.state.get("status") == "connected" and bambu.updating(t.snapshot()):
+            raise logic.InventoryError(bambu.UPDATING)
         raise logic.InventoryError("The printer's state is unknown: switch it off anyway?")
     from .. import homeassistant
     try:
@@ -217,7 +219,7 @@ def ctl_printer(payload: dict, printing: bool = False):
         if starting(t.pid) or t.pid in printfiles.reprinting:
             raise logic.InventoryError("A print file is on its way to this printer already")
         if not bambu.startable(t):
-            raise logic.InventoryError("The printer has not reported its state yet")
+            raise logic.InventoryError(bambu.not_startable(t))
     return t
 
 

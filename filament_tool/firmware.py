@@ -3,7 +3,8 @@
 What the printer itself reports counts first (upgrade_state: it asks Bambu Lab while it is connected to the cloud).
 In LAN-only mode it does not know, so there is a list of the newest versions per model: firmware.json, shipped with
 PixxelSpool and read once a day from its GitHub repository, as the check for updates (switched off together with it).
-PixxelSpool only tells: the update itself is started on the printer or in Bambu Studio.
+PixxelSpool only tells: the update itself is started on the printer or in Bambu Studio. While the printer installs it, nothing is
+started on it (bambu.startable) and the page shows how far it is: run().
 """
 from __future__ import annotations
 
@@ -88,6 +89,40 @@ def _reported(state: dict) -> str:
     found = [m.get("new_ver") for m in (lst if isinstance(lst, list) else []) if isinstance(m, dict) and m.get("name") == "ota"]
     found.append(u.get("ota_new_version_number"))
     return max((v for v in found if isinstance(v, str) and _VER.fullmatch(v)), default="", key=_key)
+
+
+AWAY = 15 * 60      # seconds a printer may be gone to restart after its update
+_runs: dict = {}      # printer -> {"from": version before, "at": when it was last seen installing}
+
+
+def run(pid: str, t) -> Optional[dict]:
+    """The update this printer installs right now: {"pct": how far or None}, {"restart": True} while it is gone for it; else None."""
+    if t is None or t.state.get("status") == "off":
+        _runs.pop(pid, None)
+        return None
+    snap, now = t.snapshot(), time.monotonic()
+    on = t.state.get("status") == "connected" and getattr(t, "fresh", True)
+    if on and (u := bambu.updating(snap)):
+        _runs[pid] = {"from": (_runs.get(pid) or {}).get("from") or installed(snap), "at": now}
+        return u
+    r = _runs.get(pid)
+    if not r or now - r["at"] > AWAY:
+        return None
+    return None if on else {"restart": True}
+
+
+def landed(pid: str, t) -> str:
+    """The new version, once: the printer installed it and is back with it."""
+    r = _runs.get(pid)
+    if not r or run(pid, t) or t.state.get("status") != "connected" or not getattr(t, "fresh", True):
+        return ""
+    now = installed(t.snapshot())
+    if time.monotonic() - r["at"] > AWAY:
+        del _runs[pid]
+    if not now or not r["from"] or _key(now) <= _key(r["from"]):       # its answer about the version can still be the old one
+        return ""
+    _runs.pop(pid, None)
+    return now
 
 
 def check(state: dict, model: str) -> Optional[dict]:

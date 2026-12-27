@@ -338,7 +338,7 @@ def start_next(pid: str) -> str:
         if not pr.get("online"):
             raise logic.InventoryError("Printer is not connected")
         if not bambu.startable(printers.get(pid)):
-            raise logic.InventoryError("The printer has not reported its state yet")
+            raise logic.InventoryError(bambu.not_startable(printers.get(pid)))
         if planned.module(pid):
             raise logic.InventoryError(planned.MODULE)
         more = next((x for x in v["entries"] if x["id"] == pr["next"]), None)       # a further copy whose filament is not there
