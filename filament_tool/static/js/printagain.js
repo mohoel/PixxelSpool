@@ -89,12 +89,13 @@ async function printAgain(sha, pre = {}) {
   const traySpool = (p, s) => (overview?.ams || []).find((t) => t.printer === p.id && t.name === s.name)?.spool || null;
   const lastOf = (fils) => {      // the spool each filament had in the last print: same material, closest color and amount
     const rows = (plan.last || {})[st.plate] || Object.values(plan.last || {}).flat(), out = {};      // this plate, else any plate of the file
+    const far = (fe, r) => sameType(fe.type, lineMat(r.line)) ? dist(fe.color, r.hex) : 99;
     for (const fe of fils) {
       let best = null;
       for (const r of rows) {
-        const d = sameType(fe.type, lineMat(r.line)) ? dist(fe.color, r.hex) : 99;
-        const sc = d + 10 * Math.abs(fe.grams - r.grams) / Math.max(fe.grams, r.grams, 1);
-        if (d <= 25 && (!best || sc < best[0])) best = [sc, r];
+        const d = far(fe, r), sc = d + 10 * Math.abs(fe.grams - r.grams) / Math.max(fe.grams, r.grams, 1);
+        // a clearly other color only when the spool was not that of another filament: a red whose spool nobody knew then is not printed in the orange beside it
+        if (d <= 25 && (d <= RP_TOL || !fils.some((x) => x !== fe && far(x, r) < d)) && (!best || sc < best[0])) best = [sc, r];
       }
       if (best) out[fe.id] = best[1];
     }

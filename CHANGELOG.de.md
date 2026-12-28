@@ -61,6 +61,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Rollen von Hand hinzufügen: Ein eingetippter Preis bleibt nicht mehr für die nächste Farbe stehen.
 - Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
 - Refill im AMS: PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. Sonst sagt es nur, dass das Refill jetzt als geöffnet und auf einer Spule gilt. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
+- **Erneut drucken:** Wusste PixxelSpool beim letzten Druck einer Datei nicht, welche Rolle eine Farbe war, schlug es für sie die Rolle einer anderen Farbe vor, zum Beispiel Orange für Rot.
 - **Warteschlange:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, startet kein Knopf ihn mehr in der Farbe der Datei. Die Warteschlange sagt es dir stattdessen.
 
 ## [1.5.0] – 2026-12-27

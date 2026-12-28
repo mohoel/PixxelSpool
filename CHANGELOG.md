@@ -61,6 +61,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Adding spools by hand: a price you typed no longer carries over to the next color.
 - Spools whose tag says nothing about nozzle or drying no longer show empty rows.
 - A refill in the AMS: PixxelSpool only asks whether you took an empty spool when it has some to count down. Without one it only tells you that the refill now counts as opened and on a spool. If the refill was already in use before, “No” is the answer it suggests.
+- **Print again:** when PixxelSpool did not know which spool one color of a file was printed with last time, it suggested the spool of another color for it, for example orange for red.
 - **Print queue:** when the filament you chose for a print is not loaded, no button starts it in the color of the file any more. It says so instead.
 
 ## [1.5.0] – 2026-12-27
