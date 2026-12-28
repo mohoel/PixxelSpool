@@ -60,7 +60,8 @@ async function printAgain(sha, pre = {}) {
   const pl = () => plates.find((x) => x.plate === st.plate), prn = () => plan.printers.find((x) => x.id === st.printer && !x.why);   // WZ: a printer without advanced control can be chosen, it then shows advancedMissingCard
   // the printer is printing: the queue is what helps now, so its button is the main one
   const toQueue = (on) => { dlg.classList.toggle("rpqueue", on); [...dlg.querySelectorAll("[data-dx]")].find((b) => b.textContent === L("Add to queue"))?.classList.toggle("primary", on); };
-  const ready = () => { const had = document.activeElement === okBtn; okBtn.disabled = st.busy || st.told || !prn() || !st.empty || (pl()?.filaments || []).some((fe) => st.slots[fe.id] === "" || st.slots[fe.id] == null); if (had && okBtn.disabled) dlg.focus({ preventScroll: true });
+  const unset = () => (pl()?.filaments || []).filter((fe) => st.slots[fe.id] === "" || st.slots[fe.id] == null), allSet = () => !(st.busy || st.told || !prn() || !st.empty || unset().length);
+  const ready = () => { const had = document.activeElement === okBtn, put = toLoad(); okBtn.disabled = put ? false : !allSet(); okBtn.textContent = put ? L("Put in the spools") : L("Start print"); loadAsk(); if (had && okBtn.disabled) dlg.focus({ preventScroll: true });
     if (st.late && (st.slots[st.late] ?? "") !== "") { st.late = null; say(""); } };      // it has a slot now: what was said about the spool assigned for it is over. A locked button loses the focus to the page behind
   const slotOf = (p, gid) => p?.slots.find((x) => String(x.gid) === String(gid));
   // ARC-2: the same material as the server takes it (archive._same_type): PLA fits PLA Matte, PLA Matte not PLA Silk
@@ -88,12 +89,13 @@ async function printAgain(sha, pre = {}) {
   const traySpool = (p, s) => (overview?.ams || []).find((t) => t.printer === p.id && t.name === s.name)?.spool || null;
   const lastOf = (fils) => {      // the spool each filament had in the last print: same material, closest color and amount
     const rows = (plan.last || {})[st.plate] || Object.values(plan.last || {}).flat(), out = {};      // this plate, else any plate of the file
+    const far = (fe, r) => sameType(fe.type, lineMat(r.line)) ? dist(fe.color, r.hex) : 99;
     for (const fe of fils) {
       let best = null;
       for (const r of rows) {
-        const d = sameType(fe.type, lineMat(r.line)) ? dist(fe.color, r.hex) : 99;
-        const sc = d + 10 * Math.abs(fe.grams - r.grams) / Math.max(fe.grams, r.grams, 1);
-        if (d <= 25 && (!best || sc < best[0])) best = [sc, r];
+        const d = far(fe, r), sc = d + 10 * Math.abs(fe.grams - r.grams) / Math.max(fe.grams, r.grams, 1);
+        // a clearly other color only when the spool was not that of another filament: a red whose spool nobody knew then is not printed in the orange beside it
+        if (d <= 25 && (d <= RP_TOL || !fils.some((x) => x !== fe && far(x, r) < d)) && (!best || sc < best[0])) best = [sc, r];
       }
       if (best) out[fe.id] = best[1];
     }
@@ -116,7 +118,10 @@ async function printAgain(sha, pre = {}) {
       if (s) { out[fe.id] = s.gid; why[fe.id] = "last"; if (!taken.has(s.gid)) taken.set(s.gid, fe.color); }
     }
     for (const fe of fils) if (!(fe.id in out)) for (const s of slots) {
-      const d = sameType(fe.type, s.type) && !offSide(fe, s) ? dist(fe.color, s.color) : 99;
+      // a chosen replacement that is not loaded: not the original color without a word (as the queue, planned_check._away). It is asked for, only a slot nobody named that looks like it stands for it
+      const pp = +(pre.prefer || {})[fe.id], own = pp && !s.sp && (products || []).find((x) => x.id === pp);
+      if (pp && !(own && sameType(lineMat(own.line), s.type) && dist(own.hex, s.color) <= 3)) continue;
+      const d = sameType(fe.type, s.type) && !offSide(fe, s) ? dist(own ? own.hex : fe.color, s.color) : 99;
       if (d <= RP_TOL) pairs.push([(last[fe.id] && s.sp && s.sp.product_id === last[fe.id].product_id ? -1 : d) + (s.sp ? 0 : 0.01)    // a tie: the slot with a known spool
         - (fe.fid && s.fid === fe.fid ? 0.5 : 0), fe, s]);      // and the same filament line as in the file
     }
@@ -149,6 +154,23 @@ async function printAgain(sha, pre = {}) {
       ? `<span class="sub rpalt">${esc(L("The AMS measures only roughly here. Weigh the spool to be sure."))}</span>` : ""}${spare
       ? `<span class="sub rpalt">${esc(L("Spare:"))} <span class="nobr">${esc(spare.slot_id)}</span></span>` : ""}</p>`;
   };
+  // a filament has no slot yet, but a spool of it lies in the storage: the button puts it in first (js/loading.js). Which one goes where says PixxelSpool
+  let load = null, loadKey = "", loadWin = null, asking = null;
+  const trayOf = (gid) => (overview?.ams || []).find((t) => t.printer === st.printer && t.entity === `bambu:${gid}`);
+  const toLoad = () => !st.busy && !st.told && !!prn() && !!load?.steps.length && unset().length > 0;
+  const loadAsk = () => {
+    const ask = { printer: st.printer, plate: st.plate, slots: st.slots, want: Object.fromEntries(Object.entries(st.last || {}).map(([id, l]) => [id, { product_id: l.product_id, spool_id: l.spool_id }])) };
+    const key = JSON.stringify([ask, (overview?.ams || []).map((t) => [t.printer, t.name, t.spool?.id, t.type, t.occupied, t.tray_uuid])]); if (key === loadKey || !prn() || !unset().length && !loadWin) return asking;
+    loadKey = key; return asking = api(`api/archive/${sha}/load`, { method: "POST", body: ask }).then((r) => { if (closed || key !== loadKey) return; load = r; ready(); loadWin?.changed();
+      for (const fe of unset()) { const x = body.querySelector(`[data-rpfil="${fe.id}"]`); if (!x) continue; x.querySelectorAll(".rphint").forEach((h) => h.remove()); x.classList.toggle("rpmiss", !toLoad() || !load.steps.some((s) => s.id === fe.id)); x.insertAdjacentHTML("beforeend", rpHint(fe)); } }, () => { if (key === loadKey) loadKey = ""; });
+  };
+  const loadOpen = async () => {
+    if (!await loadPart("loading") || closed) return;
+    loadWin = Loading.open({ state: () => ({ pid: st.printer, printer: prn(), why: plan.printers.find((x) => x.id === st.printer)?.why, plate: pl(), slots: st.slots, plan: load }), left: rpLeft, called: fileName, can: allSet, isEmpty: () => st.empty,
+      prefer: (id, product) => { pre.prefer = { ...pre.prefer, [id]: product }; st.manual.delete(+id); }, sync: async () => { await onAms(); await loadAsk(); },
+      empty: (on) => { const box = body.querySelector('[data-rp="empty"]'); st.empty = on; st.mark = prn()?.mark; if (box) box.checked = on; ready(); }, start: () => okBtn.click(), closed: () => { loadWin = null; } });
+    loadAsk();
+  };
   // a spool PixxelSpool does not know lies in the slot (no Bambu tag): it is assigned right here. Of the chosen slot, or, when nothing
   // suits, of every such slot of this printer (also one the printer has no material for: it cannot be chosen yet)
   const rpUnknown = (fe) => {
@@ -162,6 +184,8 @@ async function printAgain(sha, pre = {}) {
   const rpPlace = (fe) => {
     if (st.slots[fe.id] !== "") return st.why?.[fe.id] === "last" && String(st.auto?.[fe.id]) === String(st.slots[fe.id]) ? `<p class="sub rphint">${esc(L("Same spool as last time"))}</p>` : "";
     if (prn()?.slots.some((s) => offSide(fe, s) && sameType(fe.type, s.type) && dist(fe.color, s.color) <= RP_TOL)) return `<p class="rphint warnc"><span>${inIcon("alert")} ${esc(L("The filament is at the other nozzle"))}</span></p>`;
+    const step = toLoad() && load.steps.find((x) => x.id === fe.id && !(x.spool.here && x.out === null && trayOf(x.gid)?.spool?.id === x.spool.id));      // it is put in next: said without a warning
+    if (step) return `<p class="sub rphint">${esc(step.spool.ams_slot || step.spool.slot_id ? L("From {0} into {1}", step.spool.ams_slot ? amsWhere(step.spool) : L("Slot {0}", unbroken(step.spool.slot_id)), traySlot(trayOf(step.gid)?.name, st.printer)) : L("Not in the AMS"))}</p>`;
     const lt = st.last[fe.id], sp = inStore(fe, lt);
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);
     return `<p class="rphint warnc"><span>${inIcon("alert")} ${esc(L("Not in the AMS"))} · ${esc(!sp ? L("Not in stock.") : sp.ams_slot ? L("{0} is in {1}. Put it into the AMS of this printer.", `${sp.line} ${cname(sp)}`, amsWhere(sp))
@@ -175,6 +199,7 @@ async function printAgain(sha, pre = {}) {
   const msg = dlg.querySelector("[data-rpmsg]"), say = (t, err) => { msg.textContent = t || ""; msg.hidden = !t; msg.className = err ? "msg err" : "sub dnote"; msg.setAttribute("role", err ? "alert" : "status"); if (t) msg.scrollIntoView({ block: "nearest" }); };
   // ARC-3: sent while the dialog stays open; a failure stays in it with everything chosen, for another try
   const send = async () => {
+    if (toLoad()) { await loadOpen(); return false; }
     const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map(), far = [];
     for (const fe of fils) {
       const s = slotOf(p, st.slots[fe.id]); if (!s) continue;
@@ -271,8 +296,8 @@ async function printAgain(sha, pre = {}) {
         ...(side ? [] : rows),
       ])}
       ${!why && plan.model && !p.model ? `<p class="sub dnote">${esc(L("PixxelSpool does not know the model of this printer: check that the file was sliced for it."))}</p>` : ""}
-      ${why ? adv || `<p class="sub dnote">${esc(why)}${fit?.why === "Not while the printer is printing" && !pre.queue ? ". " + esc(L("In the queue it is up as soon as the printer is free.")) : ""}${plan.printers.length ? "" : ` <a href="#" data-rpaddpr>${esc(L("Add printer"))}</a>`}</p>` : `<h4 class="rsec">${L("Filaments")}</h4>
-      <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt data-rpwhat="${fe.id}">${rpWhat(fe)}</dt><dd>
+      ${why ? adv || `<p class="sub dnote">${esc(why)}${fit?.why === "Not while the printer is printing" && !pre.queue ? ". " + esc(L("In the queue it is up as soon as the printer is free.")) : ""}${plan.printers.length ? "" : ` <a href="#" data-rpaddpr>${esc(L("Add printer"))}</a>`}</p>` : `<h4 class="rsec rpfhead">${L("Filaments")}${p.slots?.length ? `<button type="button" class="linkbtn" data-rpams>${esc(L("Show in the AMS"))}</button>` : ""}</h4>
+      <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" && !(toLoad() && load.steps.some((s) => s.id === fe.id)) ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt data-rpwhat="${fe.id}">${rpWhat(fe)}</dt><dd>
         <select data-rpslot="${fe.id}" aria-label="${esc(L("Slot"))}"><option value="">${L("Choose slot")}</option>${slotOpts(p, fe)}</select></dd>${rpHint(fe)}</div>`).join("")}</dl>
       ${detList([
         ...(p.auto ? [calMode("level", L("Bed leveling")), calMode("flow", L("Flow dynamics"))]
@@ -314,6 +339,7 @@ async function printAgain(sha, pre = {}) {
   };
   body.onclick = async (e) => {      // RM: "Put on the shopping list" of a filament that is not in stock
     const as = e.target.closest("[data-rpassign]"); if (as) { e.stopPropagation(); return rpAssign(as); }
+    if (e.target.closest("[data-rpams]")) return loadOpen();
     if (e.target.closest("[data-rpaddpr]")) {      // no printer yet: the dialog closes, the printer form opens
       e.preventDefault(); closeWins(); openOpt("bambutool"); $("#bbAdd").click(); return;
     }
@@ -354,7 +380,8 @@ async function printAgain(sha, pre = {}) {
     if (closed || st.busy) return;
     plan.printers = prsOf(np.printers); plan.last = np.last;
     if (st.empty && prn()?.mark !== st.mark) st.empty = false;      // something was printed since: it was said about the build plate before that
-    if (!st.told && rpSig() !== sig) amsNew();
+    if (!st.told && rpSig() !== sig) amsNew(); else ready();
+    loadWin?.changed();
   };
   const amsNew = () => {
     sig = rpSig();
@@ -363,7 +390,7 @@ async function printAgain(sha, pre = {}) {
     const at = body.contains(document.activeElement) && document.activeElement; draw();
     if (at) winAgain(at)?.focus({ preventScroll: true });
   };
-  const v = await pr; closed = true; twoCols.removeEventListener("change", draw);
+  const v = await pr; closed = true; twoCols.removeEventListener("change", draw); loadWin?.close();
   if (reprintAms === onAms) reprintAms = null;
   st.v3d?.dispose();
   if (v === "dl") { downloadArchived(sha); return true; }

@@ -24,11 +24,11 @@ var notThere = (e) => { throw e; };
 var L = (t, ...a) => t.replace(/\\{(\\d)\\}/g, (_, i) => a[i]), tr = (t) => t, esc = (t) => t, isoDay = () => "2026-12-26", SET = () => overview.settings, toast = (t) => told.push(t), failText = () => "", showLogin = () => {};
 var view = "storage", held = null, queueUpRuns = false, drawUps = () => {}, loadArchive = () => {}, dropUpload = async () => {}, queueAdd, qupSend;
 var setTimeout = (f, ms) => { if (ms === 400) held = f; else f(); return 0; }, part = { hidden: false, remove() {}, classList: { add() {}, remove() {} }, insertAdjacentHTML() {} }, $ = () => part, document = { body: part, querySelector: () => part };
-var overview = { settings: { mine: 1 }, slots: ["mine"], ams: ["mine"] }, insights = { mine: 1 }, products = ["mine"], queueData = { entries: ["mine"] }, queueUps = [], vpData = 1, authSt = 2, reprintAms = null, plateImg = () => "";
+var overview = { settings: { mine: 1 }, slots: ["mine"], ams: ["mine"] }, insights = { mine: 1 }, products = ["mine"], queueData = { entries: ["mine"] }, queueUps = [], vpData = 1, authSt = 2, reprintAms = null, printerData = 3, bbCfg = 4, copyText = 5, plateImg = () => "";
 var inTurn = () => () => true, refresh = async () => { sent.push("refresh"); }, loadInsights = () => {}, qUpload = () => { sent.push("a file"); };
 var loadQueue = () => { sent.push("queue"); };
 %s
-var all = () => [api, refresh, qUpload, overview, insights, products, queueUps, vpData, authSt, reprintAms, window.fetch];
+var all = () => [api, refresh, qUpload, overview, insights, products, queueUps, vpData, authSt, reprintAms, printerData, bbCfg, copyText, window.fetch];
 var refused = async (f) => { try { await f(); return "went"; } catch (e) { return e.message; } }, send = (path, method, body) => api(path, { method, body });
 (async () => {
   const before = all(), world = demoPrinter({ file: { name: "Tag", plates: [{ plate: 1, grams: 10, minutes: 30 }, { plate: 2, grams: 20, minutes: 60 }] }, pics: {}, queued: true });
@@ -49,6 +49,13 @@ var refused = async (f) => { try { await f(); return "went"; } catch (e) { retur
   end(); end(); out.after = sent.join(); out.same = all().every((x, i) => x === before[i]) && JSON.stringify([overview, products]) === '[{"settings":{"mine":1},"slots":["mine"],"ams":["mine"]},["mine"]]'; sent = [];
   await testClock("clock1", "scan"); out.real = sent.join();
   end = demoStage(); out.again = typeof end; end();
+  // "Edit job": another spool and its options stay with the entry, and it says where its filament lies
+  const job = demoPrinter({ file: { name: "Tag", plates: [{ plate: 1, grams: 10, minutes: 30 }] }, pics: {}, queued: true }); end = demoStage(job); const was = (await api("api/queue")).entries[0], now = (await send(`api/queue/${was.id}`, "PATCH", { prefer: { 1: -2 }, opts: { lapse: true } })).entries[0]; end();
+  out.edited = [was.at[1].gid, now.at[1].gid, now.prefer[1], now.opts.lapse].join();
+  // "Load spools": three are missing, the last one takes the slot of the black spool, which has to go back; then every print can start
+  const trip = demoPrinter({ load: true, file: { name: "Tag", plates: [{ plate: 1, grams: 10, minutes: 30 }, { plate: 2, grams: 10, minutes: 30, prod: -4 }, { plate: 3, grams: 10, minutes: 30, prod: -5 }] }, pics: {} }); end = demoStage(trip); sent = [];
+  const l0 = await api("api/queue"), put = l0.load[0].put; await send("api/queue/load", "POST", { slots: put.slice(0, 1) }); const l1 = await api("api/queue"); await send("api/queue/load", "POST", { slots: put, in: true }); const l2 = await api("api/queue"), black = overview.slots.flatMap((s) => s.spools).find((s) => s.id === -3);
+  out.load = [put.map((x) => x.entity + "/" + (x.out || "")).join("|"), l0.entries[0].ready, l1.load[0].put.length, l2.load.length, l2.entries[0].ready, black.needs_return, !!black.ams_slot].join(); await send("api/spools/-3/return", "POST", {}); out.back = black.needs_return; out.tripquiet = sent.join(); end(); sent = [];
   // closed while an answer was on its way: nobody hears it any more, the real pages would say "Print started"
   const late = demoPrinter({ file: { name: "Tag", plates: [{ plate: 1, grams: 10, minutes: 30 }] }, pics: {}, queued: true }); end = demoStage(late); let heard = 0;
   const gone = send("api/queue/1", "PATCH", { copies: 2 }); gone.then(() => heard++, () => heard++); end(); for (let i = 0; i < 40; i++) await null; out.late = heard;
@@ -91,10 +98,17 @@ if got:
                             ("everything else is turned down", "stopped", True), ("no clock, no file, no refresh", "nothing", ""), ("the clock says why", "clock", "Only a preview.,Only a preview."),
                             ("reading goes on", "reads", "GET api/printer"), ("closed: the pages catch up, once", "after", "refresh,queue"), ("all as it was", "same", True),
                             ("a real clock hears it again", "real", "POST api/wreader/clock1/test"), ("and it opens again", "again", "function"),
+                            ("an entry edited: its spool, its slot, its options", "edited", "1,0,-2,true"), ("spools to put in, told and put in", "load", "bambu:1/|bambu:2/|bambu:3/-3,,3,0,demo,true,false"), ("the black one goes back", "back", False), ("nothing of it left the page", "tripquiet", ""),
                             ("closed before the answer: it stays away", "late", 0), ("closed on the page Print: its queue comes", "page", "refresh,queue"),
                             ("a real file waits for the end", "waits", ""), ("then its window opens for the real queue", "file", "window real false 0 ask")):
         have = got.get(key)
         ok(name, have == want or key == "printed" and str(have).lower() == str(want).lower(), (have, got.get("error")))
+# the demos of 1.5.1: a file is never sent (it goes by XMLHttpRequest, past the stage), nothing is shared, and what the user typed for Claude is back afterwards
+fw, claude, price = ((JS / f"demo{n}.js").read_text(encoding="utf-8") for n in ("fw", "claude", "price"))
+ok("the firmware file is played", "fwSend(" not in fw and ".fwpick" in fw and "preventDefault" in fw)
+ok("the wish of the user comes back", "Object.assign(TC, mine); end();" in claude)
+ok("the printers of the user keep their cards", re.search(r'"api/printer"\) throw', claude))
+ok("the price is not shared or copied", "stopImmediatePropagation" in price)
 clock = (JS / "democlock.js").read_text(encoding="utf-8")
 code_only = re.sub(r"//.*", "", clock)
 PAIR = """

@@ -57,7 +57,7 @@ document.addEventListener("click", async (e) => {
   if ([5, "stop"].includes(a) && !await ask(L("The print stops and cannot be continued."), { title: L("Cancel print?"), ok: L("Cancel print"), danger: true, cancel: L("Keep printing") })) return;
   if (a === 51 && !await ask(L("The printer stops what it is doing with the filament now."), { title: L("Stop this step?"), ok: L("Stop this step"), danger: true })) return;
   all.forEach((x) => { x.disabled = true; });
-  try { await ctl(b.dataset.printer, "answer", { error: +b.dataset.err, answer: a }); toast(L("Sent to the printer.")); } catch (err) { toast(tr(err.message)); }
+  try { await ctl(b.dataset.printer, "answer", { error: +b.dataset.err, answer: a }); if (!b.closest(".loaddlg")) toast(L("Sent to the printer.")); } catch (err) { toast(tr(err.message)); }
   await loadPrinter();
   all.forEach((x) => { x.disabled = false; });
 }, true);

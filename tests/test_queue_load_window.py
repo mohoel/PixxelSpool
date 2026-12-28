@@ -7,18 +7,26 @@ import sys
 from helper import DATA, ROOT, done, ok
 
 SRC = (ROOT / "filament_tool/static/js/queueload.js").read_text(encoding="utf-8")
-CODE = """var out = {}, stock = [{ id: 1 }, { id: 2 }, { id: 3 }], allSpools = () => stock, isExt = (t) => !/^AMS /.test(t.name), unitOf = (t) => t.name.split(" · ")[0], traySlot = (n) => n;
+CODE = """var clearTimeout = () => {}, printerData = { printers: [{ id: "a", state: "finish" }] }, out = {}, stock = [{ id: 1 }, { id: 2 }, { id: 3 }], allSpools = () => stock, isExt = (t) => !/^AMS /.test(t.name), unitOf = (t) => t.name.split(" · ")[0], traySlot = (n) => n;
 var isEmptyTray = (t) => !t.spool && !t.occupied, tray = (p, n, more) => ({ printer: p, entity: "bambu:" + n, name: "AMS 1 · Slot " + (n + 1), kind: "pro", printer_name: p.toUpperCase(), ...more });
 var overview = { ams: [tray("a", 0, { spool: { id: 9 }, occupied: true }), tray("a", 1, {}), tray("b", 0, {}), { printer: "b", entity: "bambu:254", name: "External spool", spool: { id: 8 } }] };
 """ + SRC + """
-loadWin = { pids: ["a", "b"], out: {}, came: {}, swap: {}, put: [{ spool: 1, printer: "a", entity: "bambu:0", out: 9, until: 0 }, { spool: 2, printer: "a", entity: "bambu:1", side: 1, until: 0 }, { spool: 3, printer: "b", entity: "bambu:0", until: 0 }] };
+loadWin = { pids: ["a", "b"], out: {}, came: {}, swap: {}, unload: {}, put: [{ spool: 1, printer: "a", entity: "bambu:0", out: 9, until: 0 }, { spool: 2, printer: "a", entity: "bambu:1", side: 1, until: 0 }, { spool: 3, printer: "b", entity: "bambu:0", until: 0 }] };
 var T = overview.ams, one = () => loadGoes()[0], two = () => loadGoes()[1];
 out.gids = loadGoes().map(loadGid); out.full = loadStage(one()); out.empty = loadStage(two());
 loadWin.put[0].until = Date.now() + 6e5; out.busy = loadStage(one()); loadWin.put[0].until = Date.now() - 1; out.over = loadStage(one());
 loadWin.out[0] = true; out.said = loadStage(one()); loadWin.swap[1] = Date.now(); out.swap = loadStage(one()); loadWin.swap = {}; delete loadWin.out[0];
 T[1].occupied = true; loadWin.came[1] = Date.now(); out.just = loadStage(two()); loadWin.came[1] = Date.now() - 20000; out.long = loadStage(two()); T[1].reading = true; out.read = loadStage(two()); T[1].reading = T[1].occupied = false;
+var P = printerData.printers[0]; T[0].loaded = true; out.held = [loadStage(one())]; P.state = "running"; out.held.push(loadStage(one())); P.state = "finish";
+P.feeding = { load: false, step: "The nozzle heats up" }; out.held.push(loadStage(one())); T[0].loaded = false; out.held.push(loadStage(one())); P.feeding = null; out.held.push(loadStage(one()));
+T[0].loaded = true; loadWin.unload[0].seen = Date.now() - 9000; out.held.push(loadStage(one())); loadWin.unload[0].past = true; out.held.push(loadStage(one())); T[0].loaded = false; loadWin.unload = {};
 stock[0].ams_slot = "AMS 1 · Slot 2"; stock[0].printer_id = "a"; out.other = loadGoes().map((x) => [x.entity, x.in]); delete stock[0].ams_slot;
 out.units = loadUnits().map((u) => [u.p, u.name, u.side, u.slots.map((s) => s.gid)]);
+var L = (t) => t, cname = (x) => "c" + x.id, restOf = () => ({ pct: 50 }), bars = () => { var o; loadWin.flat = { draw: (l) => { o = l; } }; loadWin.units = loadUnits(); const g = loadGoes(), x = g.find((y) => y.spool === loadWin.at); loadBars(g, x, x && !x.in ? loadStage(x) : ""); return o.flatMap((u) => u.slots).map((b) => [b.gid, b.state, b.roll?.id || 0, b.on, b.pick, b.dim]); };
+loadWin.begun = false; loadWin.at = null; out.barsAll = bars(); loadWin.begun = true; loadWin.at = 2; out.barsStep = bars(); loadWin.at = 1; loadWin.out[0] = true; out.barsOut = bars(); loadWin.out = {};
+stock[0].ams_slot = "AMS 1 · Slot 1"; stock[0].printer_id = "a"; T[0].spool = { id: 1 };
+Object.assign(loadWin, { win: { box: { isConnected: true } }, done: new Set([1]), told: {}, later: [], begun: true, at: 2 }); loadWin.out[0] = loadWin.out[1] = true;
+loadScene = () => { out.left = Object.keys(loadWin.out); throw 0; }; loadDraw().catch(() => 0);
 """
 node = shutil.which("node")
 if node:
@@ -37,12 +45,17 @@ if run:
         got = json.loads(r.stdout or "{}")
     except ValueError:
         got = {}
+    ok("2D: at first all that is to be done is marked", got.get("barsAll") == [[0, "out", 9, False, False, False], [1, "in", 2, False, False, False], [1000, "in", 3, False, False, False]], got.get("barsAll"))
+    ok("2D: then one at a time, the others can be tapped", got.get("barsStep") == [[0, "", 9, False, True, False], [1, "in", 2, True, True, False], [1000, "", 0, False, True, False]], got.get("barsStep"))
+    ok("2D: the old one is out, the new one goes in", (got.get("barsOut") or [[]])[0] == [0, "in", 1, True, True, False], got.get("barsOut"))
     ok("the slots of two printers never share a number", got.get("gids") == [0, 1, 1000], r.stdout + r.stderr)
     ok("another spool lies there: take it out first", got.get("full") == "out" and got.get("empty") == "in", got)
     ok("not while a print still uses it, but as soon as it is over", got.get("busy") == "busy" and got.get("over") == "out", got)
     ok("said to be out: the next one may go in", got.get("said") == "in", got)
     ok("swapped in one go: wait until the AMS sees the new one", got.get("swap") == "reading", got)
+    ok("its filament is still in the nozzle: unload it first, not while it prints; out when the printer is done, asked again when it did not work", got.get("held") == ["stuck", "out", "feeding", "feeding", "out", "stuck", "out"], got)
     ok("something went in: it is read, after a while asked, never while the printer reads", (got.get("just"), got.get("long"), got.get("read")) == ("reading", "ask", "reading"), got)
     ok("put into the slot of another one: that one takes the slot left free", got.get("other") == [["bambu:1", True], ["bambu:0", False], ["bambu:0", False]], got)
+    ok("swapped, and the AMS never said empty: the new spool stays in the picture", got.get("left") == [], got)
     ok("in the picture: the AMS of both printers, named as on the card, no holder nobody needs", got.get("units") == [[0, "A · AMS 1", 1, [0, 1]], [1, "B · AMS 1", 0, [1000]]], got)
 done()

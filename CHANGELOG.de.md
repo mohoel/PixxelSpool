@@ -11,15 +11,16 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [1.5.1] – unveröffentlicht
 
 ### Neu
+- **Medaillen:** 49 Stück für das, was du druckst, vom Eiffelturm aus Filament bis zu den ersten Spaghetti. Auch deine bisherigen Drucke zählen mit. Tipp auf eine und dreh sie um: Hinten stehen ihr Name und der Tag, an dem du sie verdient hast. 16 sind geheim, bis du sie hast. Du findest sie oben in der Statistik; die Glocke meldet jede neue, auf Wunsch auch dein Handy (Optionen, ab Werk aus).
 - **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, für jeden Zeitraum und Drucker und für dein Lager. Alle bisherigen Drucke zählen mit. Geschätzt aus der Dichte des Materials, mit den Werten aus Bambu Studio. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
 - **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat.
 - **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal, woran es lag: Spaghetti, hat sich gelöst, Warping, mehr unter „Alle Gründe“. Ein Tippen genügt, dazu kommt ein Tipp; hat der Drucker den Grund selbst gemeldet, steht er schon da. „Kein Fehler“ zählt nicht als Fehldruck. In der Karte des Drucks kannst du den Grund später nachtragen oder ändern, auch bei einem fertigen, aber misslungenen Druck, und die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament.
 - **Verkaufspreis.** Tipp auf die Kosten eines Drucks, danach oder schon vor dem Drucken, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde für Verschleiß und deine Arbeit. Mit − und + änderst du ihn, „Immer so rechnen“ macht ihn zur Regel, dann kopieren oder teilen. Für wen der Druck war und ob er bezahlt ist, merkt sich PixxelSpool nie.
+- **Rollen einlegen:** Fehlt beim Start eines Drucks ein Filament im AMS, führt dich PixxelSpool Rolle für Rolle durch: wo sie liegt, in welchen Platz sie kommt und welche dafür heraus muss. Du siehst dein AMS in 3D oder ruhiger in 2D und kannst einen anderen Platz wählen. Was der Drucker erkennt, hakt sich selbst ab, bei Rollen ohne Bambu-Tag schickt PixxelSpool ihm das Material. Steckt noch Filament in der Düse, entlädst du es gleich dort, und auch die externe Spule lädst du von hier. Liegt schon alles richtig, zeigt „Im AMS zeigen“ dir, wo.
 - Die Druckwarteschlange sagt, welche Rollen für die nächsten Drucke ins AMS müssen, alles in einem Gang: welcher Platz, wo sie liegen und welche Rolle zurück ins Lager kommt. Eingelegte Rollen hakt sie selbst ab. Das Fenster zeigt dein AMS in 3D und führt Rolle für Rolle durch.
 - Installiert ein Drucker gerade seine Firmware, siehst du, wie weit er ist. So lange startet PixxelSpool nichts auf ihm und fragt nach, bevor es seine Steckdose ausschaltet.
 - Das Fenster eines Druckers erklärt, wie du neuere Firmware installierst, mit Cloud und im LAN-Modus. Im LAN-Modus gibst du PixxelSpool die Datei von Bambu Lab: Es kopiert sie übers Netz auf die SD-Karte oder den USB-Stick des Druckers und löscht sie nach dem Update auf Wunsch wieder. Die Mitteilung dazu öffnet dieses Fenster.
 - „Text für Claude“ (Farben › •••): Du sagst, was du möchtest, kreuzt an, welche Daten mitgehen, und kopierst einen fertigen Text für Claude, für ein 3D-Modell in deinen Farben oder eine Frage zu deinem Filament. Der Text sagt Claude auch, was PixxelSpool ist, wie die Datei sein muss und wie sie zurück in PixxelSpool kommt. PixxelSpool verschickt selbst nichts. Idee von @mohoel.
-
 - **Aufträge bearbeiten:** Tipp in der Druckwarteschlange auf einen Druck und ändere ihn: ein anderes Filament aus dem AMS oder deinem Lager, den Drucker, die Startzeit, die Stückzahl, Zeitraffer, Druckbett nivellieren und Flussdynamik. Das Bild zeigt die neuen Farben, wo sich das machen lässt. Jeder Druck in der Warteschlange sagt jetzt auch, wo sein Filament liegt.
 
 ### Geändert
@@ -32,6 +33,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - In der letzten Minute eines Drucks steht jetzt „gleich fertig“ statt „noch 1 min“.
 - **Home Assistant:** Das Bild eines Drucks zeigt die Farben, in denen wirklich gedruckt wird, nicht die aus der Datei.
 - Die Seite ist auf langsamen Geräten und bei großem Lager schneller da: Die Startanimation hält sie nicht mehr auf, und der Browser hat weniger zu tun.
+- **Meldungen des Druckers duzen dich jetzt,** wie der Rest von PixxelSpool. Bambu Lab schreibt sie auf Deutsch mit „Sie“.
 - Die Meldung über einen nicht fertigen Druck fragt jetzt, was los war, statt nach dem Wiegen der Reste. Das Wiegen bleibt: in der Karte des Drucks unter „Mengen ändern“.
 
 ### Behoben
@@ -61,7 +63,8 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Rollen von Hand hinzufügen: Ein eingetippter Preis bleibt nicht mehr für die nächste Farbe stehen.
 - Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
 - Refill im AMS: PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. Sonst sagt es nur, dass das Refill jetzt als geöffnet und auf einer Spule gilt. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
-- **Warteschlange:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, startet kein Knopf ihn mehr in der Farbe der Datei. Die Warteschlange sagt es dir stattdessen.
+- **Erneut drucken:** Wusste PixxelSpool beim letzten Druck einer Datei nicht, welche Rolle eine Farbe war, schlug es für sie die Rolle einer anderen Farbe vor, zum Beispiel Orange für Rot.
+- **Warteschlange:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, wird er nicht mehr in der Farbe der Datei gedruckt. Die Warteschlange sagt es dir, und das Startfenster fragt nach dem gewählten.
 
 ## [1.5.0] – 2026-12-27
 

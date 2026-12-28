@@ -11,10 +11,12 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [1.5.1] – unreleased
 
 ### Added
+- **Medals:** 49 of them for what you print, from the Eiffel Tower in filament to the first spaghetti. Your prints so far count too. Tap one and turn it: its name and the day you earned it are on the back. 16 are secret until you have them. They are at the top of the statistics; the bell tells you about each new one, your phone too if you like (Options, off at first).
 - **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, for any time and printer and for your storage. All prints so far count. Estimated from the density of the material, with the values of Bambu Studio. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
 - **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed.
 - **What happened?** After a print that was not finished, the printer’s card asks once what went wrong: spaghetti, came loose, warping, and more under “All reasons”. One tap answers it, with one piece of advice; if the printer reported the reason itself, it is already there. “Nothing wrong” does not count as a failed print. You can add or change the reason later in the print’s card, also for a finished print that came out badly, and the statistics show what goes wrong most often and with which filament.
 - **Selling price.** Tap the costs of a print, afterwards or before printing it, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour for wear and your work. Change it with − and +, make it your rule with “Always use this”, and copy or share it. PixxelSpool never keeps for whom it was or whether it was paid.
+- **Put in the spools:** when a filament is missing in the AMS at the start of a print, PixxelSpool leads you from spool to spool: where it lies, which slot it goes into and which one has to come out for it. You see your AMS in 3D or, calmer, in 2D, and can choose another slot. What the printer recognizes ticks itself off; for spools without a Bambu tag PixxelSpool sends it the material. If filament is still in the nozzle, you unload it right there, and you load the external spool from here as well. When everything is in place already, “Show in the AMS” shows you where.
 - The print queue says which spools to put into the AMS for the next prints, all in one go: which slot, where they lie and which spool goes back. It ticks them off by itself. The window shows your AMS in 3D and leads from spool to spool.
 - A printer that installs its firmware shows how far it is. Until it is done PixxelSpool starts nothing on it and asks before it switches its plug off.
 - The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. In LAN-only mode you give PixxelSpool the file from Bambu Lab: it copies it over the network onto the printer’s SD card or USB stick, and deletes it again after the update if you like. The notice about it opens this window.
@@ -32,6 +34,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Home Assistant:** the picture of a print shows the colors it is really printed in, not those of the file.
 - The page opens faster on slow devices and with a large storage: the opening animation no longer holds it up, and the browser has less to do.
 - The message about a print that was not finished now asks what happened instead of asking you to weigh the leftovers. Weighing is still there: in the print’s card under “Change amounts”.
+- **German:** The printer's messages now say “du” like the rest of PixxelSpool. Bambu Lab writes them with “Sie”.
 
 ### Fixed
 - **“Setting up storage” was black and torn apart:** the window with the short film filled the whole screen, in the setup wizard and at the “?” of the storage. It is a normal window again.
@@ -60,7 +63,8 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Adding spools by hand: a price you typed no longer carries over to the next color.
 - Spools whose tag says nothing about nozzle or drying no longer show empty rows.
 - A refill in the AMS: PixxelSpool only asks whether you took an empty spool when it has some to count down. Without one it only tells you that the refill now counts as opened and on a spool. If the refill was already in use before, “No” is the answer it suggests.
-- **Print queue:** when the filament you chose for a print is not loaded, no button starts it in the color of the file any more. It says so instead.
+- **Print again:** when PixxelSpool did not know which spool one color of a file was printed with last time, it suggested the spool of another color for it, for example orange for red.
+- **Print queue:** when the filament you chose for a print is not loaded, it is no longer printed in the color of the file. The queue says so, and the start window asks for the one you chose.
 
 ## [1.5.0] – 2026-12-27
 

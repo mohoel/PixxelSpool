@@ -7,7 +7,7 @@
 .mdtop button { position: relative; flex: none; margin-top: calc(12px + var(--sa-top)); }
 .mdtop button, .mdflip { min-height: 44px; height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #242320; color: #f4f3f0; font: inherit; font-weight: 600; box-shadow: none; }
 @media (hover: hover) { .mdtop button:hover, .mdflip:hover { background: #35332f; } }
-.medalwrap :focus-visible { outline: 2px solid #6aa5ff; outline-offset: 3px; }
+.medalwrap :focus-visible { outline: 2px solid #6aa5ff; outline-offset: 3px; } .medalwrap > .dlg:focus-visible { outline: none; }
 .mdpage { position: relative; max-width: 1080px; margin: 0 auto; padding: calc(30px + var(--sa-top)) calc(20px + var(--sa-right)) calc(60px + var(--sa-bottom)) calc(20px + var(--sa-left)); }
 .mdpage h2, .mdlead { z-index: 4; position: relative; } .mdpage h2 { margin: 0; padding-right: 110px; font-size: clamp(32px, 6vw, 46px); line-height: 1.08; letter-spacing: -.03em; color: inherit; }
 .mdlead { margin: 6px 0 0; font-size: 16px; color: #a3a29c; }

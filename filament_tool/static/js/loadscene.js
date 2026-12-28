@@ -9,6 +9,13 @@ Loading.pose = (y, side = 0, t = 0, calm = false) => {
   const P = Loading.POSE, s = (a, b) => { const k = Math.max(0, Math.min(1, (y - a) / (b - a))); return k * k * (3 - 2 * k); }, free = s(P.clear, P.up);
   return { y: P.axle + y + (calm ? 0 : Math.sin(t * 0.9) * 0.1 * s(P.clear + 1, P.up)), x: side * 30 * s(P.up, P.away), yaw: free * (0.8 + (calm ? 0 : Math.sin(t * 0.45) * 0.025)), roll: 0.3 + y * 0.09 };
 };
+// A holder beside a printer: one neutral stand for all of them, whatever the real one looks like. The spool hangs on a peg, so it comes
+// down beside it and goes on from the side; the same height y as above, away from the post by hang at most
+Loading.HANG = { side: 8, on: 5, over: 17 };
+Loading.hang = (y, side = 0, t = 0, calm = false) => {
+  const P = Loading.POSE, H = Loading.HANG, s = (a, b) => { const k = Math.max(0, Math.min(1, (y - a) / (b - a))); return k * k * (3 - 2 * k); }, q = Loading.pose(y, side, t, calm);
+  return { ...q, x: q.x + H.side * s(0, H.on + 1) * (1 - s(H.over, P.up)), y: q.y - y + (y >= P.up ? y : Math.max(0, y - H.on) / (P.up - H.on) * P.up) };
+};
 Loading.scene = (cv) => {
   const gl = cv.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true }); if (!gl) return null;
   const P = Loading.POSE, MAX = 8, FOV = 0.5, EMPTY_R = 4.7, FULL_R = 8.75;
@@ -89,8 +96,14 @@ Loading.scene = (cv) => {
       let n = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]; if (g.hz < 0.05) n = [0, 1, 0]; const l = Math.hypot(...n) || 1; return v(p, n.map((x) => x / l), k); }));
     for (let i = 0; i + 1 < id.length; i++) for (let j = 0; j < N; j++) { const m = (j + 1) % N; t(id[i][j], id[i + 1][j], id[i + 1][m], id[i][j], id[i + 1][m], id[i][m]); } };
   const DEEP = 13.5;      // half the depth of housing and lid: one outline for both
-  const half = (n) => n * P.step / 2 + 2.2, tall = (u) => u.open ? 9.2 : 11.2;
-  function bodyOf(u) {      // one shape for each number of slots, with a lid or open (AMS lite, a holder beside the printer)
+  const half = (n) => n * P.step / 2 + 2.2, tall = (u) => u.ext ? 2.2 : u.open ? 9.2 : 11.2, pose = (s, ...a) => (byGid[s.gid].u.ext ? Loading.hang : Loading.pose)(s.y, s.side, ...a);
+  // the stand of an external spool: a foot, a post with a round head, and the peg the bore of the spool lies on
+  const stand = () => ({ body: mesh((v, t) => {
+    box(v, t, [0, 0.55, 0], [5.6, 0.55, 9.8], 0.5, 3); box(v, t, [0, 1.1, 9.2], [5.6, 1.1, 1.1], 0.55, 3); box(v, t, [-4.85, 6.4, 0], [0.5, 6.2, 2.2], 0.45, 3);
+    lathe((p, n, k) => v([p[0], p[1] + 12.1, p[2]], n, k), t, [[-5.45, 0], [-5.45, 3], [-5.2, 3.35], [-4.4, 3.35], [-4.15, 3.1], [-4.15, 2.15], [3.5, 2.15], [3.8, 1.95], [3.9, 1.6], [3.9, 0]], 3, 72);
+  }) });
+  function bodyOf(u) {      // one shape for each number of slots, with a lid or open (AMS lite)
+    if (u.ext) return bodies.ext ||= stand();
     const key = u.slots.length + (u.open ? "o" : ""), n = u.slots.length, H = tall(u), hx = half(n);
     return bodies[key] ||= {
       body: mesh((v, t) => {
@@ -148,9 +161,9 @@ Loading.scene = (cv) => {
     u.tex ||= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, u.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
     return u.tex;
   }
-  const wake = () => { if (!raf && !dead && !lost) { last = 0; raf = requestAnimationFrame(frame); } };
+  let asleep = false; const wake = () => { if (!raf && !dead && !lost && !asleep) { last = 0; raf = requestAnimationFrame(frame); } };
   function frame(now) {
-    raf = 0; if (dead || lost || !cv.isConnected) return; const calm = calmOn(), dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016, T = now / 1000; last = now;
+    raf = 0; if (dead || lost || asleep || !cv.isConnected) return; const calm = calmOn(), dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016, T = now / 1000; last = now;
     let busy = false; const to = goal();
     for (const k of ["x", "y", "d", "p", "w"]) if (calm || first === true) { cam[k] = to[k] * (first && !calm && k === "d" ? 1.22 : 1); vel["v" + k] = 0; } else glide(cam, k, to[k], 4.2, dt, vel);
     first = false; if (Math.abs(cam.x - to.x) + Math.abs(cam.y - to.y) + Math.abs(cam.d - to.d) > 0.02) busy = true;
@@ -173,15 +186,15 @@ Loading.scene = (cv) => {
     const cp = Math.cos(cam.p), sp = Math.sin(cam.p), f = 1 / Math.tan(FOV / 2), n = 10, z = 1400, eye = [cam.x + cam.d * cp * Math.sin(cam.w), cam.y + cam.d * sp, cam.d * cp * Math.cos(cam.w)];
     const view = mul(move(0, 0, -cam.d), mul(turnX(cam.p), mul(turnY(-cam.w), move(-cam.x, -cam.y, 0)))), pr = [f * h / w, 0, 0, 0, 0, f, 0, 0, -(pad.l - pad.r) * r / w, -(pad.b - pad.t) * r / h, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]; VP = mul(pr, view);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const seen = units.slice().sort((a, b) => Math.abs(a.x - cam.x) - Math.abs(b.x - cam.x)).slice(0, MAX), un = new Float32Array(MAX * 4); seen.forEach((u, i) => un.set([u.x, u.hx, tall(u) - 0.2, 0], i * 4));
+    const seen = units.slice().sort((a, b) => Math.abs(a.x - cam.x) - Math.abs(b.x - cam.x)).slice(0, MAX), un = new Float32Array(MAX * 4); seen.forEach((u, i) => un.set([u.x, u.hx, u.ext ? 0.55 : tall(u) - 0.2, 0], i * 4));
     const pulse = calm ? 1 : 0.86 + 0.14 * Math.sin(T * 3.2), lc = glow.c.map((c) => c * pulse), lp = [glow.x, glow.y, 3], sorted = spools.filter((s) => s.a > 0.02).sort((a, b) => b.a - a.a);
     const put = (g, m) => { gl.uniformMatrix4fv(G.m, false, m); gl.bindVertexArray(g.va); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); };
     const scene = (vp, mir) => {
       gl.useProgram(G.p); gl.uniformMatrix4fv(G.vp, false, vp); gl.uniform3fv(G.eye, mir ? [eye[0], -eye[1], eye[2]] : eye); gl.uniform3fv(G.lp, lp); gl.uniform3fv(G.lc, lc); gl.uniform4fv(G.un, un); gl.uniform1i(G.nu, seen.length);
       for (const [k, v] of [["day", day], ["mir", mir], ["al", 1], ["dim", 0], ["grow", 1], ["fill", FULL_R]]) gl.uniform1f(G[k], v);
       const solid = () => { for (const u of units) { gl.uniform3f(G.col, 0, 0, 0); gl.bindTexture(gl.TEXTURE_2D, inkOf(u)); gl.uniform3f(G.inkb, u.hx, tall(u), print.nos); gl.uniform3f(G.lean, cam.x, -(Math.sin(cam.p) + 0.095 * Math.cos(cam.p)) / Math.max(20, cam.d - 13), tall(u) - NUM); put(bodyOf(u).body, move(u.x, 0, 0)); gl.uniform3f(G.inkb, 0, 1, 0); if (bodyOf(u).frame) put(bodyOf(u).frame, lidAt(u));
-        for (const s of u.slots) { const m = marks[s.gid]; gl.uniform3fv(G.col, m === "now" ? [0.10 * pulse, 0.52 * pulse, 1.25 * pulse] : m === "ok" ? [0.15, 0.95, 0.36] : hov === s.gid ? [0.24, 0.50, 1.0] : day > 0.5 ? [0.42, 0.44, 0.48] : [0.20, 0.21, 0.24]); put(LED, move(byGid[s.gid].x, tall(u) - 2.4, u.open ? 13.42 : 13.46)); } }
-      for (const s of sorted) { const q = Loading.pose(s.y, s.side, T + s.at, calm), m = mul(move(byGid[s.gid].x + s.ox + q.x, q.y, 0), mul(turnY(q.yaw), turnX(q.roll))), fr = EMPTY_R + 0.05 + (FULL_R - EMPTY_R) * Math.sqrt(s.look.fill);
+        for (const s of u.slots) { const m = marks[s.gid]; gl.uniform3fv(G.col, m === "now" ? [0.10 * pulse, 0.52 * pulse, 1.25 * pulse] : m === "ok" ? [0.15, 0.95, 0.36] : hov === s.gid ? [0.24, 0.50, 1.0] : day > 0.5 ? [0.42, 0.44, 0.48] : [0.20, 0.21, 0.24]); put(LED, move(byGid[s.gid].x, u.ext ? 1.2 : tall(u) - 2.4, u.ext ? 10.32 : u.open ? 13.42 : 13.46)); } }
+      for (const s of sorted) { const q = pose(s, T + s.at, calm), m = mul(move(byGid[s.gid].x + s.ox + q.x, q.y, 0), mul(turnY(q.yaw), turnX(q.roll))), fr = EMPTY_R + 0.05 + (FULL_R - EMPTY_R) * Math.sqrt(s.look.fill);
         gl.uniform1f(G.al, s.a); gl.uniform1f(G.dim, s.dim); gl.uniform3fv(G.col, s.look.c1); gl.uniform3fv(G.col2, s.look.c2); gl.uniform1f(G.fill, fr); gl.uniform1f(G.heat, s.look.dark ? 1 : 0); put(SPOOL, m); gl.uniform1f(G.grow, fr); put(WIND, m); gl.uniform1f(G.grow, 1); } gl.uniform1f(G.al, 1); gl.uniform1f(G.dim, 0); gl.uniform1f(G.heat, 0); };
       if (mir) { gl.colorMask(false, false, false, false); solid(); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); }      // the reflection is thin: only what is in front may show in it
       solid(); gl.depthFunc(gl.LESS); gl.uniform1f(G.al, 1); gl.uniform1f(G.dim, 0); gl.uniform3f(G.col, 0.5, 0.5, 0.5); gl.depthMask(false);
@@ -196,18 +209,19 @@ Loading.scene = (cv) => {
   const BLUE = [0.05, 0.42, 1.15], GREEN = [0.08, 0.9, 0.3], NONE = [0, 0, 0];
 
   return {
-    pad, wake, at: (gid, what) => { const s = byGid[gid]; if (!VP || !s) return null; if (what === "slot") return at(s.x, tall(s.u) - NUM, 13.3);
-      const q = at(s.u.x, 0.7, 16.5); return { ...q, wide: s.u.hx * 2 * q.cm }; },      // its name floats before the housing
+    pad, wake, sleep(on) { asleep = on; if (on) { cancelAnimationFrame(raf); raf = 0; } else wake(); }, at: (gid, what) => { const s = byGid[gid]; if (!VP || !s) return null; if (what === "slot") return s.u.ext ? at(s.x, 5.4, 10) : at(s.x, tall(s.u) - NUM, 13.3);
+      const q = at(s.u.x, 0.7, s.u.ext ? 18.5 : 16.5); return { ...q, wide: s.u.hx * 2 * q.cm }; },      // its name floats before the housing
     hover(g) { if (hov !== g) { hov = g; wake(); } },
     hit(px, py) {      // the slot at a point of the picture: its place in the housing, and the spool over it
       if (VP) for (const [gid, s] of Object.entries(byGid)) { const a = at(s.x, 0.5, 13.5), b = at(s.x, 23, 0); if (py > a.y || py < b.y) continue; const k = (a.y - py) / (a.y - b.y || 1); if (Math.abs(px - a.x - (b.x - a.x) * k) < P.step / 2 * (a.cm + (b.cm - a.cm) * k)) return +gid; }
       return null;
     },
-    halo: () => { const s = spools.find((x) => x.to > 15 && !x.gone && x.a > 0.4); if (!s || !VP) return null; const q = Loading.pose(s.y, s.side); return at(byGid[s.gid].x + s.ox + q.x, q.y, 0); },
+    halo: () => { const s = spools.find((x) => x.to > 15 && !x.gone && x.a > 0.4); if (!s || !VP) return null; const q = pose(s); return at(byGid[s.gid].x + s.ox + q.x, q.y, 0); },
     set tags(f) { onTags = f; },
-    units(list) {      // [{slots: [{gid}], open}] from the left to the right
-      const sig = JSON.stringify(list.map((u) => [u.slots.map((s) => s.gid), u.open])); if (sig === units.sig) return; for (const u of units) if (u.tex) gl.deleteTexture(u.tex); units = list.map((u) => ({ ...u, hx: half(u.slots.length) })); units.sig = sig; byGid = {};
-      const wide = units.reduce((n, u) => n + u.hx * 2, 0) + (units.length - 1) * 7; let x = -wide / 2; for (const u of units) { u.x = x + u.hx; x += u.hx * 2 + 7; u.slots.forEach((s, i) => { byGid[s.gid] = { u, x: u.x + (i - (u.slots.length - 1) / 2) * P.step }; }); }
+    units(list) {      // [{slots: [{gid}], open, ext}] from the left to the right; ext: a holder beside the printer
+      const sig = JSON.stringify(list.map((u) => [u.slots.map((s) => s.gid), u.open, u.ext])); if (sig === units.sig) return; const was = byGid; for (const u of units) if (u.tex) gl.deleteTexture(u.tex); units = list.map((u) => ({ ...u, hx: half(u.slots.length) })); units.sig = sig; byGid = {};
+      const gap = (u) => u === units.at(-1) ? 0 : u.ext ? 11 : 7, wide = units.reduce((n, u) => n + u.hx * 2 + gap(u), 0); let x = -wide / 2; for (const u of units) { u.x = x + u.hx; x += u.hx * 2 + gap(u); u.slots.forEach((s, i) => { byGid[s.gid] = { u, x: u.x + (i - (u.slots.length - 1) / 2) * P.step }; }); }
+      const same = Object.keys(was).find((g) => byGid[g]); if (same) { const d = byGid[same].x - was[same].x; cam.x += d; glow.x += d; }      // a holder came or went: the others stay where they are in the picture
       for (let i = spools.length; i--;) if (!byGid[spools[i].gid]) spools.splice(i, 1); wake();
     },
     // slots: {gid: look}, look: {key, hex, hex2, fill 0..1}; air: {gid, look} the one to be put in; lift: the slot whose spool is to go; marks: {gid: "now" | "ok"}
@@ -230,7 +244,7 @@ Loading.scene = (cv) => {
     },
     landed: null, day: (v, quick) => { dayTo = v ? 1 : 0; if (quick) day = dayTo; wake(); },
     // for the tests: what stands where right now
-    poses: (t = 0) => spools.map((s) => { const q = Loading.pose(s.y, s.side, t + s.at); return { gid: s.gid, a: s.a, x: byGid[s.gid].x + s.ox + q.x, y: q.y, yaw: q.yaw, h: s.y }; }),
+    poses: (t = 0) => spools.map((s) => { const q = pose(s, t + s.at); return { gid: s.gid, a: s.a, x: byGid[s.gid].x + s.ox + q.x, y: q.y, yaw: q.yaw, h: s.y }; }),
     stop() { dead = true; cancelAnimationFrame(raf); gl.getExtension("WEBGL_lose_context")?.loseContext(); },
   };
 };

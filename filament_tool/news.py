@@ -76,6 +76,57 @@ NEWS = [
     {"id": "advanced-control", "version": "1.5.0", "who": "update", "needs": ["printer", "!control"], "adv": True,
      "title": "Your printer, without detours",
      "text": "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more."},
+    {"id": "1.5.1", "version": "1.5.1", "release": True,
+     "text": "Ready for the next print.",
+     "tiles": [
+         {"icon": "ams", "pic": "load", "title": "Loading spools made easy", "size": "hero", "demo": "load", "go": "view:print", "needs": ["control"],
+          "text": "PixxelSpool shows you what goes where for the next prints.",
+          "more": [["All in one go", "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie."],
+                   ["Your AMS in 3D", "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D."],
+                   ["It ticks itself off", "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too."]]},
+         {"icon": "star", "pic": "medals", "title": "Medals", "size": "big", "go": "view:medals", "needs": ["printer"],
+          "text": "Your prints are worth gold.",
+          "more": [["Everything counts", "All your prints so far count too. Maybe some medals are already waiting for you."],
+                   ["Turn them around", "Tap a medal and turn it with your finger. On the back is the day you earned it."],
+                   ["Some are secret", "What they are for, you only find out once you have one. All medals are at the top of the statistics."]]},
+         {"icon": "pen", "pic": "job", "title": "Edit your print jobs", "size": "big", "demo": "job", "go": "view:print", "needs": ["control"],
+          "text": "Another color? Just tap the print.",
+          "more": [["Another filament", "Take one from the AMS or from your storage. Where possible, the picture shows the new color right away."],
+                   ["Everything in one place", "Printer, start time, copies, timelapse, bed leveling and flow dynamics."],
+                   ["Where is the filament?", "Every print in the queue now says where its spool lies."]]},
+         {"icon": "alert", "pic": "why", "title": "What happened?", "size": "big", "demo": "why", "needs": ["printer"],
+          "text": "A print went wrong? One tap, and you get a tip.",
+          "more": [["Asked once", "The question is in the printer’s card. If the printer reported the reason itself, it is already there."],
+                   ["A tip that fits", "If the same thing happens again with a filament, you get a different one."],
+                   ["Nothing wrong?", "Then the print does not count as failed. You can change the reason at any time in the print’s card."]]},
+         {"icon": "tag", "pic": "price", "title": "Selling price", "size": "big", "demo": "price", "go": "view:prints", "needs": ["printer"],
+          "text": "What could your print cost somebody else?",
+          "more": [["A suggestion to start with", "Filament, electricity and an amount per print hour for wear and your work. Change it with − and +."],
+                   ["Your own rule", "Tap “Always use this”, and PixxelSpool suggests every price that way."],
+                   ["Where you find it", "Tap the costs of a print, afterwards or before printing it. For whom it was is never kept."]]},
+         {"icon": "file", "pic": "claude", "title": "Text for Claude", "size": "big", "demo": "claude", "go": "view:catalog", "idea": "@mohoel",
+          "text": "From your idea to a 3D model in your colors.",
+          "more": [["Say what you want", "PixxelSpool puts your wish, your colors and your printer into one text. You choose what goes along."],
+                   ["Copy it and paste it", "You paste the text into Claude yourself. PixxelSpool sends nothing."],
+                   ["Where you find it", "On the page “Colors” in the menu with the three dots."]],
+          "need": "3D models need a paid plan of Claude."},
+         {"icon": "download", "pic": "fwfile", "title": "Firmware over the network", "size": "big", "demo": "fw", "go": "bambutool", "needs": ["printer"],
+          "text": "No more carrying the SD card or USB stick around.",
+          "more": [["In LAN-only mode", "Your printer gets no updates by itself there. PixxelSpool shows you step by step how to do it."],
+                   ["Choose the file, done", "PixxelSpool copies it onto the SD card or the USB stick. After the update you can delete it again."],
+                   ["While it installs", "You see how far it is. Until then PixxelSpool starts no print and asks before it switches the plug off."]],
+          "need": "You start the update itself on the printer."},
+         {"icon": "ruler", "pic": "length", "title": "Your filament in kilometers", "go": "view:statsview",
+          "text": "The statistics show the length next to the weight.",
+          "more": [["Everything so far", "All your prints count, for any time and any printer, and your storage too."],
+                   ["In Home Assistant", "With the next version of the integration there is a sensor for it."]]},
+         {"icon": "play", "title": "Starting without scrolling", "needs": ["control"],
+          "text": "The window fits on a laptop, and the start button always stays in sight."},
+         {"icon": "printer", "title": "What is the printer doing?", "needs": ["printer"],
+          "text": "“Preparing” before the first layer, and a message when the calibration is finished."},
+         {"icon": "truck", "title": "Scanning deliveries",
+          "text": "Spools are stored automatically from the start. One with an unknown color waits until you say what it is."},
+     ]},
     {"id": "1.5.0", "version": "1.5.0", "release": True,
      "text": "Watch, plan, save.", "support": True, "film": "a-simple-thing",
      "tiles": [
@@ -293,6 +344,12 @@ _new += [{"below": "1.4.1-beta.1", **_old[title], **change}
                                ("PixxelScale neo", {"size": "big"}), ("PixxelSpool in Home Assistant", {"size": "big"}), ("PixxelSpool reads your invoices", {"size": "big"}))]
 # the pixel clock right before what is new about it, so always in the list
 _new.insert([t["title"] for t in _new].index("The clock helps you tidy up"), {"below": "1.4.1-beta.1", **_old["Pixel clock"], "size": "", "demo": "clock"})
+
+# ... and who comes from a version before 1.5.0 gets the biggest ones of all of them with 1.5.1
+_all = {t["title"]: t for t in reversed(_new)}
+next(n for n in NEWS if n["id"] == "1.5.1")["tiles"] += [{"below": "1.5.0", **_all[title], "size": size} for title, size in (
+    ("A new design", "big"), ("Live in 3D", "big"), ("Prints at a set time", "big"), ("Answer right in the message", ""), ("Does your printer need you?", ""), ("Pairing like magic", ""),
+    ("Tap your phone, open the spool", ""), ("Printing sooner", ""), ("New sounds", ""), ("PixxelScale neo", ""), ("PixxelSpool in Home Assistant", ""), ("PixxelSpool reads your invoices", ""))]
 
 
 # versions that open no window after the update, for those who had at least the version behind them (small fixes)

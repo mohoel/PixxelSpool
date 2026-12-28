@@ -21,7 +21,7 @@ from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 STATIC = ROOT / "filament_tool/static"
 FIELDS = {"id", "support", "film", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year", "ask", "yes", "no", "adv"}
 TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need", "demo", "idea"}
-DEMOS = {"tap", "live3d", "push", "plan", "quick", "pair", "clock"}      # the examples (NEWS_DEMOS); one whose file is not there has no button
+DEMOS = {"tap", "live3d", "push", "plan", "quick", "pair", "clock", "load", "job", "why", "price", "claude", "fw"}      # the examples (NEWS_DEMOS); one whose file is not there has no button
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}
 VER = re.compile(r"\d+\.\d+\.\d+(-(alpha|beta|rc|patch)\.\d+)?")
 
@@ -30,7 +30,7 @@ def check() -> tuple:
     app = "".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))["app.js"])
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     icons = set(re.findall(r"^  (\w+):", app[app.index("const ICONS = {"):app.index("const icon = ")], re.M))
-    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)} | {"view:prints", "view:timelapses", "view:printerview", "view:control", "view:recordings", "parts", "live3d"}
+    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)} | {"view:prints", "view:timelapses", "view:printerview", "view:control", "view:recordings", "view:medals", "parts", "live3d"}
     demos = set(re.findall(r"NEWS_DEMOS \|\|= \{\}\)\.(\w+) = ", app))
     words = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "filament_tool/locales").glob("*.json")}
     bad, over, seen = [], [], set()

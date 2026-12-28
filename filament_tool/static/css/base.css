@@ -103,6 +103,8 @@ aside h3 { margin: 0 0 4px; font-size: 18px; }
   background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / .22); }
 button { font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
          background: var(--bg); color: var(--ink); cursor: pointer; }
+/* the x that closes a window: round in every window; the window itself only says where it stands */
+button.sheetx { width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
 button.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); font-weight: 600; }
 button.danger { color: var(--bad); }
 button:active { transform: translateY(1px); }

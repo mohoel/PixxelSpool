@@ -251,7 +251,7 @@ def _balanced(src: str, i: int) -> str:
 
 def js_keys() -> set:
     src = "".join("".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))[name])
-                  for name in ("app.js", "film.js", "medals.js"))
+                  for name in ("app.js", "film.js", "loading.js", "medals.js"))
     keys = set()
     for m in re.finditer(r"\b(?:L|Lp)\(", src):
         inner = _balanced(src, m.end())

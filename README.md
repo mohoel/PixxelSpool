@@ -151,7 +151,7 @@ modes off again. In Bambu Studio you connect it once more, with its IP address a
   through it layer by layer, in the color it was really printed in. Stars and tags help you find prints again. The files
   may take up 5 GB together, which you can change.
 - **Print again:** choose printer, plate and an AMS slot for each filament, and start (with
-  [advanced control](#advanced-control)). Otherwise download the file and open it in Bambu Studio.
+  [advanced control](#advanced-control)). If a spool is missing in the AMS, PixxelSpool shows you in 3D which one goes where. Otherwise download the file and open it in Bambu Studio.
 - **Queue:** collect prints and start them one after the other (with advanced control). From Bambu Studio you send them
   straight there through the virtual printer (alpha).
 - **At the time you want:** a print from the queue starts by itself at a set time. If you like, the AMS dries its filament
@@ -175,6 +175,7 @@ modes off again. In Bambu Studio you connect it once more, with its IP address a
 
 - **Usage and costs** per month, printer and project, stock value, price history and how long your stock lasts.
 - **Electricity** of prints and of drying in the AMS, per month with kWh and cost, with a measuring plug in Home Assistant.
+- **Medals** for what you have printed so far, to turn around. Some of them are secret.
 
 ### With Home Assistant
 
