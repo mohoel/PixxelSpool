@@ -58,6 +58,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Restoring a backup asks for the password again after a typing mistake.
 - Adding spools by hand: a price you typed no longer carries over to the next color.
 - Spools whose tag says nothing about nozzle or drying no longer show empty rows.
+- A refill in the AMS: PixxelSpool only asks whether you took an empty spool when it has some to count down. If the refill was already in use before, “No” is the answer it suggests.
 
 ## [1.5.0] – 2026-12-27
 

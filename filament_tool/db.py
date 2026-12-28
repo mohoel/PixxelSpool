@@ -1035,7 +1035,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
                       ("dried_at", "TEXT"), ("tag_json", "TEXT"), ("price", "REAL"),
                       ("measured_g", "INTEGER"), ("measured_at", "TEXT"), ("printer_id", "TEXT"),
                       ("manual_place", "INTEGER NOT NULL DEFAULT 0"),   # slot chosen by hand: "Reorganize" leaves it alone
-                      ("refill_ask", "INTEGER NOT NULL DEFAULT 0"),     # refill went into the AMS: ask about the empty spool
+                      ("refill_ask", "INTEGER NOT NULL DEFAULT 0"),     # refill went into the AMS: ask about the empty spool (2: it was in use before)
                       ("ams_bound", "INTEGER NOT NULL DEFAULT 0"),      # assigned by hand to an AMS slot (no Bambu tag)
                       ("ams_prev", "TEXT"),                             # status before that assignment (for "undo")
                       ("ams_auto", "INTEGER NOT NULL DEFAULT 0")]:      # that assignment PixxelSpool made itself (scanned just before)

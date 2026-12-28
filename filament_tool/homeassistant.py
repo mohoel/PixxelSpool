@@ -238,7 +238,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
                          (sp["id"], f"{label} · {t['name']}" if label else t["name"]))
             if sp["is_refill"] and not sp["ams_slot"]:
                 # a refill only fits the AMS on a spool: the browser asks whether it took an empty one from the stock
-                conn.execute("UPDATE spools SET refill_ask = 1 WHERE id = ?", (sp["id"],))
+                conn.execute("UPDATE spools SET refill_ask = CASE WHEN opened_at < date('now','localtime') THEN 2 ELSE 1 END WHERE id = ?", (sp["id"],))
         conn.execute(
             "UPDATE spools SET status = 'in_use', ams_slot = ?, printer_id = ?, remain_pct = COALESCE(?, remain_pct), "
             "needs_return = 0, opened_at = COALESCE(opened_at, date('now','localtime')), "

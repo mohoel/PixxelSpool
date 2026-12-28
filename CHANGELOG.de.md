@@ -58,6 +58,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Beim Wiederherstellen einer Sicherung wird nach einem Tippfehler noch einmal nach dem Kennwort gefragt.
 - Rollen von Hand hinzufügen: Ein eingetippter Preis bleibt nicht mehr für die nächste Farbe stehen.
 - Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
+- Refill im AMS: PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
 
 ## [1.5.0] – 2026-12-27
 

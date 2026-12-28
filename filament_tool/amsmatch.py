@@ -107,7 +107,7 @@ def adopt_ams(conn: sqlite3.Connection, tray: dict, product_id: Optional[int] = 
         if sib and not sib["opened_at"] and sib["status"] == "stored":
             actions.swap_with_cabinet(conn, sid)
     logic.log(conn, sid, "to_ams", tray.get("name") or "")
-    conn.execute("UPDATE spools SET refill_ask = 1 WHERE id = ? AND is_refill = 1", (sid,))
+    conn.execute("UPDATE spools SET refill_ask = CASE WHEN opened_at < date('now','localtime') THEN 2 ELSE 1 END WHERE id = ? AND is_refill = 1", (sid,))
     shelves.ams_free_slot(conn, sid)
     from . import stats
     stats.late_spool(conn, sid, tray.get("printer") or "p1", tray.get("name") or "", uuid, tray.get("measures") is not False)

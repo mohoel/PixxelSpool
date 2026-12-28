@@ -830,12 +830,14 @@ async function askRefillAms() {
   if (!sp) return;
   refillAsking = true;
   try {
-    const c = +(SET().empty_spools ?? 0);
-    const used = await ask(`<p>${L("The refill {0} is now in <b>{1}</b>.", `<b>${esc(sp.line)} ${esc(cname(sp))}</b>`, esc(amsWhere(sp)))}</p>
+    const c = +(SET().empty_spools ?? 0), old = sp.refill_ask === 2;
+    // no empty spool in stock: nothing to count, so nothing to ask. In use before it came into the AMS: it has been on a spool for long, "No" is the answer at hand
+    const used = c > 0 && await ask(`<p>${L("The refill {0} is now in <b>{1}</b>.", `<b>${esc(sp.line)} ${esc(cname(sp))}</b>`, esc(amsWhere(sp)))}</p>
       <p>${L("Did you put it onto an empty spool from your stock?")}</p>` +
-      (c ? `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c - 1))}</span>` : ""),
-      { html: true, block: true, title: L("Refill detected in the AMS"), ok: L("Yes, an empty spool"), cancel: L("No") });
-    await api(`api/spools/${sp.id}/refill-on-spool`, { method: "POST", body: { used_empty_spool: !!used && c > 0 } });
+      `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c - 1))}</span>`,
+      { html: true, block: true, title: L("Refill detected in the AMS"),
+        ...(old ? { noCancel: true, ok: L("No"), extra: [{ label: L("Yes, an empty spool"), value: "yes" }] } : { ok: L("Yes, an empty spool"), cancel: L("No") }) });
+    await api(`api/spools/${sp.id}/refill-on-spool`, { method: "POST", body: { used_empty_spool: old ? used === "yes" : !!used } });
     await refresh();
   } catch (e) { toast(e.message); } finally { refillAsking = false; }
 }
