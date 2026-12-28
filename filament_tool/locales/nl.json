@@ -5358,7 +5358,7 @@
  "New: {0}": "Nieuw: {0}",
  "Update the {0}": "{0} bijwerken",
  "You do this on the printer itself or in Bambu Handy.": "Dat doe je op de printer zelf of in Bambu Handy.",
- "In LAN-only mode it does not get updates by itself. Then the memory card works:": "In de LAN-modus haalt hij geen updates op. Dan gaat het met de geheugenkaart:",
+ "In LAN-only mode it does not get updates by itself. Then this works:": "In LAN-modus haalt hij zelf geen updates op. Dan gaat het zo:",
  "Get the file for the {0}": "Bestand voor {0} downloaden",
  "Do not unpack or rename it": "Niet uitpakken, niet hernoemen",
  "Put it into the printer, then there:": "In de printer steken, dan daar:",

@@ -79,8 +79,8 @@ const strip = (() => {
   X.place = () => {
     const c = el.card.style; if (X.phone()) { c.left = c.top = c.maxWidth = ""; return; }
     const b = X.shown && motion.rect(X.button(X.shown)); if (!b?.width) return;
-    const r = motion.rect(el.rail);
-    c.left = r.right + 10 + "px"; c.maxWidth = innerWidth - r.right - 24 + "px"; c.top = Math.round(Math.max(Math.max(r.top, 8), Math.min(innerHeight - el.card.offsetHeight - 14, b.top - 12))) + "px";
+    const r = motion.rect(el.rail), side = r.right - new DOMMatrix(getComputedStyle($("#strip")).transform).e;      // where it stands, also while it glides in after the start (boot.js)
+    c.left = side + 10 + "px"; c.maxWidth = innerWidth - side - 24 + "px"; c.top = Math.round(Math.max(Math.max(r.top, 8), Math.min(innerHeight - el.card.offsetHeight - 14, b.top - 12))) + "px";
   };
   for (const list of [el.list, el.barlist]) list.addEventListener("scroll", () => X.mark(true), { passive: true });
   addEventListener("scroll", () => { if (X.shown && !X.phone() && !motion.live.size) X.place(); }, { passive: true });

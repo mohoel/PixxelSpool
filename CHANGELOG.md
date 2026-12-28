@@ -53,6 +53,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - On a computer the page no longer becomes wider than the window for a moment when a card opens at the left.
 - Escape closes an open explanation (ⓘ) first, not the whole window.
 - The print queue says which similar color it takes, instead of calling the exact one missing.
+- The card of a printer stands beside the strip at the left, also when it is opened right after the page has loaded.
 
 ## [1.5.0] – 2026-12-27
 

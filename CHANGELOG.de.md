@@ -53,6 +53,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Am Computer wird die Seite nicht mehr kurz breiter als das Fenster, wenn links eine Karte aufgeht.
 - Escape schließt zuerst eine offene Erklärung (ⓘ) und nicht gleich das ganze Fenster.
 - Die Druckwarteschlange sagt, welche ähnliche Farbe sie nimmt, statt die genaue als fehlend zu melden.
+- Die Karte eines Druckers liegt neben der Leiste links und nicht darüber, auch wenn du sie gleich nach dem Laden der Seite öffnest.
 
 ## [1.5.0] – 2026-12-27
 

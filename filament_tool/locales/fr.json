@@ -5358,7 +5358,7 @@
  "New: {0}": "Nouveau : {0}",
  "Update the {0}": "Mettre à jour {0}",
  "You do this on the printer itself or in Bambu Handy.": "Cela se fait sur l’imprimante ou dans Bambu Handy.",
- "In LAN-only mode it does not get updates by itself. Then the memory card works:": "En mode LAN, elle ne reçoit pas les mises à jour. Cela marche alors avec la carte mémoire :",
+ "In LAN-only mode it does not get updates by itself. Then this works:": "En mode LAN, elle ne reçoit pas les mises à jour. Voici comment faire :",
  "Get the file for the {0}": "Télécharger le fichier pour {0}",
  "Do not unpack or rename it": "Sans le décompresser ni le renommer",
  "Put it into the printer, then there:": "L’insérer dans l’imprimante, puis :",

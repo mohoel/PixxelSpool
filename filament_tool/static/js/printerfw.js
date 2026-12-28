@@ -17,7 +17,7 @@ function fwHow(p) {
   const way = `<span class="bbway">${a1 ? "" : `<b>${hex}</b><i aria-hidden="true">›</i>`}${a1 ? `<b>${esc(L("Settings"))}</b><i aria-hidden="true">›</i>` : ""}<b>${esc(L("Firmware"))}</b></span>`, step = (n, t, more = "") => `<li${more ? ' class="more"' : ""}><i>${n}</i><span class="grow">${t}</span>${more}</li>`;
   winFrame("fwdlg", `<h3>${esc(L("Update the {0}", p.name))}</h3><p class="sub fwfrom">${esc(f.now)} <span aria-hidden="true">→</span> <b>${esc(f.new)}</b></p>
     <p>${esc(L("You do this on the printer itself or in Bambu Handy."))}</p>${way}
-    ${f.asof ? `<p class="fwcard">${esc(L("In LAN-only mode it does not get updates by itself. Then the memory card works:"))}</p>
+    ${f.asof ? `<p class="fwcard">${esc(L("In LAN-only mode it does not get updates by itself. Then this works:"))}</p>
       <ol class="fwsteps">${step(1, esc(L("Get the file for the {0}", p.model || p.name)), `<a class="btn small" href="https://bambulab.com/en/support/firmware-download/all" target="_blank" rel="noopener">Bambu Lab ${icoSvg("out")}</a>`)}
       ${step(2, `${esc(a1 || bbFamOf(p.serial) === "p1" || /^X1/.test(p.model || "") ? L("Copy it to the SD card") : L("Copy it to the USB stick"))}<small>${esc(L("Do not unpack or rename it"))}</small>`)}
       ${step(3, `${esc(L("Put it into the printer, then there:"))}${way}`)}</ol>` : ""}
