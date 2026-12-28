@@ -18,7 +18,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Die Druckwarteschlange sagt, welche Rollen für die nächsten Drucke ins AMS müssen, alles in einem Gang: welcher Platz, wo sie liegen und welche Rolle zurück ins Lager kommt. Eingelegte Rollen hakt sie selbst ab.
 - Installiert ein Drucker gerade seine Firmware, siehst du, wie weit er ist. So lange startet PixxelSpool nichts auf ihm und fragt nach, bevor es seine Steckdose ausschaltet.
 - Das Fenster eines Druckers erklärt, wie du neuere Firmware installierst, mit Cloud und im LAN-Modus. Im LAN-Modus gibst du PixxelSpool die Datei von Bambu Lab: Es kopiert sie übers Netz auf die SD-Karte oder den USB-Stick des Druckers und löscht sie nach dem Update auf Wunsch wieder. Die Mitteilung dazu öffnet dieses Fenster.
-- „Text für Claude“ (Farben › •••): Du sagst, was du möchtest, kreuzt an, welche Daten mitgehen, und kopierst einen fertigen Text für Claude, für ein 3D-Modell in deinen Farben oder eine Frage zu deinem Filament. PixxelSpool verschickt selbst nichts. Idee von @mohoel.
+- „Text für Claude“ (Farben › •••): Du sagst, was du möchtest, kreuzt an, welche Daten mitgehen, und kopierst einen fertigen Text für Claude, für ein 3D-Modell in deinen Farben oder eine Frage zu deinem Filament. Der Text sagt Claude auch, was PixxelSpool ist, wie die Datei sein muss und wie sie zurück in PixxelSpool kommt. PixxelSpool verschickt selbst nichts. Idee von @mohoel.
 
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.

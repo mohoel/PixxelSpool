@@ -1,6 +1,6 @@
 // "Text for Claude": the wish of the user with the data they tick, as a text to paste into Claude. PixxelSpool sends nothing itself.
 // Never in it: serial numbers, addresses, codes, orders, storage slots.
-const TC_MOST = 14000;      // characters, longer than that is said instead of cut
+const TC_MOST = 40000;      // characters (some 500 colors), longer than that is said instead of cut
 const TC = { kind: "model", wish: "", printer: "", from: "all", picked: new Set(), size: "", fit: "", on: { model: new Set(["colors", "printer"]), ask: new Set(["colors"]) } };
 const TC_DATA = () => [["colors", L("Colors and what is left")], ["printer", L("Printer")], ["list", L("Shopping list")], ["used", L("Consumption")], ["prints", L("Last prints")], ["prices", L("Prices")]];
 const TC_IDEAS = () => TC.kind === "model" ? [L("A holder for …"), L("A sign with the name …"), L("A spare part to measure")] : [L("What can I print with my leftovers?"), L("What should I buy next?"), L("Which colors go well together?")];
@@ -19,17 +19,26 @@ function tcSpools() {
 }
 // in the AMS, but not known to PixxelSpool: what the printer says about it
 const tcLoose = (p) => (overview?.ams || []).filter((t) => t.printer === p?.id && !t.spool && !isEmptyTray(t) && t.type && t.color).map((t) => ["–", t.type, "–", String(t.color).slice(0, 7).toUpperCase(), 1, t.remain >= 0 && t.tray_weight ? Math.round(t.tray_weight * t.remain / 100) : L("unknown"), L("yes")]);
+// the way of the file from Claude back into PixxelSpool: [what the user does, for Claude; short for the user; where]. The text and the
+// steps after copying both come from here
+const TC_WAY = () => [[L("I download your model as a 3MF (Build it › Download 3MF)."), L("Download the model as 3MF"), "Build it › Download 3MF"],
+  [L("I open the 3MF in Bambu Studio, assign my filaments to the parts and slice it for my printer."), L("Open it in Bambu Studio, assign the colors and slice")],
+  [L("I export the sliced plate as a .gcode.3mf and add it to PixxelSpool. It reads the colors, grams and time from it, compares them with my spools and prints it or puts it into the queue."), L("Export the sliced file and add it to the print queue"), "Export plate sliced file"]];
+const tcList = (head, xs, num) => `${head}\n${xs.filter(Boolean).map((x, i) => `${num ? `${i + 1}.` : "-"} ${x}`).join("\n")}`;
+const tcAbout = (day) => `${L("What PixxelSpool is:")}\n${L("PixxelSpool is the app I use at home for my filament and my Bambu Lab printers. It knows every spool I have, what is left on it and which ones are in the AMS, records my prints and runs my print queue. You have no access to it. What you need from its database is in this text, as of {0}.", day)}`;
 async function tcText() {
   const on = TC.on[TC.kind], model = TC.kind === "model", p = tcPrinter(), out = [], day = new Date().toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
   let listed = false;
   const wish = TC.wish.trim() || L("(your wish)"), size = parseFloat(plainNum(TC.size));
   if (model) out.push(L("Design the following with 3D Builds. I will print it myself."), `${L("What I want:")}\n${wish}${size > 0 ? `\n${L("Maximum size: {0} mm", size.toLocaleString(LOCALE))}` : ""}${TC.fit.trim() ? `\n${L("It has to fit: {0}", TC.fit.trim())}` : ""}`);
-  else out.push(wish, L("The data below comes from PixxelSpool, the app that keeps track of my filament for Bambu Lab printers. It is from {0} and does not change by itself.", day));
+  else out.push(wish);
+  out.push(tcAbout(day));
+  if (model) out.push(tcList(L("What happens with your model:"), TC_WAY().map((x) => x[0]), true));
   if (on.has("printer") && (model ? p : tcPrinters().length)) out.push(`${tcPrinters().length > 1 && !model ? `${L("My printers:")}\n` : `${L("My printer:")} `}${(model ? [p] : tcPrinters()).map(tcPrinterLine).join("\n")}`);
   if (on.has("colors")) {
     const more = model && TC.from !== "some" ? tcLoose(p).map((r) => (on.has("prices") ? [...r, ""] : r)) : [], l = colorList({ spools: tcSpools(), ams: model && p ? p.id : true, price: on.has("prices"), more });
     listed = l.n > 0 || more.length > 0;
-    if (listed) out.push(`${model ? L("Filament I have (from PixxelSpool, my filament storage app, {0}):", day) : L("My filament:")}\n${l.text}${l.least ? `\n${L("“at least” means: one of the spools was opened and never weighed.")}` : ""}`);
+    if (listed) out.push(`${L("My filament:")}\n${l.text}\n${L("“Left in g” is what all spools of this color have together.")}${l.least ? `\n${L("“at least” means: one of the spools was opened and never weighed.")}` : ""}`);
   }
   if (on.has("list")) { const xs = (insights?.shopping?.noted || []).filter((x) => x.state !== "ordered"); if (xs.length) out.push(`${L("On my shopping list:")}\n${xs.map((x) => `${x.qty || 1}× ${x.line} ${cname(x)}`).join("\n")}`); }
   if (on.has("used")) {
@@ -40,8 +49,14 @@ async function tcText() {
     const d = await api("api/prints/list?limit=20").catch(() => null);
     if (d?.prints?.length) out.push(`${L("My last prints:")}\n${d.prints.map((x) => [dateShort(x.ts.slice(0, 10)), fileStem(x.name) || L("Print job"), x.grams ? gkg(x.grams) : "", x.state === "failed" ? L("Print cancelled") : ""].filter(Boolean).join(" | ")).join("\n")}`);
   }
-  if (model) out.push(`${L("Please:")}\n${[listed ? L("Use only colors and materials from this list, those in the AMS first.") : "", L("Make each color its own part, but keep all parts together as one multicolor object, so I can assign the colors in Bambu Studio."), L("Tell me at the end which filament and which filament number in the 3MF belongs to which part, and roughly how many grams the print needs in total."),
-    L("It should print without supports where possible."), L("Ask only if it would not fit or work without the answer. Otherwise tell me what you assumed.")].filter(Boolean).map((x) => `- ${x}`).join("\n")}`);
+  if (model) out.push(tcList(L("What the file has to be like:"), [L("One 3MF with everything in it, in millimeters and in its real size. An STL has no colors."),
+    L("Make each color its own part, but keep all parts together as one multicolor object, so I can assign the colors in Bambu Studio."),
+    listed ? L("Name each part after its filament, for example “Lid, PLA Basic Black”, and give it the hex color from the list.") : L("Give each part a clear name."),
+    L("Lay it flat on the build plate, the way it should be printed."), L("Give the file a short, clear name. PixxelSpool shows the print under it."), L("Do not slice it and do not write G-code, I do that myself.")]),
+  tcList(L("Please:"), [listed ? L("Use only colors and materials from this list, those in the AMS first.") : "", listed ? L("Do not plan more of a color than is left of it.") : "", L("It should print without supports where possible."),
+    L("Tell me at the end which filament and which filament number in the 3MF belongs to which part, and roughly how many grams the print needs in total."),
+    L("Ask only if it would not fit or work without the answer. Otherwise tell me what you assumed.")]));
+  else out.push(tcList(L("Please:"), [L("Answer from this data and say so when something is missing for it."), L("Name filament the way it is called here, with material and color. Then I find it in PixxelSpool and can put it onto my shopping list there.")]));
   return out.join("\n\n");
 }
 let tcWin = null;
@@ -78,7 +93,7 @@ function openTextClaude() {
   const after = () => {
     const model = TC.kind === "model", step = (n, t, sub = "") => `<li><i>${n}</i><span class="grow">${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></li>`;
     body.innerHTML = `<div class="tcdone"><svg class="tcok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.2l3 3.2 6-6.4"/></svg><h3 tabindex="-1">${esc(L("Copied"))}</h3></div>
-      <ol class="fwsteps">${model ? step(1, L("Paste it into Claude"), L("3D Builds needs a paid plan.")) + step(2, L("Download the model as 3MF"), "Build it › Download 3MF") + step(3, L("Open it in Bambu Studio, assign the colors and slice")) + step(4, L("Export the sliced file and add it to the print queue"), "Export plate sliced file")
+      <ol class="fwsteps">${model ? step(1, L("Paste it into Claude"), L("3D Builds needs a paid plan.")) + TC_WAY().map(([, t, sub], i) => step(i + 2, t, sub)).join("")
         : step(1, L("Paste it into Claude"))}</ol>${model ? "" : `<p class="sub tcday">${esc(L("The data is from today. Copy it anew when something has changed."))}</p>`}
       <div class="tcfoot two"><button type="button" data-tcback>${esc(L("Back"))}</button><button type="button" class="primary" data-ox>${esc(L("Done"))}</button></div>`;
     body.querySelector("h3").focus({ preventScroll: true });
