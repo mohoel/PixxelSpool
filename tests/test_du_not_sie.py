@@ -34,6 +34,9 @@ for sie, want in {
     "Überprüfen Sie die Slicer-Einstellungen oder starten Sie neu.": "Überprüfe die Slicer-Einstellungen oder starte neu.",
     "Brechen Sie den Druck ab, reinigen die Düse oder passen Sie die Platte an.":
         "Brich den Druck ab, reinige die Düse oder passe die Platte an.",
+    "Informationen zur Fehlerbehebung finden Sie im Assistenten.": "Informationen zur Fehlerbehebung findest du im Assistenten.",
+    "Wenn es klemmt, finden Sie Hilfe im Wiki. Haben Sie das Filament entfernt?": "Wenn es klemmt, findest du Hilfe im Wiki. Hast du das Filament entfernt?",
+    "Bitte finden Sie die Ursache. Nach der Reparatur klicken Sie auf „Weiter“.": "Bitte finde die Ursache. Nach der Reparatur klicke auf „Weiter“.",
     "Störung der Klappe: Sie kann verklemmt sein.": "Störung der Klappe: Sie kann verklemmt sein.",
     "Die Düse ist heiß. Sie kühlt ab.": "Die Düse ist heiß. Sie kühlt ab.",
 }.items():

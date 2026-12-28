@@ -62,6 +62,7 @@ def _clause(m: re.Match) -> str:
 _CLAUSE = re.compile(r"\b((?:[Bb]evor|[Ww]enn|[Nn]achdem|[Ww]ährend|[Ff]alls|[Ss]obald|[Ss]odass|[Dd]ass|[Dd]amit|[Oo]b|[Ii]ndem|[Ss]olange|[Bb]is|[Ww]ie|[Ww]as))"
                      r" Sie\b((?:[^.,;:!?()]|\.(?=\S))*)")
 _MODAL_RE = "|".join(_MODAL)
+_STATES = re.compile(r"(?<![Bb]itte )(?<!und )(?<!oder )\b(finden|(?:[Hh]ab|[Ee]rhalt|[Bb]enötig|[Bb]rauch|[Ee]rkenn|[Ee]rreich)en) Sie\b")
 _YOUR = re.compile(r"\bIhr(e[mnrs]?)?\b")
 _FORMAL = re.compile(r"\b(?:Sie|Ihnen|Ihr(?:e[mnrs]?)?)\b")
 
@@ -77,6 +78,8 @@ def du(text: str) -> str:
     t = re.sub(rf"(^|[.!?:] )Sie ({_MODAL_RE})\b(?=[^.!?]*en\b)", lambda m: f"{m[1]}Du {_MODAL[m[2]]}", t)
     t = re.sub(rf"\bSie ({_MODAL_RE})\b", lambda m: m[0] if re.search(r"(?:^|[.!?:] )$", t[:m.start()]) else "du " + _MODAL[m[1]], t)
     t = _CLAUSE.sub(_clause, t)
+    # nothing to do, but a statement: Weitere Details finden Sie im Wiki → findest du; Haben Sie …? → Hast du …?
+    t = _STATES.sub(lambda m: (_second(m[1].lower()).capitalize() if m[1][0].isupper() else _second(m[1])) + " du", t)
     # brechen Sie den Druck ab, reinigen die Düse oder passen Sie … an: the one in the middle belongs to it
     t = re.sub(rf"(?<=, )({_VERB})(?= (?:den|die|das) [^.,;]* {_AND} {_VERB} Sie\b)", lambda m: _imperative(m[1]), t)
     # prüfen und reinigen Sie → prüfe und reinige; wenden Sie sich → wende dich
