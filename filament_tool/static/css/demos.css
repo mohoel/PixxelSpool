@@ -14,5 +14,6 @@ body.demoing :is(.v3dbtn, .rpdots, .markrow, .noask) { display: none !important;
 .demoqueue > .demohint { min-height: 2.8em; margin: 14px 2px 0; line-height: 1.4; }
 .dlg.orderdlg.ordnew.clockdlg.democlock { width: min(560px, 100%); } .democlock .clockcard { margin-top: 12px; } .democlock .clockpick { width: 100%; }
 @media (max-width: 700px) { :root body.demoing #toast { bottom: auto; top: calc(var(--sa-top, 0px) + 50px); } body.demoing .loaddlg :is(.ldtop, .ldmode) { top: calc(var(--sa-top, 0px) + 52px); } }      /* not over what it speaks of */
+@media (max-height: 640px) and (min-width: 600px) { :root body.demoing .loaddlg .ldmode { top: calc(var(--sa-top, 0px) + 48px); } }      /* the sign lies there */
 .dlg.orderdlg.demowhy { position: relative; width: min(460px, 100%); } .demowhy .demohint { min-height: 2.8em; margin: 18px 0 0; line-height: 1.4; }
 .dwhead { display: flex; align-items: center; gap: 14px; margin: 0 44px 18px 0; } .dwhead img { flex: none; width: 84px; height: 72px; object-fit: contain; border-radius: 16px; background: var(--srfill); } .dwhead b { display: block; font-size: 19px; line-height: 1.25; letter-spacing: -.018em; } .demowhy .why { min-height: 96px; }
