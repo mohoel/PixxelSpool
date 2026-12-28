@@ -114,7 +114,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   /* four and more: the rings only, the row scrolls */
   #stripbar.crowd .srprinter { flex: 1 0 46px; justify-content: center; } #stripbar.crowd .srtext { display: none; }
   #stripbar.crowd .srreader { position: sticky; right: 0; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
-  body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; transition: left .22s var(--away), right .22s var(--away), bottom var(--lift) .13s, height var(--lift) .13s, opacity .2s, visibility .2s, transform var(--spring-fly); }
+  body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; transition: left .22s var(--away), right .22s var(--away), bottom var(--lift) .16s, height var(--lift) .16s, opacity .2s, visibility .2s, transform var(--spring-fly); }
   body.tabmin #stripbar:not(.solo) .srtext { max-width: 0; margin-left: 0; opacity: 0; } body.tabmin #stripbar.solo .srdots { display: none; }
   /* a field of the page has the keyboard: Safari lifts the bars above it, there they covered the little that is left of the page (winKeys in js/dialogs.js) */
   :root body.keysup { --floor: 76px; } body.keysup :is(#tabbar, #stripfloor) { visibility: hidden; opacity: 0; } body.keysup::after { display: none; }
