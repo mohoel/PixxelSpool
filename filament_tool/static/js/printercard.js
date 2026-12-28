@@ -105,7 +105,7 @@ function pfull(p) {
   // filament on its way without a print: what happens now, in place of the last job
   const feed = p.feeding && !active ? `<div class="pjob pfeed" role="status"><i class="feedspin" aria-hidden="true"></i><div class="grow"><b>${esc(tr(p.state_text))}</b><span class="sub">${esc([traySlot(p.feeding.slot, p.id), tr(p.feeding.step)].filter(Boolean).join(" · "))}</span></div></div>` : "";
   return `${fwRuns(p) ? `<div class="pjob">${fwBox(p)}</div>` : feed ? feed + ctl : showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}">${icoSvg("x")}</button>`}</div>
-    ${ctl}${active ? jobTiles(p) : p.state === "failed" ? whyBox(p) : ""}</div>` : ctl}
+    ${active ? ctl + jobTiles(p) : p.state === "failed" && p.over ? whyBox(p) + ctl : ctl}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }
 // printers that do not read their nozzle are told which one is in them (bambu.nozzle_choice)
@@ -210,7 +210,7 @@ async function pickPrinterPic(p) {
 }
 // what it is doing, in words
 const printerState = (p) => fwRuns(p) ? fwSay(p) : !p.connected ? p.status === "off" ? tr(p.detail || "off") : bbState({ on: true, state: p }).t
-  : p.job_done_old && !p.feeding && (p.state === "finish" || p.state === "failed") ? L("Ready") : tr(p.state_text);      // hidden: the printer is just ready
+  : p.job_done_old && !p.feeding && (p.state === "finish" || p.state === "failed") ? L("Ready") : p.state === "failed" && p.over?.reason === "fine" ? L("Cancelled") : tr(p.state_text);      // hidden: the printer is just ready
 // its plug in Home Assistant and its light (not while it prints: no switching off by accident)
 function printerSwitches(p, lamp = true) {
   const light = p.connected && p.light && lamp && !PACTIVE.includes(p.state)

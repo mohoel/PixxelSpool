@@ -303,6 +303,15 @@ machines._auto_assign("t1")
 fill(x["put"][0]["gid"], **EMPTY)
 ok("closed on one device, still open on the other", spool(s["green"])["ams_slot"] == x["put"][0]["slot"])
 
+# ------------------------------------------------------------ two of about the same color in the AMS: one makes room
+with db.session(write=True) as c:
+    gold = c.execute("INSERT INTO products (line_id, color_name, hex, kind) VALUES (?, 'T-gold', '#FFD800', 'single')", (line,)).lastrowid
+P["gold"], C["gold"] = gold, "FFD800"
+p = setup("yellow", "gold", "green", None)
+s = stock("red", "blue")
+x = plan(pr("yellow", "green", "red", "blue"))
+ok("four colors, the AMS holds yellow twice: the second one goes", x and {y["spool"] for y in x["put"]} == {s["red"], s["blue"]} and {y["gid"] for y in x["put"]} - {0, 1} == {3}, x)
+
 # ------------------------------------------------------------ copies
 p = setup()
 stock("green")

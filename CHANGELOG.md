@@ -50,6 +50,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Tidying up without a reserve:** with a color twice in the storage, dragging another spool onto its slot led to a plan that could not be carried out.
 - Small things: decimal commas in the weights of your own brands and in the scan pause, Enter in the password fields, the AMS mark no longer covers the color number, and print files with a line break in their name.
 - On phones, the grams and costs of a filament in a print’s card no longer break into two lines.
+- On a computer the page no longer becomes wider than the window for a moment when a card opens at the left.
+- Escape closes an open explanation (ⓘ) first, not the whole window.
+- The print queue says which similar color it takes, instead of calling the exact one missing.
 
 ## [1.5.0] – 2026-12-27
 

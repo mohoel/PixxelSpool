@@ -136,7 +136,7 @@ function drawPrintSheet() {
     ${detTiles(detTile(L("Usage"), p.grams ? gkg(p.grams) : "–"),
       detTile(L("Costs"), p.cost != null && p.grams ? money(p.cost) : "–", priceable(p) ? { foot: priceFoot(p), mark: "chev", attr: 'data-ps="price"', cls: "costtile" } : p.cost == null && p.grams ? rows.some((x) => x.cost == null && x.spool_id && x.line) ? { foot: esc(L("Enter price")), mark: "chev", attr: 'data-ps="noprice"' } : { foot: esc(L("no price")) } : {}), p.kwh != null ? detTile(L("Electricity"), p.power_cost != null ? money(p.power_cost) : fmtKwh(p.kwh), { foot: p.power_cost != null ? esc(fmtKwh(p.kwh)) : "" }) : "")}
     ${detList([
-      detRow(L("Status"), (p.state === "failed" && p.reached ? `<span class="sub whyat">${esc(L("at {0} %", Math.round(p.reached)))}</span>` : "") + (whyBad(p) ? `<span class="badge bad">${esc(p.reason ? whyName(p.reason) : L("Not successful · cancelled"))}</span>`
+      detRow(L("Status"), (p.state === "failed" && p.reached ? `<span class="sub whyat">${esc(L("at {0} %", Math.round(p.reached)))}</span>` : "") + (whyBad(p) ? `<span class="badge bad">${esc(p.reason ? whyName(p.reason) : L("Cancelled · add a reason"))}</span>`
         : p.reason ? `<span class="badge">${esc(whyName(p.reason))}</span>` : p.skipped ? `<span class="badge warn">${esc(L("Finished") + " · " + skipTxt(p))}</span>` : `<span class="badge ok">${L("Finished")}</span>`), { mark: "chev", attr: `data-ps="why" title="${esc(L("Choose the reason"))}"` }),
       p.reason && whyTip(p) ? `<div class="drow tiprow"><dd>${esc([whyNote(p), whyTip(p)].filter(Boolean).join(". "))}</dd></div>` : "",
       p.archive && p.cut?.length ? detRow(L("Skipped"), "&nbsp;", { cls: "pskip" }) : "",

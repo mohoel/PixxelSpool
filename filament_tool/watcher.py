@@ -1396,6 +1396,12 @@ class Watcher(threading.Thread):
         """The printer is back with its new firmware."""
         from . import firmware
         v = firmware.landed(pid, b)
+        if v:       # what said that there is a newer one has done its job, unless it was about others as well
+            with db.session() as conn:
+                keys = [r["key"] for r in conn.execute("SELECT key FROM notices WHERE key LIKE 'fw:%' AND hidden = 0")]
+            for k in keys:
+                if k.split(":", 2)[-1] == pid:
+                    notices.hide_key(k)
         return bool(v) and notices.add("update", f"fwin:{pid}:{v}", "{0} has its new firmware: {1}", [bambu.name_of(pid), v], "info", f"prn:{pid}")
 
     def _firmware(self) -> bool:

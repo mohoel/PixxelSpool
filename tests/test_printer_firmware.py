@@ -1,7 +1,7 @@
 """Newer firmware for a printer: from the printer itself, else from the list in the repository."""
-import json, os
+import json, os, time
 from helper import begin, done, ok
-from filament_tool import bambu, db, firmware as F, settings, updater
+from filament_tool import bambu, db, firmware as F, notices, settings, updater
 from filament_tool.watcher import Watcher
 
 state = lambda v, u=None: {"info": {"module": [{"name": "mc", "sw_ver": "00.00.01.00"}, {"name": "ota", "sw_ver": v}]},
@@ -107,6 +107,13 @@ w.get_printers = lambda: {"a": t}
 ok("the new version is there: said once", w._landed("a", t) and not w._landed("a", t))
 with db.session() as c:
     r = [dict(x) for x in c.execute("SELECT * FROM notices WHERE key LIKE 'fwin:%'")]
+notices.add("update", "fw:01.03.00.00:a", "Newer firmware for {0}: {1} (installed: {2})", ["P-a", "01.03.00.00", "01.02.00.00"])
+notices.add("update", "fw:01.09.00.00:a+b", "Newer firmware for {0}: {1} (installed: {2})", ["P-a, P-b", "01.09.00.00", "01.02.00.00"])
+F._runs["a"] = {"from": "01.02.00.00", "at": time.monotonic()}
+w._landed("a", t)
+with db.session() as c:
+    left = {x["key"] for x in c.execute("SELECT key FROM notices WHERE key LIKE 'fw:%' AND hidden = 0")}
+    ok("what said that there is a newer one is gone, not the one about others as well", "fw:01.03.00.00:a" not in left and "fw:01.09.00.00:a+b" in left, left)
 ok("... with its name, a tap opens this printer", len(r) == 1 and json.loads(r[0]["args"]) == ["P-a", "01.03.00.00"] and r[0]["link"] == "prn:a", r)
 t.state = {"status": "error"}
 ok("not reachable later: that is no update", F.run("a", t) is None)

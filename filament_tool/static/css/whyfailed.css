@@ -16,8 +16,8 @@
 .whyline .chev { margin-top: 1px; } .why .whyagain { display: block; width: 100%; min-height: 44px; margin: 14px 0 0; border-radius: 22px; font-size: 15px; animation: whyin .32s .06s cubic-bezier(.2, .8, .2, 1) backwards; }
 @keyframes whyin { from { opacity: 0; transform: translateY(6px); } } @media (prefers-reduced-motion: reduce) { .why .whyline, .why .whyagain { animation: none; } } .calm .why .whyline, .calm .why .whyagain { animation: none; }
 @media (hover: hover) { .why .whyrow button:hover .whyic, .why .whyline:hover .whyic { background: color-mix(in srgb, var(--accent) 12%, transparent); } .why .whyall:hover { color: var(--accent-ink); } }
-.pjobnew .scend + .why { margin-top: 16px; }
+.pjobnew .scend + .why { margin-top: 16px; } .printer .pinfo .pjobnew > .why + .pgroup { margin-top: 10px; } .printer .pjobnew:has(> .why) > .pjobhead { padding-left: 0; }
 /* the window with all reasons, the print's own card, the statistics */
 .dlg.whydlg .dlgpick button { justify-content: flex-start; gap: 13px; padding-inline: 16px; text-align: left; } .whydlg .whysvg { flex: none; width: 24px; height: 24px; } .dlg.whydlg .dlgpick button.on::after { margin-left: auto; }
-.dlist .whyat { display: inline; margin-right: 8px; } .dlist .drow.tiprow { min-height: 0; margin-top: -4px; padding-top: 0; border-top: 0; } .dlist .drow.tiprow dd { flex: 1; justify-content: flex-start; margin: 0; text-align: left; font-size: 14px; line-height: 1.4; color: var(--quiet); text-wrap: pretty; }
+.dlist .whyat { display: inline; margin-right: 8px; } .dlist .drow.tiprow { min-height: 0; margin-top: 2px; padding-top: 0; border-top: 0; } .dlist .drow.tiprow dd { flex: 1; justify-content: flex-start; margin: 0; text-align: left; font-size: 14px; line-height: 1.4; color: var(--quiet); text-wrap: pretty; }
 .whypic svg { width: 25px; height: 25px; } .whypic.quiet { color: var(--quiet); }

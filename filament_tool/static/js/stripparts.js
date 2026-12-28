@@ -77,7 +77,7 @@ function scUnit(p, [u, ts], units) {
   return `<div class="scunit${solo ? " solo" : ""}"><h5 aria-level="3">${esc(name)}${u === "~" ? "" : amsHum(ts) + amsDry(p.id, u, ts)}</h5><div class="scbars">${own.map((t) => scSlot(p, t, solo)).join("")}</div></div>`;
 }
 function scJob(p) {
-  if (fwRuns(p)) return `<div class="scjob">${fwBox(p, false)}</div>`;      // the head says already what it does
+  if (fwRuns(p)) return `<div class="scjob">${fwBox(p)}</div>`;
   const low = (overview?.jobs || []).some((j) => j.printer === p.id && j.active && j.rows.some((r) => r.state === "tight" || r.state === "short"));
   const name = p.calibration ? L("Calibration") : p.name || L("Print job");
   return srRuns(p) ? `<div class="scjob"><div class="scname">${esc(name)}</div><div class="scline${p.state === "pause" ? " warn" : ""}"><i style="width:${Math.max(0, Math.min(100, p.progress)).toFixed(1)}%"></i></div>

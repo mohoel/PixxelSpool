@@ -50,6 +50,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Aufräumen ohne Reserve:** Lag eine Farbe doppelt im Lager und hast du eine andere Rolle auf ihren Platz gezogen, ließ sich der Plan nicht ausführen.
 - Kleinigkeiten: Komma in den Gewichten eigener Marken und in der Scan-Pause, Enter in den Kennwortfeldern, die AMS-Marke verdeckt die Farbnummer nicht mehr, und Druckdateien mit Zeilenumbruch im Namen.
 - Auf dem Handy brechen Gramm und Kosten eines Filaments in der Karte eines Drucks nicht mehr in zwei Zeilen um.
+- Am Computer wird die Seite nicht mehr kurz breiter als das Fenster, wenn links eine Karte aufgeht.
+- Escape schließt zuerst eine offene Erklärung (ⓘ) und nicht gleich das ganze Fenster.
+- Die Druckwarteschlange sagt, welche ähnliche Farbe sie nimmt, statt die genaue als fehlend zu melden.
 
 ## [1.5.0] – 2026-12-27
 

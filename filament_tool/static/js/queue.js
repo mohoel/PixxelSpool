@@ -166,6 +166,13 @@ function qFileProduct(fe) {
 }
 // enough filament for the queue? Every entry draws on the spools of its colors (the chosen replacement, the product of
 // the file, else a spool of the same material with a close color), entry after entry: a later one may find them used up
+// d: as far apart as archive.COLOR_TOL
+function queueNear(e, fe) {
+  const pr = e.ready || e.held || e.printer_now || e.printer, ids = (queueData?.load || []).filter((l) => l.printer === pr).flatMap((l) => l.put.map((x) => x.spool));
+  if (!pr || !/^#?[0-9a-f]{6}/i.test(fe.color || "")) return null;
+  const lab = rgb2lab(hex2rgb(fe.color)), sps = allSpools().filter((s) => s.hex && (ids.includes(s.id) || s.ams_slot && (s.printer_id || "p1") === pr) && matOf(s.line) === matOf(fe.type));
+  return sps.map((s) => [dE00(lab, rgb2lab(hex2rgb(s.hex))), s]).filter(([d]) => d <= 15).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+}
 function queueFilament(entries) {
   const taken = new Map(), out = {};
   for (const e of entries) {
@@ -184,7 +191,9 @@ function queueFilament(entries) {
       const key = sps.map((s) => s.id).sort().join(","), before = taken.get(key) || 0;
       if (key) taken.set(key, before + need);
       const state = !sps.length ? "none" : unknown || left >= before + need ? "ok" : "low";
-      return { fe, prod, state, need, name: prod ? `${prod.line} ${cname(prod)}` : fe.type };
+      // not there, but one as close as the printer takes it: it lies in the AMS or is to be loaded (loadplan.py)
+      const near = state === "none" && !pid && queueNear(e, fe);
+      return { fe, prod, state: near ? "near" : state, need, near, name: prod ? `${prod.line} ${cname(prod)}` : fe.type };
     });
   }
   return out;
@@ -222,8 +231,8 @@ function drawQueue() {
   const mins = es.reduce((s, e) => s + (e.gone ? 0 : (e.minutes || 0) * left(e)), 0);
   const prs = es.length && q.printers.length ? `<div class="qprinters">${q.printers.map((p) => {
     const st = !p.online ? L("not connected") : p.sending != null ? L("sending the print file") : p.starting ? L("starting the print")
-      : p.module ? L("Module on the toolhead") : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
-    return `<span class="qpr ${!p.online ? "off" : p.busy || p.module || p.sending != null || p.starting ? "busy" : "free"}"><i aria-hidden="true"></i><b>${esc(p.name)}</b> <span class="sub">${esc(st)}</span></span>`;
+      : p.updating ? L("Installing firmware") : p.module ? L("Module on the toolhead") : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
+    return `<span class="qpr ${!p.online ? "off" : p.busy || p.updating || p.module || p.sending != null || p.starting ? "busy" : "free"}"><i aria-hidden="true"></i><b>${esc(p.name)}</b> <span class="sub">${esc(st)}</span></span>`;
   }).join("")}</div>` : "";
   const row = (e, i) => {
     const fs = fil[e.id] || [], miss = fs.filter((x) => x.state === "none"), low = fs.filter((x) => x.state === "low");
@@ -239,7 +248,7 @@ function drawQueue() {
       : st("", `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`);
     const dots = fs.map((x) => `<span class="qdot ${x.state}" title="${esc(`${x.name} · ${gkg(x.need)}${x.state === "none" ? " · " + L("not in storage") : x.state === "low" ? " · " + L("may not be enough") : ""}`)}">${sw(x.prod?.hex || x.fe.color)}</span>`).join("");
     const names = (xs) => xs.map((x) => x.name).join(", ");
-    const warn = [miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
+    const warn = [...fs.filter((x) => x.near && x.prod).map((x) => L("{0} instead of {1}", cname(x.near), cname(x.prod))), miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
     const plan = !e.start_at || e.gone || sending ? "" : e.module ? esc(L(e.waits ? "Take the module off the toolhead first" : "The module is on the toolhead. The print waits until you take it off."))
       : e.waits && !e.clear && !e.occupied ? esc(L("Is the build plate empty? The print starts as soon as you confirm.")) : e.late ? esc(L("The printer is still printing then"))
       : !e.clear ? esc(e.occupied ? L("Confirm after the running print that the build plate is empty.") : L("Is the build plate empty? Without your confirmation it does not start.")) : "";

@@ -144,7 +144,7 @@ function winOpen(wrap, box, o = {}) {
       if (!own) { e.preventDefault(); e.stopPropagation(); return; }
     }
     if (e.key === "Escape" && e.target._undo?.()) { e.preventDefault(); e.stopPropagation(); return; }      // first back to what the field held
-    if (e.key === "Escape") { if (!document.querySelector("body > .pickmenu")) { e.preventDefault(); e.stopPropagation(); o.esc?.(); } return; }
+    if (e.key === "Escape") { if (ihelpAt && document.getElementById("ihelpPop")) { e.preventDefault(); e.stopPropagation(); ihelpClose(); return; } if (!document.querySelector("body > .pickmenu")) { e.preventDefault(); e.stopPropagation(); o.esc?.(); } return; }
     if (e.key !== "Tab") return o.key?.(e);
     const at = document.activeElement; if (e.altKey || e.ctrlKey || e.metaKey || winAside(at)) return;
     const stops = winStops(box), way = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;

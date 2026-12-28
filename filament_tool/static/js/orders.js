@@ -814,7 +814,7 @@ function patchHtml(el, html, keep) {      // keep: an element that stays as it i
     kids(a, b);
   };
   const kids = (a, b) => {
-    const now = [...a.childNodes], next = [...b.childNodes];
+    const now = [...a.childNodes].filter((x) => x.className !== "segknob"), next = [...b.childNodes];      // the knob gliding in a switch (nav.js) is none of its parts
     next.forEach((n, i) => (now[i] ? node(now[i], n) : a.append(n)));
     now.slice(next.length).forEach((n) => n.remove());
   };

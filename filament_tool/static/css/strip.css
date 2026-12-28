@@ -39,7 +39,7 @@
 #stripfx > :not(.ghost) > aside#panel { margin: 0; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .srfly { opacity: 0; } .srfly > * { width: 100%; height: 100%; box-sizing: border-box; } .srfly > svg { display: block; fill: none; stroke: var(--ink); stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; opacity: .72; } #stripfx .srck path { animation: none; }
 /* surfaces that change their size: drawn behind the page while it moves (stripflow.js) */
-#stripskin { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: -1; pointer-events: none; } #stripskin > * { position: absolute; box-sizing: border-box; margin: 0; contain: layout; } #stripskin > .old { overflow: hidden; }
+#stripskin { position: absolute; left: 0; top: 0; width: 100%; height: 0; overflow-x: clip; z-index: -1; pointer-events: none; } #stripskin > * { position: absolute; box-sizing: border-box; margin: 0; contain: layout; } #stripskin > .old { overflow: hidden; }
 /* tiles that move with the scroll position (slotflow in forms.css) stand still while the page flows: every one of them
    would be worked out anew with each step */
 :root:not(.calm) #cabs .still .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging), :root:not(.calm) #catalog .colors.still > .color { animation: none; }

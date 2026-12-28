@@ -121,6 +121,22 @@ def _uses(e: dict, s: dict) -> bool:
     return any(_wants(fe, e["prefer"], s) for fe in e["fils"])
 
 
+def _holds(pr: Printer, e: dict, slots: list) -> set:
+    """The slots this print already has its filament from: only these stay. A second yellow beside the one it takes makes room."""
+    got, at = [], {}
+    for fe in e["fils"]:
+        m = archive.auto_pick([*got, fe], slots, e["prefer"], e["sides"])
+        if m is not None:
+            got, at = [*got, fe], m
+    by, out = {s["gid"]: s for s in slots}, set()
+    for fe in got:
+        s = by[at[fe["id"]]]
+        out.add(s["gid"])
+        if pr.refill and s.get("have_g") is not None and s["have_g"] < (fe.get("grams") or 0):      # the AMS goes on with its twins
+            out |= set(s["same"])
+    return out
+
+
 def _line_rank(fe: dict, s: dict) -> int:
     """0: the filament line of the file. 1: an ordinary one of its material. 2: one with a look of its own. 9: not for this file."""
     if fe.get("fid") and s["material_id"] == fe["fid"]:
@@ -145,15 +161,15 @@ def _spool_for(fe: dict, prefer: dict, need: float, spools: list, taken: set, pr
     return min(fit, key=lambda s: (s["have"] < need, 0 if s["have"] >= need else -s["have"], s["opened_at"] is None and s["status"] == "stored", s["slot_id"] is None, s["slot_kind"] == "overflow", s["have"], s["id"]))
 
 
-def _put(pr: Printer, st: State, sp: dict, side, pinned: set, later: list, e: dict, into=None) -> int:
+def _put(pr: Printer, st: State, sp: dict, side, pinned: set, later: list, e: dict, keep: set, into=None) -> int:
     """Put it into the best slot, the state follows. _Full when every one is needed."""
     def rank(g):
         s = st.have.get(g)
         if s is None:
             return (0, g in pr.unknown, 0, g in pr.printing, g)
         nxt = next((i for i, x in enumerate(later) if _uses(x, s)), None)
-        return (1, 0, -nxt if nxt is not None else -len(later) - 1, g in pr.printing, g)
-    free = [g for g in pr.slots_for(sp, side) if g not in pinned and (g == into or g not in st.have or not _uses(e, st.have[g]))]
+        return (2 if _uses(e, s) else 1, 0, -nxt if nxt is not None else -len(later) - 1, g in pr.printing, g)
+    free = [g for g in pr.slots_for(sp, side) if g not in pinned and (g == into or g not in keep)]
     if into is not None:
         free = [g for g in free if g == into]
     if not free:
@@ -176,6 +192,7 @@ def _one(pr: Printer, st: State, e: dict, pinned: set, later: list, spools: list
             by = {s["gid"]: s for s in slots}
             st.used = used
             return st, pick | {o for g in pick for o in by[g]["same"] if (by[g].get("have_g") or 0) < used.get(g, 0)} | set(put), put
+        keep = _holds(pr, e, slots) | set(put)
         side = lambda fe: e["sides"].get(fe["id"])
         need = lambda fe: (fe.get("grams") or 0)
         if p["code"] == "short":
@@ -187,7 +204,7 @@ def _one(pr: Printer, st: State, e: dict, pinned: set, later: list, spools: list
                 sp = _spool_for(fe, {str(fe["id"]): st.have[at].get("product_id") or -1}, miss, spools, taken | got, pr, side(fe))
                 if sp:
                     try:
-                        g = _put(pr, st, sp, side(fe), pinned | {at}, later, e)
+                        g = _put(pr, st, sp, side(fe), pinned | {at}, later, e, keep)
                         put[g] = sp["id"]
                         got.add(sp["id"])
                         continue
@@ -203,7 +220,7 @@ def _one(pr: Printer, st: State, e: dict, pinned: set, later: list, spools: list
             sp, into = _spool_for(fe, e["prefer"], need(fe), spools, taken | got, pr, side(fe)) if fe else None, None
             if not sp:
                 raise _Missing()
-        g = _put(pr, st, sp, side(fe), pinned, later, e, into)
+        g = _put(pr, st, sp, side(fe), pinned, later, e, keep, into)
         put[g] = sp["id"]
         got.add(sp["id"])
     raise _Missing()

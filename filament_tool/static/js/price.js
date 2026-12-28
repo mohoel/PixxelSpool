@@ -28,8 +28,9 @@ const priceable = (p) => p.state !== "failed" && p.grams > 0 && p.cost != null;
 
 function openPrice(x) {
   const costs = cents(x.cost + (x.power_cost || 0)), mins = priceMin(x), idea = () => priceIdea(x);
+  const why = () => L(x.power_cost ? "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice." : "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.", money(priceHour()));
   let v = priceFor(x), said = "", wait;
-  const w = winFrame("pricedlg", `<div class="prhead">${x.pic ? `<img src="${esc(x.pic)}" alt="">` : ""}<div class="grow"><h3>${esc(L("Price for others"))} ${ihelp(L(x.power_cost ? "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice." : "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.", money(priceHour())))}</h3>
+  const w = winFrame("pricedlg", `<div class="prhead">${x.pic ? `<img src="${esc(x.pic)}" alt="">` : ""}<div class="grow"><h3>${esc(L("Price for others"))} ${ihelp(why())}</h3>
       <div class="sub">${esc([x.name, gkg(x.grams), (x.minutes > 0 ? "" : "≈ ") + fmtMin(Math.max(1, Math.round(mins)))].filter(Boolean).join(" · "))}</div></div></div>
     <div class="prpick"><button type="button" class="prstep" data-pr="less" aria-label="${esc(L("Decrease"))}">−</button><div class="prnum"><button type="button" class="prsum" data-pr="type" title="${esc(L("Enter price"))}"></button></div><button type="button" class="prstep" data-pr="more" aria-label="${esc(L("Increase"))}">+</button></div>
     <div class="prsay" role="status"></div>
@@ -42,9 +43,11 @@ function openPrice(x) {
     const was = [...el.querySelectorAll("i")].map((i) => i.dataset.c), up = +el.dataset.v < v; el.dataset.v = v; el.setAttribute("aria-label", text);
     const next = [...text]; el.innerHTML = next.map((c, i) => { const old = was[was.length - next.length + i]; return `<i data-c="${esc(c)}" aria-hidden="true"${was.length && old !== c && /\d/.test(c) ? ` class="${up ? "up" : "down"}"` : ""}>${esc(c)}</i>`; }).join("");
   };
+  const fit = () => { sum.style.fontSize = ""; const k = (box.clientWidth - 12) / [...sum.children].reduce((n, i) => n + i.getBoundingClientRect().width, 0); if (k < 1) sum.style.fontSize = `${Math.floor(46 * k)}px`; };      // a long amount gets smaller, never cut
   const draw = () => {
     const keep = cents(v - costs), all = Math.max(v, costs) || 1, less = keep < 0;
-    digits(sum, money(v));
+    digits(sum, money(v)); fit();
+    const hint = q(".prhead .ihelp"); if (hint) hint.dataset.ihelp = why();
     q(".prsay").innerHTML = said ? `<span class="sub">${esc(said)}</span>` : v === idea() ? `<span class="sub">${esc(L("Suggestion"))}</span>`
       : less || !(mins > 0) ? `<button type="button" class="link" data-pr="idea">${esc(L("Suggestion {0}", money(idea())))}</button>` : `<button type="button" class="link" data-pr="always">${esc(L("Always use this"))}</button>`;
     q(".prbar .f").style.flexGrow = x.cost / all; q(".prbar .e").style.flexGrow = (x.power_cost || 0) / all; q(".prbar .e").hidden = !(x.power_cost > 0); q(".prbar .k").style.flexGrow = Math.max(0, keep) / all; q(".prbar .k").hidden = keep <= 0;
@@ -63,7 +66,7 @@ function openPrice(x) {
   const type = () => {
     const inp = document.createElement("input"); let over = false;
     Object.assign(inp, { className: "prin", value: v.toLocaleString(NUMLOC(), { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 }), inputMode: "decimal", autocomplete: "off" }); inp.setAttribute("aria-label", L("Price for others"));
-    const end = (take) => { if (over) return; over = true; const n = parseFloat(inp.value.replace(/\s/g, "").replace(",", ".")); inp.remove(); sum.hidden = false; if (take && n >= 0 && cents(n) !== v) set(n); };
+    const end = (take) => { if (over) return; over = true; const n = parseFloat(plainNum(inp.value)); inp.remove(); sum.hidden = false; if (take && n >= 0 && cents(n) !== v) set(n); };
     inp.onblur = () => end(true);
     inp.onkeydown = (e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(e.key === "Enter"); sum.focus(); } };
     sum.hidden = true; box.append(inp); inp.focus(); inp.select();

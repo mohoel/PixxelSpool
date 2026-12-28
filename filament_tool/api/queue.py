@@ -22,7 +22,7 @@ def _queue_printers() -> list:
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "nozzles": noz,
                     "online": bool(t and t.state.get("status") == "connected"), "state": jb.get("state") or "",
                     "left_min": jb.get("remaining_min") or 0, "job": jb.get("name") or "",
-                    "pending": control.starting(pid) or pid in printfiles.reprinting, "known": bool(t and bambu.startable(t)),
+                    "pending": control.starting(pid) or pid in printfiles.reprinting, "updating": bool(t and bambu.updating(snap)), "known": bool(t and bambu.startable(t)),
                     "module": bambu.module_there(t)})
     return out
 
@@ -76,7 +76,7 @@ def view(load: bool = True) -> dict:
     return {"entries": out, "load": put, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "said_empty": planned.said_empty(p["id"]),
                                           "state": p["state"], "job": p["job"], **pl["printers"][p["id"]],
                                           "sending": printfiles.sending_q.get(p["id"]), "starting": p["id"] not in printfiles.sending_q and p["pending"],
-                                          "module": p["module"]} for p in prs]}
+                                          "module": p["module"], "updating": p["updating"]} for p in prs]}
 
 
 @router.get("/api/queue")

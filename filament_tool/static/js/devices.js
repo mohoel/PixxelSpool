@@ -178,7 +178,7 @@ function fillBbForm(p) {
 // refresh the list when a printer's connection state changed (overview updates come often)
 let bbSig = "";
 function drawBambuInfo() {
-  const sig = JSON.stringify((overview?.printers || []).map((p) => [p.id, p.status, p.detail]));
+  const sig = JSON.stringify([(overview?.printers || []).map((p) => [p.id, p.status, p.detail]), (printerData?.printers || []).map((p) => [p.id, p.updating])]);      // and how far the firmware is
   if (sig === bbSig) return;
   bbSig = sig;
   if (view === "tools" || document.body.classList.contains("wizopen")) loadBambuCfg();

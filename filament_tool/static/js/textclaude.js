@@ -25,7 +25,7 @@ async function tcText() {
   const wish = TC.wish.trim() || L("(your wish)"), size = parseFloat(plainNum(TC.size));
   if (model) out.push(L("Design the following with 3D Builds. I will print it myself."), `${L("What I want:")}\n${wish}${size > 0 ? `\n${L("Maximum size: {0} mm", size.toLocaleString(LOCALE))}` : ""}${TC.fit.trim() ? `\n${L("It has to fit: {0}", TC.fit.trim())}` : ""}`);
   else out.push(wish, L("The data below comes from PixxelSpool, the app that keeps track of my filament for Bambu Lab printers. It is from {0} and does not change by itself.", day));
-  if (on.has("printer") && (model ? p : tcPrinters().length)) out.push(`${L("My printer:")} ${(model ? [p] : tcPrinters()).map(tcPrinterLine).join("\n")}`);
+  if (on.has("printer") && (model ? p : tcPrinters().length)) out.push(`${tcPrinters().length > 1 && !model ? `${L("My printers:")}\n` : `${L("My printer:")} `}${(model ? [p] : tcPrinters()).map(tcPrinterLine).join("\n")}`);
   if (on.has("colors")) {
     const more = model && TC.from !== "some" ? tcLoose(p).map((r) => (on.has("prices") ? [...r, ""] : r)) : [], l = colorList({ spools: tcSpools(), ams: true, price: on.has("prices"), more });
     listed = l.n > 0 || more.length > 0;
@@ -47,19 +47,19 @@ async function tcText() {
 let tcWin = null;
 function openTextClaude() {
   if (tcWin) return;
-  const w = tcWin = winFrame("claudedlg", '<div class="tcbody"></div>', { x: true, back: true, name: L("Text for Claude") }), body = w.box.querySelector(".tcbody");
+  const w = tcWin = winFrame("claudedlg", '<div class="tcbody"></div>', { x: true, back: true, name: L("Text for Claude"), from: $("#catmenu .morebtn") }), body = w.box.querySelector(".tcbody");
   w.then(() => { tcWin = null; });
   const chip = (attr, on, t, dot = "", sub = "") => `<button type="button" class="tcchip${on ? " on" : ""}" ${attr} aria-pressed="${on}">${dot}${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
-  let turn = 0, text = "";
+  let turn = 0, text = "", find = "", first = new Set(TC.picked);      // first: chosen before, they do not jump while one chooses
   const preview = async () => {
     const me = ++turn, t = await tcText(); if (me !== turn || tcWin !== w) return;
     text = t; const pre = body.querySelector(".tcpre"), n = body.querySelector(".tclen"); if (!pre) return;
     pre.textContent = t; const long = t.length > TC_MOST; n.classList.toggle("bad", long);
     n.textContent = long ? L("The text is too long: {0} characters. Leave something out.", t.length.toLocaleString(LOCALE)) : "";
-    body.querySelector("[data-tccopy]").disabled = long || !TC.wish.trim();
+    body.querySelector("[data-tccopy]").disabled = long;
   };
   const draw = () => {
-    const model = TC.kind === "model", ps = tcPrinters(), on = TC.on[TC.kind], colors = [...new Map(tcStock().map((s) => [s.product_id, s])).values()].sort((a, b) => a.line.localeCompare(b.line, LANG) || cname(a).localeCompare(cname(b), LANG));
+    const model = TC.kind === "model", ps = tcPrinters(), on = TC.on[TC.kind], colors = [...new Map(tcStock().map((s) => [s.product_id, s])).values()].sort((a, b) => first.has(b.product_id) - first.has(a.product_id) || a.line.localeCompare(b.line, LANG) || cname(a).localeCompare(cname(b), LANG)).filter((s) => find.toLowerCase().split(/\s+/).every((w) => `${s.line} ${cname(s)}`.toLowerCase().includes(w)));
     const seg = (name, vals, cur, attr) => `<div class="seg on-always" role="group" aria-label="${esc(name)}">${vals.map(([k, t]) => `<button type="button" ${attr}="${k}" class="${k === cur ? "on" : ""}" aria-pressed="${k === cur}">${esc(t)}</button>`).join("")}</div>`;
     patchHtml(body, `<h3>${esc(L("Text for Claude"))}</h3><p class="sub tcintro">${esc(L("Copy it and paste it into Claude. PixxelSpool sends nothing."))}</p>
       <div class="tccols"><div class="tcin">${seg(L("What do you want?"), [["model", L("Design a 3D model")], ["ask", L("Ask something")]], TC.kind, "data-tckind")}
@@ -67,11 +67,10 @@ function openTextClaude() {
         <div class="tcchips">${TC_IDEAS().map((t) => chip(`data-tcidea="${esc(t)}"`, false, t)).join("")}</div>
         ${model ? `${ps.length > 1 ? `<h4>${esc(L("Printer"))}</h4>${seg(L("Printer"), ps.map((p) => [p.id, srName(p)]), tcPrinter()?.id, "data-tcprn")}` : ""}
           <h4>${esc(L("Colors"))}</h4>${seg(L("Colors"), [["ams", L("In the AMS")], ["all", L("All")], ["some", L("Choose")]], TC.from, "data-tcfrom")}
-          ${TC.from === "some" ? `<div class="tcchips tccolors">${colors.map((s) => chip(`data-tcprod="${s.product_id}"`, TC.picked.has(s.product_id), cname(s), sw(s), s.line)).join("")}</div>` : ""}
           <div class="tcsize"><label><span>${esc(L("Maximum size"))}</span><span class="tcmm"><input type="text" inputmode="decimal" maxlength="6" data-tcsize value="${esc(TC.size)}" placeholder="–"> mm</span></label>
           <label><span>${esc(L("Has to fit"))}</span><input type="text" maxlength="200" data-tcfit value="${esc(TC.fit)}" placeholder="${esc(L("e.g. a 25 mm table top"))}"></label></div>` : ""}
         <h4>${esc(L("Data in the text"))}</h4><div class="tcchips">${TC_DATA().map(([k, t]) => chip(`data-tcdata="${k}"`, on.has(k), t)).join("")}</div></div>
-      <div class="tcout"><h4>${esc(L("Preview"))}</h4><pre class="tcpre" tabindex="0"></pre></div></div>
+      <div class="tcout">${model && TC.from === "some" ? `<div class="tcpick"><div class="tcfind"><h4>${esc(L("Choose colors"))}</h4><input type="search" data-tcfind value="${esc(find)}" placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></div><div class="tcchips tccolors">${colors.map((s) => chip(`data-tcprod="${s.product_id}" data-k="c${s.product_id}"`, TC.picked.has(s.product_id), cname(s), sw(s), s.line)).join("") || `<p class="sub">${esc(L("Nothing found"))}</p>`}</div></div>` : ""}<h4>${esc(L("Preview"))}</h4><pre class="tcpre" tabindex="0"></pre></div></div>
       <p class="tclen" role="status"></p><div class="tcfoot"><button type="button" class="primary" data-tccopy>${esc(L("Copy"))}</button></div>`);
     const ta = body.querySelector(".tcwish"); if (ta.value !== TC.wish) ta.value = TC.wish;
     preview();
@@ -80,24 +79,25 @@ function openTextClaude() {
     const model = TC.kind === "model", step = (n, t, sub = "") => `<li><i>${n}</i><span class="grow">${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</span></li>`;
     body.innerHTML = `<div class="tcdone"><svg class="tcok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.2l3 3.2 6-6.4"/></svg><h3 tabindex="-1">${esc(L("Copied"))}</h3></div>
       <ol class="fwsteps">${model ? step(1, L("Paste it into Claude"), L("3D Builds needs a paid plan.")) + step(2, L("Download the model as 3MF"), "Build it › Download 3MF") + step(3, L("Open it in Bambu Studio, assign the colors and slice")) + step(4, L("Export the sliced file and add it to the print queue"), "Export plate sliced file")
-        : step(1, L("Paste it into Claude")) + step(2, L("The data is from today. Copy it anew when something has changed."))}</ol>
+        : step(1, L("Paste it into Claude"))}</ol>${model ? "" : `<p class="sub tcday">${esc(L("The data is from today. Copy it anew when something has changed."))}</p>`}
       <div class="tcfoot two"><button type="button" data-tcback>${esc(L("Back"))}</button><button type="button" class="primary" data-ox>${esc(L("Done"))}</button></div>`;
     body.querySelector("h3").focus({ preventScroll: true });
   };
   w.box.addEventListener("input", (e) => {
-    if (e.target.matches(".tcwish")) TC.wish = e.target.value; else if (e.target.matches("[data-tcsize]")) TC.size = e.target.value; else if (e.target.matches("[data-tcfit]")) TC.fit = e.target.value; else return;
+    if (e.target.matches(".tcwish")) TC.wish = e.target.value; else if (e.target.matches("[data-tcsize]")) TC.size = e.target.value; else if (e.target.matches("[data-tcfit]")) TC.fit = e.target.value; else if (e.target.matches("[data-tcfind]")) { find = e.target.value.trim(); draw(); return; } else return;
     preview();
   });
   w.box.addEventListener("click", (e) => {
     const b = e.target.closest("button"), d = b?.dataset; if (!b) return;
-    if ("tckind" in d) TC.kind = d.tckind; else if ("tcprn" in d) TC.printer = d.tcprn; else if ("tcfrom" in d) TC.from = d.tcfrom;
+    if ("tckind" in d) TC.kind = d.tckind; else if ("tcprn" in d) TC.printer = d.tcprn; else if ("tcfrom" in d) { TC.from = d.tcfrom; find = ""; first = new Set(TC.picked); }
     else if ("tcprod" in d) { const id = +d.tcprod; TC.picked.has(id) ? TC.picked.delete(id) : TC.picked.add(id); }
     else if ("tcdata" in d) { const s = TC.on[TC.kind]; s.has(d.tcdata) ? s.delete(d.tcdata) : s.add(d.tcdata); }
     else if ("tcidea" in d) { TC.wish = d.tcidea.replace(/\s?…$/, " "); draw(); const ta = body.querySelector(".tcwish"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); return; }
+    else if ("tccopy" in d && !TC.wish.trim()) { const ta = body.querySelector(".tcwish"); ta.focus(); if (!calmOn()) ta.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), 340); return; }
     else if ("tccopy" in d) return Promise.resolve(copyText(text, null)).then((ok) => { if (ok && tcWin === w) after(); });
     else if ("tcback" in d) { body.innerHTML = ""; } else return;
     draw();
   });
-  draw();
+  draw(); if (matchMedia("(pointer: fine)").matches) body.querySelector(".tcwish").focus({ preventScroll: true });
 }
 $("#catclaude").onclick = openTextClaude;
