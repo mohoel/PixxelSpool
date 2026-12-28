@@ -56,13 +56,18 @@ async function openLoad() {
   const c = loadWin = { prints: ls.reduce((n, l) => n + l.prints, 0), pids: ls.map((l) => l.printer), out: {}, came: {}, swap: {}, told: {}, unload: {}, later: [], tall: [0, 0], back: new Set(), at: null, flash: null, note: "", shown: "",
     put: ls.flatMap((l) => l.put.map((x) => ({ ...x, printer: l.printer, until: x.printing && l.until ? (queueData.at || Date.now()) + l.until * 6e4 : 0 }))) };
   c.begun = c.put.length < 2; c.done = new Set(loadGoes().filter((x) => x.in).map((x) => x.spool));
-  const name = L("Put in the spools"), w = c.win = winFrame("loaddlg loadqueue", `<div class="ldhalo" aria-hidden="true"></div><canvas aria-hidden="true"></canvas><div class="ldtags" aria-hidden="true"></div>
+  const name = L("Put in the spools"), w = c.win = winFrame("loaddlg loadqueue", `<div class="ldhalo" aria-hidden="true"></div><canvas aria-hidden="true"></canvas><div class="ldtags" aria-hidden="true"></div><div class="ldflat"></div>
     <div class="ldtop"><button type="button" class="ldpill srglass" data-ox aria-label="${esc(L("Close"))}">${icoSvg("x")}<span>${esc(name)}</span></button></div>
+    <div class="ldmode srglass" role="group" aria-label="${esc(L("View"))}"><i></i><button type="button" data-ldview="3d">3D</button><button type="button" data-ldview="2d">2D</button></div>
     <div class="ldcard srglass"><div class="lddots"></div><div class="ldbody" aria-live="polite"></div></div>`, { layer: "loadwrap", back: true, name });
   const cv = w.box.querySelector("canvas"), card = w.box.querySelector(".ldcard");
   c.outs = [...new Set(c.put.map((x) => x.out).filter(Boolean))];
-  try { c.scene = Loading.scene(cv); } catch (e) { console.warn(e); }
-  if (c.scene) { c.scene.tags = loadPlace; c.scene.day(!isDark(), true); } else { w.box.classList.add("flat"); cv.remove(); }
+  // two views as in the window before a print (loading.js), with the same choice kept on this device. The 3D is built only when it is shown
+  c.flat = Loading.flat(w.box.querySelector(".ldflat")); c.two = pref("loadView", "3d") === "2d";
+  const build = () => { try { c.scene = Loading.scene(cv); } catch (e) { console.warn(e); } if (c.scene) { c.scene.tags = loadPlace; c.scene.day(!isDark(), true); } else { c.two = true; cv.remove(); w.box.querySelector(".ldmode").remove(); } };
+  const face = () => { w.box.classList.toggle("flat", c.two); c.scene?.sleep(c.two); for (const b of w.box.querySelectorAll("[data-ldview]")) b.setAttribute("aria-pressed", String((b.dataset.ldview === "2d") === c.two)); };
+  const view = (v) => { if (c.two === (v === "2d")) return; c.two = v === "2d"; if (!document.body.classList.contains("demoing")) setPref("loadView", v); if (!c.two && !c.scene) build(); face(); w.box.style.cursor = ""; loadRoom(); loadDraw(); };
+  if (!c.two) build(); face();
   const sized = new ResizeObserver(loadRoom), theme = new MutationObserver(() => c.scene?.day(!isDark())), seen = () => { if (!document.hidden) { c.scene?.wake(); loadDraw(); } };
   sized.observe(w.box); sized.observe(card); theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); document.addEventListener("visibilitychange", seen);
   loadDraw(); loadTell();
@@ -71,9 +76,10 @@ async function openLoad() {
   w.then(() => { c.tick.forEach(clearInterval); clearTimeout(c.next); clearTimeout(c.look); sized.disconnect(); theme.disconnect(); document.removeEventListener("visibilitychange", seen); loadWin = null;
     api("api/queue/load", { method: "POST", body: { slots: [], win: loadMe } }).catch(() => 0); loadQueue(); });
   // the slot of another one tapped in the picture: that one comes first
-  const under = (e) => { if (!c.scene || !c.begun || !c.at || c.flash || e.target.closest(".ldcard, .ldtop")) return null; const r = w.box.getBoundingClientRect(), g = c.scene.hit(e.clientX - r.left, e.clientY - r.top); return g == null ? null : loadGoes().find((x) => !x.in && loadGid(x) === g && x.spool !== c.at) || null; };
-  w.box.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") { const x = under(e); w.box.style.cursor = x ? "pointer" : ""; c.scene?.hover(x ? loadGid(x) : null); } });
+  const under = (e) => { if (!c.begun || !c.at || c.flash || e.target.closest(".ldcard, .ldtop, .ldmode")) return null; const r = w.box.getBoundingClientRect(), bar = e.target.closest(".ldbar"), g = c.two ? bar && +bar.dataset.gid : c.scene.hit(e.clientX - r.left, e.clientY - r.top); return g == null ? null : loadGoes().find((x) => !x.in && loadGid(x) === g && x.spool !== c.at) || null; };
+  w.box.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !c.two) { const x = under(e); w.box.style.cursor = x ? "pointer" : ""; c.scene?.hover(x ? loadGid(x) : null); } });
   w.box.addEventListener("click", (e) => {
+    const v = e.target.closest("[data-ldview]"); if (v) return view(v.dataset.ldview);
     const x = under(e); if (x) { c.at = c.pick = x.spool; c.note = ""; return loadDraw(); }
     const back = e.target.closest("[data-ldback]"), b = e.target.closest("[data-ld]");
     if (back) { back.disabled = true; back.classList.add("on"); return orSay(api(`api/spools/${back.dataset.ldback}/return`, { method: "POST" }).then(refresh)); }
@@ -127,10 +133,12 @@ function loadPlace() {      // the signs with the names float before the housing
 }
 // the picture fills what the card leaves free: beside it when the window is low. While the steps change it stays where it is, the highest card counts
 function loadRoom() {
-  const c = loadWin; if (!c?.scene) return;
+  const c = loadWin; if (!c) return;
   const W = c.win.box.clientWidth, H = c.win.box.clientHeight, r = c.win.box.querySelector(".ldcard").getBoundingClientRect(), b = c.win.box.getBoundingClientRect(), step = !!c.at && c.begun, k = `${W}x${H}${step}`;
   c.tall = [k, Math.max(c.tall[0] === k ? c.tall[1] : 0, Math.min(H * 0.62, H - (r.top - b.top)))];
-  Object.assign(c.scene.pad, r.left - b.left > W * 0.4 ? { l: 0, r: W - (r.left - b.left), t: 48, b: 26 } : { l: 0, r: 0, t: 72, b: c.tall[1] + 28 }); c.scene.wake();
+  const beside = r.left - b.left > W * 0.4, top = 76 + (W <= 700 && document.body.classList.contains("demoing") ? 34 : 0);      // in a preview its sign stands above the title (demos.css)
+  Object.assign(c.flat.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 76, b: 14 } : { l: 0, r: 0, t: top, b: c.tall[1] + 16 }); c.flat.fit(); if (!c.scene) return;
+  Object.assign(c.scene.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 48, b: 26 } : { l: 0, r: 0, t: 72, b: c.tall[1] + 28 }); c.scene.wake();
 }
 function loadScene(goes, x, what) {
   const c = loadWin, slots = {}, mark = {}, box = c.win.box, all = !x || !c.begun, no = (u, i) => (u.slots.length > 1 ? i + 1 : "");
@@ -139,14 +147,22 @@ function loadScene(goes, x, what) {
   for (const y of goes) { const g = loadGid(y); if (y.in) mark[g] = "ok"; else if (!c.begun || y.spool === x?.spool) mark[g] = "now"; }
   const g = x && loadGid(x), s = x && loadSpool(x.spool), there = x && loadTray(x), nozzle = (u) => (u.side ? ` · ${esc(L(u.side === 1 ? "left nozzle" : "right nozzle"))}` : "");
   if (!all && !x.in && s && ["reading", "ask"].includes(what)) slots[g] = loadLook(s);
-  if (!c.scene) {      // without 3D: the slots as a row of circles
-    let el = box.querySelector(".ldflat"); if (!el) { el = document.createElement("div"); el.className = "ldflat"; box.querySelector(".ldtags").before(el); }
-    return patchHtml(el, c.units.map((u) => `<div class="ldrow"><small>${esc(u.name)}${nozzle(u)}</small><div>${u.slots.map((y, i) => `<span class="ldcell ${mark[y.gid] || ""}">${slots[y.gid] ? sw(slots[y.gid].hex) : '<span class="swatch none"></span>'}<i>${no(u, i)}</i></span>`).join("")}</div></div>`).join(""));
-  }
+  if (c.two) return loadBars(goes, x, what);
   c.scene.units(c.units);
   const tags = box.querySelector(".ldtags"), html = c.units.map((u) => `<span class="ldsign" data-unit="${u.slots[0].gid}">${esc(u.name)}${u.side ? `<i>${esc(L(u.side === 1 ? "left nozzle" : "right nozzle"))}</i>` : ""}</span>`).join(""); if (c.signs !== html) { c.signs = html; tags.innerHTML = html; }
   c.scene.show({ slots, air: !all && what === "in" && there && s ? { gid: g, look: loadLook(s) } : null, lift: !all && what === "out" ? g : null, mark, eye: x ? g : undefined, all, dark: isDark() });
   loadPlace();
+}
+
+// the quiet view (loadflat.js): the slots as bars in the colors of their spools. Those still to do can be tapped, as in the picture
+function loadBars(goes, x, what) {
+  const c = loadWin, ts = loadTrays();
+  c.flat.draw(c.units.map((u) => ({ name: u.name, at: u.side ? L(u.side === 1 ? "left nozzle" : "right nozzle") : "", slots: u.slots.map(({ gid }, i) => {
+    const t = ts.find((y) => loadGid(y) === gid), y = goes.find((z) => loadGid(z) === gid), on = c.begun && !!y && y.spool === x?.spool, there = !isEmptyTray(t) && !c.out[gid] ? t.spool || t : null;
+    const now = !y || y.in ? "" : on ? what : c.begun ? "" : loadStage(y), state = y?.in ? "ok" : { in: "in", out: "out", stuck: "stuck", feeding: "read", reading: "read" }[now] || "", roll = y && ["in", "reading", "ask"].includes(now) ? loadSpool(y.spool) : there;
+    const rest = !roll ? null : roll === t ? (t.remain >= 0 ? t.remain : null) : restOf(roll)?.pct ?? null, name = !roll ? L("free") : roll === t ? t.type || "?" : cname(roll);
+    return { gid, no: u.slots.length > 1 ? String(i + 1) : "", roll, pct: rest, state, name, label: `${traySlot(t.name, t.printer)}: ${name}${rest == null ? "" : `, ${Math.round(rest)} %`}`, on, pick: c.begun && !c.flash && !!y && !y.in, dim: c.begun && !!x && !y };
+  }) })));
 }
 
 // ------------------------------------------------------------ the card

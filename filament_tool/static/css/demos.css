@@ -4,10 +4,10 @@
 body.demoing { --lowgap: 56px; }
 /* what an example cannot show: the print in 3D, downloading and removing the file, its tags, "Don't show again" */
 body.demoing :is(.v3dbtn, .rpdots, .markrow, .noask) { display: none !important; }
-.dlg.dlg.demoqueue { position: relative; width: min(640px, 100%); } .dlg.dlg.demoqueue > .sheetx { position: absolute; top: 14px; right: 14px; z-index: 2; margin: 0; }
+.dlg.dlg.demoqueue { position: relative; width: min(640px, 100%); } :is(.dlg.dlg.demoqueue, .dlg.dlg.demowhy) > .sheetx { position: absolute; top: 14px; right: 14px; z-index: 2; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
 .demoqueue > .qcard { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; } .demoqueue > .qcard > .qhead { min-height: 36px; padding-right: 46px; } .demoqueue.noadd .filebtn { display: none; }
 .demoqueue > .demohint { min-height: 2.8em; margin: 14px 2px 0; line-height: 1.4; }
 .dlg.orderdlg.ordnew.clockdlg.democlock { width: min(560px, 100%); } .democlock .clockcard { margin-top: 12px; } .democlock .clockpick { width: 100%; }
 @media (max-width: 700px) { :root body.demoing #toast { bottom: auto; top: calc(var(--sa-top, 0px) + 50px); } body.demoing .loaddlg :is(.ldtop, .ldmode) { top: calc(var(--sa-top, 0px) + 52px); } }      /* not over what it speaks of */
-.dlg.orderdlg.demowhy { position: relative; width: min(460px, 100%); } .demowhy > .sheetx { position: absolute; top: 14px; right: 14px; margin: 0; } .demowhy .demohint { min-height: 2.8em; margin: 18px 0 0; line-height: 1.4; }
+.dlg.orderdlg.demowhy { position: relative; width: min(460px, 100%); } .demowhy .demohint { min-height: 2.8em; margin: 18px 0 0; line-height: 1.4; }
 .dwhead { display: flex; align-items: center; gap: 14px; margin: 0 44px 18px 0; } .dwhead img { flex: none; width: 84px; height: 72px; object-fit: contain; border-radius: 16px; background: var(--srfill); } .dwhead b { display: block; font-size: 19px; line-height: 1.25; letter-spacing: -.018em; } .demowhy .why { min-height: 96px; }
