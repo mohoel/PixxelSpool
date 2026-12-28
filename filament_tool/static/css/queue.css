@@ -121,7 +121,7 @@
 .habline > :first-child { color: var(--ink); }
 .habline .habtitle { white-space: nowrap; }
 .habline .habwarn, .habline .habadv { color: var(--warn-ink); }
-.habline .habwarn .ihelp { color: inherit; vertical-align: -5px; }
+.habline .habwarn .ihelp { color: inherit; }
 .habline .habwarn .nowrap { white-space: nowrap; }
 .habline .habadv a { color: var(--accent-ink); white-space: nowrap; }
 .habline .ohint { display: block; margin-top: 2px; }
