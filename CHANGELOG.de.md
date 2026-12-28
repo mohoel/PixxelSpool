@@ -32,6 +32,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - In der letzten Minute eines Drucks steht jetzt „gleich fertig“ statt „noch 1 min“.
 - **Home Assistant:** Das Bild eines Drucks zeigt die Farben, in denen wirklich gedruckt wird, nicht die aus der Datei.
 - Die Seite ist auf langsamen Geräten und bei großem Lager schneller da: Die Startanimation hält sie nicht mehr auf, und der Browser hat weniger zu tun.
+- **Meldungen des Druckers duzen dich jetzt,** wie der Rest von PixxelSpool. Bambu Lab schreibt sie auf Deutsch mit „Sie“.
 - Die Meldung über einen nicht fertigen Druck fragt jetzt, was los war, statt nach dem Wiegen der Reste. Das Wiegen bleibt: in der Karte des Drucks unter „Mengen ändern“.
 
 ### Behoben

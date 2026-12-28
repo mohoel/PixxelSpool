@@ -33,6 +33,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Home Assistant:** the picture of a print shows the colors it is really printed in, not those of the file.
 - The page opens faster on slow devices and with a large storage: the opening animation no longer holds it up, and the browser has less to do.
 - The message about a print that was not finished now asks what happened instead of asking you to weigh the leftovers. Weighing is still there: in the print’s card under “Change amounts”.
+- **German:** The printer's messages now say “du” like the rest of PixxelSpool. Bambu Lab writes them with “Sie”.
 
 ### Fixed
 - **“Setting up storage” was black and torn apart:** the window with the short film filled the whole screen, in the setup wizard and at the “?” of the storage. It is a normal window again.
