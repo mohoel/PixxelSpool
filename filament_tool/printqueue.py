@@ -230,6 +230,11 @@ def unclear(conn: sqlite3.Connection, printer: str) -> None:
     conn.execute("UPDATE queue SET clear = NULL WHERE printer = ?", (printer,))
 
 
+def forgot(conn: sqlite3.Connection, printer: str) -> None:
+    """After an update the printer does not know its last print any more: the build plate is as empty as it was said."""
+    conn.execute("UPDATE queue SET clear = '' WHERE printer = ? AND clear IS NOT NULL", (printer,))
+
+
 def watched(conn: sqlite3.Connection, printer: str, now: float) -> None:
     """The printer was in view until now, nothing was printed on it since the build plate was said to be empty."""
     conn.execute("UPDATE queue SET seen = ? WHERE printer = ? AND clear IS NOT NULL", (now, printer))

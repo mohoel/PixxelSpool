@@ -93,6 +93,7 @@ def _reported(state: dict) -> str:
 
 BACK = 60           # seconds a printer is there again without installing anything: gone after that has another reason
 AWAY = 15 * 60      # seconds a printer may be gone to restart after its update
+_ended: dict = {}     # printer -> when landed() told its update
 _runs: dict = {}      # printer -> {"from": version before, "at": when it was last seen installing}
 
 
@@ -127,7 +128,13 @@ def landed(pid: str, t) -> str:
     if not now or not r["from"] or _key(now) <= _key(r["from"]):       # its answer about the version can still be the old one
         return ""
     _runs.pop(pid, None)
+    _ended[pid] = time.monotonic()
     return now
+
+
+def just(pid: str) -> bool:
+    """An update was installed on it only just now: it restarted for that, and may have forgotten its last print."""
+    return time.monotonic() - max((_runs.get(pid) or {}).get("at", -AWAY - 1), _ended.get(pid, -AWAY - 1)) <= AWAY
 
 
 def check(state: dict, model: str) -> Optional[dict]:

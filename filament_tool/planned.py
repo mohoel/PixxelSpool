@@ -471,6 +471,11 @@ def _look(pid: str, rows: list, now: float) -> bool:
     updating = not b and firmware.run(pid, printers.get(pid)) and not _unseen(pid, seen, now)       # nothing prints meanwhile: as good as seen
     if not b and not updating and not free(pid):     # out of sight
         return False
+    if not b and not mark(pid) and any(e["clear"] for e in rows) and not _unseen(pid, seen, now) and firmware.just(pid):      # its last print is forgotten, nothing was printed
+        with db.session(write=True) as conn:
+            printqueue.forgot(conn, pid)
+        for e in rows:
+            e["clear"] = "" if e["clear"] else e["clear"]
     lost = b or _unseen(pid, seen, now)
     if not lost and now - seen < 60:
         return False

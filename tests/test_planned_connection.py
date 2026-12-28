@@ -295,24 +295,34 @@ def installs():
         c.execute("UPDATE queue SET start_at = start_at - ? WHERE id = ?", (planned.UPDATE_S + planned.WAIT_S + 60, q))
     go()
     ok("not forever", not row(q)["start_at"] and why() == bambu.UPDATING, (row(q), why()))
-    fresh()     # the last print has no id of its own: a gap would count as "something may have been printed", an update is none
-    t = machine()
-    t.raw["print"].update(task_id="0", subtask_id="0")
-    q = plan(now=False)
-    clock = planned.time
-    planned.time = later = Clock()
-    try:
-        with db.session(write=True) as c:
-            c.execute("UPDATE queue SET start_at = ? WHERE id = ?", (later.time() + 60, q))
-        t.raw["print"]["upgrade_state"] = {"dis_state": 2, "progress": "5"}
-        for _ in range(40):
-            later.go(30)
-            go()
-        t.raw["print"]["upgrade_state"] = {"dis_state": 0}
-        go()
-        ok("twenty minutes of update, its last print without an id: it starts all the same", len(t.sent) == 1 and not why(), (row(q), why()))
-    finally:
-        planned.time = clock
+    # the last print has no id of its own: a gap would count as "something may have been printed", an update is none
+    for what, before, after in (("its last print without an id", {"task_id": "0", "subtask_id": "0"}, {}),
+                                ("its last print forgotten in the restart", {}, {"task_id": "0", "subtask_id": "0", "subtask_name": "", "gcode_file": "", "gcode_state": "IDLE"})):
+        for update in (True, False) if after else (True,):
+            fresh()
+            planned.firmware._ended.clear()
+            t = machine()
+            t.raw["print"].update(before)
+            q = plan(now=False)
+            clock = planned.time
+            planned.time = planned.firmware.time = later = Clock()
+            try:
+                with db.session(write=True) as c:
+                    c.execute("UPDATE queue SET start_at = ? WHERE id = ?", (later.time() + 60, q))
+                if update:
+                    t.raw["print"]["upgrade_state"] = {"dis_state": 2, "progress": "5"}
+                for _ in range(40 if update else 1):
+                    later.go(30)
+                    go()
+                t.raw["print"].update(after, upgrade_state={"dis_state": 0})
+                later.go(31)
+                go()
+                if update:
+                    ok(f"twenty minutes of update, {what}: it starts all the same", len(t.sent) == 1 and not why(), (row(q), why()))
+                else:
+                    ok("forgotten without an update: it was off, it does not start", not t.sent, (row(q), why()))
+            finally:
+                planned.time = planned.firmware.time = clock
 
 
 for f in (lost, holder, error, meanwhile, restarted, between, calib, removed, atonce, installs):
