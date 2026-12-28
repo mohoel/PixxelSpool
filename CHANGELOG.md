@@ -17,10 +17,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **What happened?** After a print that was not finished, the printer’s card asks once what went wrong: spaghetti, came loose, warping, and more under “All reasons”. One tap answers it, with one piece of advice; if the printer reported the reason itself, it is already there. “Nothing wrong” does not count as a failed print. You can add or change the reason later in the print’s card, also for a finished print that came out badly, and the statistics show what goes wrong most often and with which filament.
 - **Selling price.** Tap the costs of a print, afterwards or before printing it, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour for wear and your work. Change it with − and +, make it your rule with “Always use this”, and copy or share it. PixxelSpool never keeps for whom it was or whether it was paid.
 - **Put in the spools:** when a filament is missing in the AMS at the start of a print, PixxelSpool leads you from spool to spool: where it lies, which slot it goes into and which one has to come out for it. You see your AMS in 3D or, calmer, in 2D, and can choose another slot. What the printer recognizes ticks itself off; for spools without a Bambu tag PixxelSpool sends it the material. If filament is still in the nozzle, you unload it right there, and you load the external spool from here as well. When everything is in place already, “Show in the AMS” shows you where.
-- The print queue says which spools to put into the AMS for the next prints, all in one go: which slot, where they lie and which spool goes back. It ticks them off by itself. The window shows your AMS in 3D and leads from spool to spool.
-- A printer that installs its firmware shows how far it is. Until it is done PixxelSpool starts nothing on it and asks before it switches its plug off.
-- The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. In LAN-only mode you give PixxelSpool the file from Bambu Lab: it copies it over the network onto the printer’s SD card or USB stick, and deletes it again after the update if you like. The notice about it opens this window.
-- “Text for Claude” (Colors › •••): say what you want, tick which data goes along, and copy a finished text to paste into Claude, for a 3D model in your colors or a question about your filament. The text also tells Claude what PixxelSpool is, how the file has to be made and how it gets back into PixxelSpool. PixxelSpool sends nothing itself. Idea by @mohoel.
+- **Spools for the next prints:** The print queue says which spools to put into the AMS for the next prints, all in one go: which slot, where they lie and which spool goes back. It ticks them off by itself. The window shows your AMS in 3D and leads from spool to spool.
+- **Firmware being installed:** A printer that installs its firmware shows how far it is. Until it is done PixxelSpool starts nothing on it and asks before it switches its plug off.
+- **Updating the firmware:** The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. In LAN-only mode you give PixxelSpool the file from Bambu Lab: it copies it over the network onto the printer’s SD card or USB stick, and deletes it again after the update if you like. The notice about it opens this window.
+- **Text for Claude:** Under Colors › ••• say what you want, tick which data goes along, and copy a finished text to paste into Claude, for a 3D model in your colors or a question about your filament. The text also tells Claude what PixxelSpool is, how the file has to be made and how it gets back into PixxelSpool. PixxelSpool sends nothing itself. Idea by @mohoel.
 - **Edit jobs:** tap a print in the print queue and change it: another filament from the AMS or your storage, the printer, the start time, the number of copies, timelapse, bed leveling and flow dynamics. The picture shows the new colors where that is possible. Each print in the queue now also says where its filament lies.
 
 ### Changed
@@ -30,10 +30,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **“Preparing” instead of “Printing”** while the printer still measures its bed, heats or cleans the nozzle before the first layer, in Home Assistant too.
 - **Short messages on the pixel clock:** “Power failure” or “Filament empty” instead of a long sentence that stops halfway. The whole text is in the bell.
 - **Starting a print without scrolling:** the window now fits on a laptop. Tags, designer and license are below the picture, and “Start print” and “The build plate is empty” always stay in sight, also with many colors.
-- The last minute of a print now says “almost done” instead of “1 min left”.
+- **Almost done:** The last minute of a print now says “almost done” instead of “1 min left”.
 - **Home Assistant:** the picture of a print shows the colors it is really printed in, not those of the file.
-- The page opens faster on slow devices and with a large storage: the opening animation no longer holds it up, and the browser has less to do.
-- The message about a print that was not finished now asks what happened instead of asking you to weigh the leftovers. Weighing is still there: in the print’s card under “Change amounts”.
+- **Faster to open:** The page opens faster on slow devices and with a large storage: the opening animation no longer holds it up, and the browser has less to do.
+- **Print not finished:** The message about a print that was not finished now asks what happened instead of asking you to weigh the leftovers. Weighing is still there: in the print’s card under “Change amounts”.
 - **German:** The printer's messages now say “du” like the rest of PixxelSpool. Bambu Lab writes them with “Sie”.
 - **PixxelScale at a printer:** hang a spool on it and its card opens right with the beep, its weight counting along in it. Until now it only came after the measurement.
 
@@ -50,20 +50,20 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Print queue:** a copy counts, too, when the printer only begins after minutes.
 - **More ordered:** a spool that came from elsewhere days after the delivery no longer counts for the order when you raise its number.
 - **“Back” and Escape:** both now end choosing a new slot, and they close the hits of the search. On the phone “Back” left the page instead.
-- The card “New spool” closes on your other devices as soon as the spool is stored on one of them.
+- **New spool on several devices:** The card “New spool” closes on your other devices as soon as the spool is stored on one of them.
 - **Orders:** the statistics show the same sum as the order (cents were lost to rounding), the day and the number can be corrected in one go, and a color you noted three times counts down when one of them joins an order.
 - **Tidying up without a reserve:** with a color twice in the storage, dragging another spool onto its slot led to a plan that could not be carried out.
-- Small things: decimal commas in the weights of your own brands and in the scan pause, Enter in the password fields, the AMS mark no longer covers the color number, and print files with a line break in their name.
-- On phones, the grams and costs of a filament in a print’s card no longer break into two lines.
-- On a computer the page no longer becomes wider than the window for a moment when a card opens at the left.
-- Escape closes an open explanation (ⓘ) first, not the whole window.
-- The print queue says which similar color it takes, instead of calling the exact one missing.
-- The card of a printer stands beside the strip at the left, also when it is opened right after the page has loaded.
-- The search results at the top close when you tap somewhere else.
-- Restoring a backup asks for the password again after a typing mistake.
-- Adding spools by hand: a price you typed no longer carries over to the next color.
-- Spools whose tag says nothing about nozzle or drying no longer show empty rows.
-- A refill in the AMS: PixxelSpool only asks whether you took an empty spool when it has some to count down. Without one it only tells you that the refill now counts as opened and on a spool. If the refill was already in use before, “No” is the answer it suggests.
+- **Small things:** Decimal commas in the weights of your own brands and in the scan pause, Enter in the password fields, the AMS mark no longer covers the color number, and print files with a line break in their name.
+- **Grams and costs on phones:** On phones, the grams and costs of a filament in a print’s card no longer break into two lines.
+- **No jump on a computer:** On a computer the page no longer becomes wider than the window for a moment when a card opens at the left.
+- **Escape and explanations:** Escape closes an open explanation (ⓘ) first, not the whole window.
+- **Similar color in the queue:** The print queue says which similar color it takes, instead of calling the exact one missing.
+- **Card of a printer:** The card of a printer stands beside the strip at the left, also when it is opened right after the page has loaded.
+- **Search at the top:** The search results at the top close when you tap somewhere else.
+- **Restoring a backup:** Restoring a backup asks for the password again after a typing mistake.
+- **Price when adding spools:** A price you typed no longer carries over to the next color.
+- **Empty rows:** Spools whose tag says nothing about nozzle or drying no longer show empty rows.
+- **A refill in the AMS:** PixxelSpool only asks whether you took an empty spool when it has some to count down. Without one it only tells you that the refill now counts as opened and on a spool. If the refill was already in use before, “No” is the answer it suggests.
 - **Print again:** when PixxelSpool did not know which spool one color of a file was printed with last time, it suggested the spool of another color for it, for example orange for red.
 - **Print queue:** when the filament you chose for a print is not loaded, it is no longer printed in the color of the file. The queue says so, and the start window asks for the one you chose.
 
