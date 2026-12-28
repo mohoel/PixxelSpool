@@ -5,7 +5,7 @@ body.demoing { --lowgap: 56px; }
 /* the finger that shows where an example taps by itself (demoFinger) */
 .demofinger { position: fixed; z-index: 985; top: 0; left: 0; width: 0; height: 0; pointer-events: none; transition: opacity .25s; animation: demofin .3s; } .demofinger.out { opacity: 0; } @keyframes demofin { from { opacity: 0; } }
 .demofinger::before, .demofinger::after { content: ""; position: absolute; inset: -21px; border-radius: 50%; }
-.demofinger::before { background: rgba(255,255,255,.72); border: 2px solid #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.45), 0 6px 18px rgba(0,0,0,.4); transition: transform .18s; } .demofinger.down::before { transform: scale(.72); }
+.demofinger::before { background: rgba(255,255,255,.24); border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.25), 0 6px 18px rgba(0,0,0,.35); transition: transform .18s, background .18s; } .demofinger.down::before { transform: scale(.74); background: rgba(255,255,255,.55); }
 .demofinger::after { border: 3px solid var(--accent); opacity: 0; } .demofinger.down::after { animation: demoring .65s ease-out; } @keyframes demoring { from { opacity: 1; transform: scale(.7); } to { opacity: 0; transform: scale(2.1); } }
 /* what an example cannot show: the print in 3D, downloading and removing the file, its tags, "Don't show again" */
 body.demoing :is(.v3dbtn, .rpdots, .markrow, .noask) { display: none !important; }
