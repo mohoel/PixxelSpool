@@ -70,6 +70,27 @@ if got is not None:
 rules = [r for r in (STATIC / "css" / "strip.css").read_text(encoding="utf-8").split("}") if "tabmin" in r and ".srprinter" in r]
 ok("the rings glide to the middle", rules and not any("justify-content" in r for r in rules) and any("flex-grow: 1" in r for r in rules), rules)
 
+# Safari on the phone: the finger turns round while the toolbar grows, the probe is off by 25 px for a moment. That is no lost viewport (iPhone Duo,
+# visible height 0): moving everything fixed made the header and the bars jump
+got = js("pin", """
+var root = { style: { v: {}, setProperty(k, x) { this.v[k] = x; }, removeProperty(k) { delete this.v[k]; } } }, bar = { style: {}, contains: () => false }, probe = { style: {}, top: 0, setAttribute() {}, getBoundingClientRect() { return { top: this.top }; } };
+var document = { createElement: () => probe, documentElement: root, body: { append() {}, getElementsByTagName: () => [bar] }, activeElement: null }, getComputedStyle = () => ({ position: "fixed" });
+var on = {}, addEventListener = (n, f) => { on[n] = f; }, requestAnimationFrame = () => 1, performance = { now: () => 5000 }, MutationObserver = function () { this.observe = () => {}; }, innerHeight = 746;
+var window = { visualViewport: { height: 746, offsetTop: 25, scale: 1, addEventListener() {} } }, vv = window.visualViewport;
+""" + part("js/core.js", "(function pinFixed() {", "// phones: the keyboard for a field") + """
+probe.top = -25; on.scroll(); out.healthy = root.style.v["--pinlag"] || "";
+vv.height = 0; vv.offsetTop = 0; probe.top = -180; on.scroll(); out.lost = root.style.v["--pinlag"]; out.moved = bar.style.translate;
+vv.height = 746; probe.top = 0; on.scroll(); out.back = root.style.v["--pinlag"] || ""; out.free = bar.style.translate;
+""")
+if got is not None:
+    ok("Safari is off for a moment: nothing is moved", got.get("healthy") == "", got)
+    ok("the visible area is lost: what is fixed follows the page", got.get("lost") == "180px" and "--pinlag" in (got.get("moved") or ""), got)
+    ok("and it is let go again", got.get("back") == "" and got.get("free") == "", got)
+
+# the two bars move one after the other: over each other they covered the names of the printers
+css = (STATIC / "css" / "strip.css").read_text(encoding="utf-8")
+ok("the bars take turns", "--after:" in css and re.search(r"body\.tabmin #stripbar \{[^}]*bottom var\(--lift\) \.1\ds", css) and "var(--after)" in (STATIC / "css" / "phonebar.css").read_text(encoding="utf-8"))
+
 # start at a set time: a note makes the window higher, that lifted the wheels under the finger
 got = js("plan", """
 var timers = [], setTimeout = (f) => timers.push(f), clearTimeout = (n) => { timers[n - 1] = null; }, turned = 0, box = { offsetHeight: 0, marginTop: "0px" }, shown = "", L = (t) => t, esc = (t) => t, PLAN_ICO = {};

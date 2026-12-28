@@ -41,7 +41,9 @@ const $ = (s) => document.querySelector(s);
 // again. The layout viewport then no longer follows the scroll position: everything fixed (tab bar, sheets, dialogs,
 // menus, toasts) and the sticky header scroll away with the page. WebKit ignores a new viewport meta in that state.
 // A fixed probe at the top shows how far the layout viewport lags behind the scroll position; while it lags, every
-// fixed element is moved down by that much (--pinlag) and so is the header's sticky top. Healthy: the probe stays at 0.
+// fixed element is moved down by that much (--pinlag) and so is the header's sticky top.
+// Only in that state: in a healthy Safari the probe is off for a moment, too, when the finger turns round while the
+// toolbar grows (visualViewport.offsetTop 25), and Safari puts that right by itself: header and bars jumped by 25 px.
 (function pinFixed() {
   const probe = document.createElement("i"), root = document.documentElement;
   probe.setAttribute("aria-hidden", "true");
@@ -59,9 +61,10 @@ const $ = (s) => document.querySelector(s);
   const update = () => {
     raf = 0;
     const v = window.visualViewport;
+    const broken = v && v.height < 1;
     // the keyboard is open: Safari moves the page so that the field shows above it, that must stay
     const keys = v && v.offsetTop > 0 && innerHeight - v.height > 120 && document.activeElement?.matches("input, textarea, select, [contenteditable]");
-    const now = keys || v && Math.abs(v.scale - 1) > 0.01 ? 0 : Math.round(-probe.getBoundingClientRect().top);   // not while zoomed in
+    const now = !broken || keys || Math.abs(v.scale - 1) > 0.01 ? 0 : Math.round(-probe.getBoundingClientRect().top);   // not while zoomed in
     if (!now && !lag) return;
     if (now && (stale || performance.now() - found > 1000)) {   // dialogs, sheets and menus come and go
       const next = fixedOnes();

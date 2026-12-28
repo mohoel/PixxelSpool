@@ -122,7 +122,8 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   /* the page fades out below the two bars, no text shines through between them */
   body::after { content: ""; position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: calc(var(--bar) + 84px); pointer-events: none; --fade: 66px; transition: height var(--spring-fly), --fade var(--spring-fly);
     background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) calc(100% - var(--low) - var(--fade)), var(--bg) calc(100% - var(--low) - 14px)); }      /* solid before it ends, else the page is cut off hard at #stripfloor */
-  /* Safari carries the color of what stands at the edge on under its address bar: only of a real element, at least 10 px high */
-  #stripfloor { position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: 12px; background-color: var(--bg); } body:is(.arranging, .wizopen) #stripfloor { display: none; }
+  /* Safari carries the color of what stands at the edge on under its address bar: only of a real element, at least 10 px high.
+     It goes on below the edge: while the address bar grows or shrinks, the page came through there for a moment */
+  #stripfloor { position: fixed; z-index: 23; left: 0; right: 0; bottom: -90px; height: 102px; background-color: var(--bg); } body:is(.arranging, .wizopen) #stripfloor { display: none; }
   body.tabmin::after { height: calc(var(--low) + 96px); --fade: 30px; } body:is(.arranging, .wizopen)::after { display: none; }
 }
