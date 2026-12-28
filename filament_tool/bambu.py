@@ -2189,6 +2189,8 @@ class BambuThread(threading.Thread):
     def _session(self, cfg: dict) -> None:
         serial = cfg["serial"]
         self.fresh = False
+        if isinstance(self.raw.get("print"), dict):
+            self.raw["print"].pop("upgrade_state", None)       # an update from before the connection was lost: it says so again when it still runs
         if self._serial and serial != self._serial:
             self._forget()
             self._serial = serial

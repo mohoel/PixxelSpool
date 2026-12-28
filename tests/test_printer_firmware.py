@@ -122,6 +122,10 @@ F.run("a", t)
 F._runs["a"]["at"] -= F.AWAY + 1
 t.state = {"status": "error"}
 ok("gone for too long: not reachable", F.run("a", t) is None)
+t.state, t.u, t.v = {"status": "connected"}, {"dis_state": 0}, "01.02.00.00"
+F._runs["a"]["from"] = "01.02.00.00"
+early, t.v = F.landed("a", t), "01.03.00.00"
+ok("back only after that, its version a moment later: still said", not early and F.landed("a", t) == "01.03.00.00")
 F._runs.clear()
 t.state, t.u, t.v = {"status": "connected"}, {"dis_state": 2, "progress": "50"}, "01.03.00.00"
 ok("nobody has the page open: the watcher sees it itself", not w._landed("a", t) and "a" in F._runs)

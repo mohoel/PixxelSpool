@@ -122,7 +122,7 @@ def landed(pid: str, t) -> str:
     if not r or busy or t.state.get("status") != "connected" or not getattr(t, "fresh", True):
         return ""
     now = installed(t.snapshot())
-    if time.monotonic() - r["at"] > AWAY:
+    if (t0 := time.monotonic()) - r["at"] > AWAY and t0 - r.setdefault("late", t0) > 5 * BACK:       # back at last: its version may follow in a moment
         del _runs[pid]
     if not now or not r["from"] or _key(now) <= _key(r["from"]):       # its answer about the version can still be the old one
         return ""

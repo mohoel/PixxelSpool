@@ -1,6 +1,6 @@
 """Planned prints when something gets in between: the connection is lost, the printer shows an error, somebody prints or calibrates meanwhile."""
 from types import SimpleNamespace as NS
-from helper import done, ok
+from helper import Clock, done, ok
 from plans import FILE, add, by_hand, fresh, go, machine, notes, plan, planned, row, tray, why
 from filament_tool import bambu, db, logic, printerfiles, scales
 from filament_tool.api import control, printfiles, queue
@@ -295,6 +295,24 @@ def installs():
         c.execute("UPDATE queue SET start_at = start_at - ? WHERE id = ?", (planned.UPDATE_S + planned.WAIT_S + 60, q))
     go()
     ok("not forever", not row(q)["start_at"] and why() == bambu.UPDATING, (row(q), why()))
+    fresh()     # the last print has no id of its own: a gap would count as "something may have been printed", an update is none
+    t = machine()
+    t.raw["print"].update(task_id="0", subtask_id="0")
+    q = plan(now=False)
+    clock = planned.time
+    planned.time = later = Clock()
+    try:
+        with db.session(write=True) as c:
+            c.execute("UPDATE queue SET start_at = ? WHERE id = ?", (later.time() + 60, q))
+        t.raw["print"]["upgrade_state"] = {"dis_state": 2, "progress": "5"}
+        for _ in range(40):
+            later.go(30)
+            go()
+        t.raw["print"]["upgrade_state"] = {"dis_state": 0}
+        go()
+        ok("twenty minutes of update, its last print without an id: it starts all the same", len(t.sent) == 1 and not why(), (row(q), why()))
+    finally:
+        planned.time = clock
 
 
 for f in (lost, holder, error, meanwhile, restarted, between, calib, removed, atonce, installs):

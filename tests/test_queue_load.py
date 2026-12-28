@@ -87,6 +87,31 @@ setup()
 s = new_spool(G)
 ok("PETG in the storage for a PETG print", [y["spool"] for y in plan(pr("red", mat="PETG"))["put"]] == [s])
 
+# ------------------------------------------------------------ seen in the random runs
+with db.session(write=True) as c:
+    P["brick"] = c.execute("INSERT INTO products (line_id, color_name, hex, kind) VALUES (?, 'T-brick', '#E03030', 'single')", (line,)).lastrowid
+    P["signal"] = c.execute("INSERT INTO products (line_id, color_name, hex, kind) VALUES (?, 'T-signal', '#F01010', 'single')", (line,)).lastrowid
+C["brick"], C["signal"] = "E03030", "F01010"
+setup("brick")
+s = {"signal": new_spool(P["signal"], remain_pct=6, status="in_use", opened_at="2026-01-01")}
+two = [pr("signal", g=150), pr("signal", "brick", g=10)]
+ok("a spool for the second print would be the closer color for the first, and too little for it: not yet", plan(*two) is None, plan(*two))
+setup("red", "blue", "green", "white")
+s = stock("black")
+x = plan(pr("black", "green", "white", g=20), pr("blue", "pink", g=20), pr("red", g=20))
+ok("a print with a color that is nowhere keeps no slot", puts(x) == {1: "black"} and x["prints"] == 2, x)
+setup("red", "red", "blue", "white")
+s = stock("green")
+job = ams.job_view
+ams.job_view = lambda pid: {"active": True, "rows": [{"slot": "AMS 1 · Slot 1", "backup": ["AMS 1 · Slot 2"]}]}
+try:
+    pt = queueload.Printer("t1")
+    ok("the slot a running print goes on with counts as printing", pt.printing == {0, 1}, (pt.printing, [v["name"] for v in pt.trays.values()]))
+finally:
+    ams.job_view = job
+for k in ("brick", "signal"):       # too close to each other for the random queues below
+    del C[k], P[k]
+
 # ------------------------------------------------------------ which spool
 setup()
 full, half, little = new_spool(P["green"]), new_spool(P["green"], remain_pct=40, status="in_use", opened_at="2026-01-01"), new_spool(P["green"], remain_pct=3, status="in_use", opened_at="2026-01-01")

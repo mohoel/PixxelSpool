@@ -57,6 +57,7 @@ class Printer:
         for v in ams.view(pid):
             if ":" in str(v.get("entity") or "") and v.get("name"):
                 self.trays[int(v["entity"].split(":", 1)[1])] = v
+        self.order = {g: n for n, g in enumerate(self.trays)}
         loaded = printfiles.loaded(pid)
         self.have = {s["gid"]: {**s, "side": self.side(s["gid"]), "spool": (self.trays.get(s["gid"], {}).get("spool") or {}).get("id")} for s in loaded}
         for g, v in self.trays.items():      # assigned here, the printer has no name for it yet (it gets one after the print, or never without advanced control)
@@ -67,7 +68,7 @@ class Printer:
         self.unknown = {g for g, v in self.trays.items() if g not in self.have and v.get("occupied") is True}     # something is in it, the printer does not know what
         self.used = planned_check._running(pid, loaded)
         job = ams.job_view(pid) or {}
-        on = {r["slot"] for r in job.get("rows") or []} if job.get("active") else set()
+        on = {n for r in job.get("rows") or [] for n in (r["slot"], *(r.get("backup") or []))} if job.get("active") else set()      # and the slots it goes on with when one runs out
         self.printing = {g for g, v in self.trays.items() if v["name"] in on or on and v.get("active")}
         self._fits: dict = {}
 
@@ -101,9 +102,9 @@ class State:
         return State(dict(self.have), dict(self.used))
 
     def slots(self, pr: Printer) -> list:
-        """As printfiles.loaded(): with the slots that take over when one runs out."""
+        """As printfiles.loaded(), in the order of the printer: with the slots that take over when one runs out."""
         out = []
-        for g, s in self.have.items():
+        for g, s in sorted(self.have.items(), key=lambda x: pr.order.get(x[0], len(pr.order))):
             same = [o for o, x in self.have.items() if o != g and not pr.ext(o) and not pr.ext(g) and not bambu.apart(pr.sides, g, o)
                     and (x.get("product_id") == s["product_id"] if s.get("product_id") and x.get("product_id") else o in (s.get("same") or []))]
             out.append({**s, "same": same})
@@ -170,12 +171,12 @@ def _put(pr: Printer, st: State, sp: dict, side, pinned: set, later: list, e: di
         nxt = next((i for i, x in enumerate(later) if _uses(x, s)), None)
         return (2 if _uses(e, s) else 1, 0, -nxt if nxt is not None else -len(later) - 1, g in pr.printing, g)
     free = [g for g in pr.slots_for(sp, side) if g not in pinned and (g == into or g not in keep)]
-    if into is not None:
-        free = [g for g in free if g == into]
+    if into is not None:        # there and nowhere else, also on the external holder
+        free = [into] if into not in pinned and (not side or not pr.side(into) or pr.side(into) == side) and pr.fits(into, sp) else []
     if not free:
         raise _Full()
     g = min(free, key=rank)
-    st.have[g] = {"gid": g, "name": pr.trays[g]["name"], "type": sp["type"], "color": sp["hex"], "label": sp["line"], "fid": "", "product_id": sp["product_id"],
+    st.have[g] = {"gid": g, "name": pr.trays[g]["name"], "type": sp["type"], "color": sp["hex"], "label": sp["line"], "fid": sp["material_id"] or "", "product_id": sp["product_id"],
                   "have_g": round(sp["have"]), "slack": 0, "same": [], "side": pr.side(g), "spool": sp["id"], "new": True}
     st.used.pop(g, None)
     return g
@@ -245,12 +246,20 @@ def _copies(pr: Printer, st: State, e: dict, *more) -> tuple:
     return best
 
 
+def _hold_good(pr: Printer, start: State, st: State, puts: dict, es: list) -> bool:
+    """Everything goes in at once: do the prints before still start then, one after the other? A spool for a later one can be the closer color
+    for an earlier one, and too little for it. es: [(print, copies)]"""
+    used = {g: x for g, x in start.used.items() if g not in puts}
+    slots = State({**start.have, **{g: st.have[g] for g in puts}}, used).slots(pr)
+    return not any(planned_check._filament([{**f, "grams": (f.get("grams") or 0) * k} for f in e["one"]], slots, e["sides"], e["prefer"], used, pr.refill) for e, k in es)
+
+
 def _trip(pr: Printer, st: State, es: list, i: int, spools: list, taken: set) -> tuple:
     """One trip to the storage before print i: (state, first print it does not cover, {slot: spool}, prints covered)."""
-    pinned, puts, n = set(), {}, 0
+    pinned, puts, n, start, before = set(), {}, 0, st, []
     while i < len(es):
         try:
-            st2, on, put, k = _copies(pr, st, es[i], pinned, es[i + 1:], spools, taken | set(puts.values()))
+            st2, on, put, k = _copies(pr, st, es[i], pinned, [x for x in es[i + 1:] if not x.get("gone")], spools, taken | set(puts.values()))
         except _Full:
             if not n:       # more colors than slots: nothing to plan for it
                 i += 1
@@ -263,8 +272,9 @@ def _trip(pr: Printer, st: State, es: list, i: int, spools: list, taken: set) ->
         except _Missing:
             i += 1
             continue
-        if any(g in puts for g in put):
+        if any(g in puts for g in put) or put and before and not _hold_good(pr, start, st2, {**puts, **put}, before):
             break
+        before.append((es[i], k))
         st, i, n = st2, i + 1, n + k
         pinned |= on
         puts.update(put)
@@ -309,6 +319,13 @@ def of_printer(pid: str, entries: list, spools: list, taken: set):
             sides = queue.sided(e, pid, [])[1] if pr.sides else {}
             es.append({"id": e["id"], "n": n, "prefer": e.get("prefer") or {}, "sides": sides, "one": fils, "fils": [{**f, "grams": (f.get("grams") or 0) * n} for f in fils]})
     start = State(pr.have, pr.used)
+    for e in es[1:]:        # a color that is nowhere: it cannot print whatever is put in, so it keeps no slot
+        try:
+            _one(pr, start, {**e, "fils": e["one"]}, set(), [], spools, taken)
+        except (_Full, _Short):
+            pass
+        except _Missing:
+            e["gone"] = True
     st, i, puts, n = _trip(pr, start, es, 0, spools, taken)
     if not puts:
         return None

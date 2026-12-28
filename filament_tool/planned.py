@@ -97,6 +97,10 @@ def _plates(now: float) -> None:
     from .live import printers
     ok = settings.load().get("plate_ok") or {}
     for pid, t in list(printers.items()):
+        if t and firmware.run(pid, t):      # nothing prints while it installs its firmware and restarts: as good as seen
+            if not _unseen(pid, _in_view.get(pid), now):
+                _in_view[pid] = now
+            continue
         on = bool(t) and bambu.job(t.snapshot())["state"] in bambu.BUSY or module(pid)
         if not on and not free(pid):        # out of sight, or a print is on its way to it
             continue
@@ -461,10 +465,12 @@ def _unseen(pid: str, seen, now: float) -> bool:
 
 def _look(pid: str, rows: list, now: float) -> bool:
     """Is the build plate still as it was said? True when it has to be said again."""
+    from .live import printers
     b = busy(pid) or module(pid)       # with the module on, its mat may lie on it
-    if not b and not free(pid):     # out of sight
-        return False
     seen = min((e["seen"] or 0 for e in rows if e["clear"] is not None), default=now)
+    updating = not b and firmware.run(pid, printers.get(pid)) and not _unseen(pid, seen, now)       # nothing prints meanwhile: as good as seen
+    if not b and not updating and not free(pid):     # out of sight
+        return False
     lost = b or _unseen(pid, seen, now)
     if not lost and now - seen < 60:
         return False
