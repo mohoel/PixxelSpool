@@ -78,7 +78,7 @@ def _filament(fils: list, slots: list, sides: dict, prefer: dict, used: dict, re
     if pick is None:
         return {"code": "side" if sides and archive.auto_pick(fils, slots, prefer) is not None else "color"}
     fits = lambda fe: [s for s in slots if not sides.get(fe["id"]) or not s.get("side") or s["side"] == sides[fe["id"]]]
-    away = [fe for fe in fils if prefer.get(str(fe["id"])) and not _loaded(prefer[str(fe["id"])], fits(fe), pick[fe["id"]])]
+    away = _away(fils, slots, sides, prefer, pick)
     if away:        # to choose from: what no other color of the file prints from
         rest = lambda fe: [s for s in fits(fe) if s.get("product_id") and archive._same_type(fe["type"], s["type"]) and s["gid"] not in {pick[o["id"]] for o in fils if o is not fe}]
         return {"code": "prefer", "ids": [fe["id"] for fe in away], "products": [prefer[str(fe["id"])] for fe in away],
@@ -95,6 +95,12 @@ def _filament(fils: list, slots: list, sides: dict, prefer: dict, used: dict, re
             low.append({"id": on[0]["id"], "need": round(need), "have": have, "product": s.get("product_id"), "label": s["label"] or s["type"]})
         used[g] = used.get(g, 0) + need
     return {"code": "short", "low": low} if low else None
+
+
+def _away(fils: list, slots: list, sides: dict, prefer: dict, pick: dict) -> list:
+    """The filaments whose chosen replacement is in none of the slots: pick has the original color for them."""
+    fits = lambda fe: [s for s in slots if not sides.get(fe["id"]) or not s.get("side") or s["side"] == sides[fe["id"]]]
+    return [fe for fe in fils if prefer.get(str(fe["id"])) and not _loaded(prefer[str(fe["id"])], fits(fe), pick[fe["id"]])]
 
 
 def _loaded(product: int, slots: list, gid: int) -> bool:

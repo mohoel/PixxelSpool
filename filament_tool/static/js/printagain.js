@@ -40,7 +40,7 @@ async function printAgain(sha, pre = {}) {
   prsOf(plan.printers);
   const can = plan.printers.filter((p) => !p.why), plates = plan.plates || [];
   const st = { printer: (can.find((p) => p.id === pre.printerId) || can.find((p) => p.name === pre.printer) || can[0])?.id || "", plate: plates.some((x) => x.plate === pre.plate) ? pre.plate : plates[0]?.plate,
-    slots: {}, level: "auto", flow: "auto", lapse: false, empty: false, manual: new Set(), last: {} };
+    slots: {}, level: "auto", flow: "auto", lapse: false, ...(queueData?.entries || []).find((x) => pre.queue != null && x.id === pre.queue)?.opts, empty: false, manual: new Set(), last: {} };
   const name = fileStem(plan.name);
   let closed = false;
   // as the print card of the history: the picture (or 3D) big on the left, the info on the right
@@ -367,7 +367,7 @@ async function printAgain(sha, pre = {}) {
   if (reprintAms === onAms) reprintAms = null;
   st.v3d?.dispose();
   if (v === "dl") { downloadArchived(sha); return true; }
-  if (v === "q") return queueAdd({ ...plan, sha }, { plate: st.plate, prefer: { ...pre.prefer,      // the filaments chosen by hand stay chosen
+  if (v === "q") return queueAdd({ ...plan, sha }, { plate: st.plate, opts: { level: st.level, flow: st.flow, lapse: st.lapse }, prefer: { ...pre.prefer,      // the filaments chosen by hand stay chosen
     ...Object.fromEntries([...st.manual].map((id) => [id, traySpool(prn(), slotOf(prn(), st.slots[id]) || {})?.product_id]).filter((x) => x[1])) } });
   if (v === "rm") return removeArchived(sha, name);
   if (v !== true) return st.busy;      // closed while the file is on its way to the printer: it is used

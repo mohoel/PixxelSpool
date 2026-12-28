@@ -5480,5 +5480,14 @@
  "It makes room for {0}.": "Sie macht Platz für {0}.",
  "The print still needs this slot, until about {0}.": "Der Druck braucht diesen Platz noch, bis etwa {0}.",
  "Swapped": "Getauscht",
- "It makes room for {0} from {1}.": "Sie macht Platz für {0} von {1}."
+ "It makes room for {0} from {1}.": "Sie macht Platz für {0} von {1}.",
+ "Edit job": "Auftrag bearbeiten",
+ "Start time": "Startzeit",
+ "When the printer is free": "Wenn der Drucker frei ist",
+ "This print needs {0} of {1}.": "Dieser Druck braucht {0} {1}.",
+ "{0} more spool": "{0} weitere Rolle",
+ "{0} more spools": "{0} weitere Rollen",
+ "No other filament of this material is there. Another material needs slicing again.": "Es ist kein anderes Filament dieses Materials da. Ein anderes Material muss neu geslict werden.",
+ "The chosen filament is not loaded. Put it into the AMS, or tap Start and choose the slots.": "Das gewählte Filament ist nicht eingelegt. Leg es ins AMS oder tippe auf „Starten“ und wähle die Plätze.",
+ "Start it in PixxelSpool: the chosen filament is not loaded": "Starte ihn in PixxelSpool: Das gewählte Filament ist nicht eingelegt"
 }

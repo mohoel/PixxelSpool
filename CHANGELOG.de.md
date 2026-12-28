@@ -20,6 +20,8 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Das Fenster eines Druckers erklärt, wie du neuere Firmware installierst, mit Cloud und im LAN-Modus. Im LAN-Modus gibst du PixxelSpool die Datei von Bambu Lab: Es kopiert sie übers Netz auf die SD-Karte oder den USB-Stick des Druckers und löscht sie nach dem Update auf Wunsch wieder. Die Mitteilung dazu öffnet dieses Fenster.
 - „Text für Claude“ (Farben › •••): Du sagst, was du möchtest, kreuzt an, welche Daten mitgehen, und kopierst einen fertigen Text für Claude, für ein 3D-Modell in deinen Farben oder eine Frage zu deinem Filament. Der Text sagt Claude auch, was PixxelSpool ist, wie die Datei sein muss und wie sie zurück in PixxelSpool kommt. PixxelSpool verschickt selbst nichts. Idee von @mohoel.
 
+- **Aufträge bearbeiten:** Tipp in der Druckwarteschlange auf einen Druck und ändere ihn: ein anderes Filament aus dem AMS oder deinem Lager, den Drucker, die Startzeit, die Stückzahl, Zeitraffer, Druckbett nivellieren und Flussdynamik. Das Bild zeigt die neuen Farben, wo sich das machen lässt. Jeder Druck in der Warteschlange sagt jetzt auch, wo sein Filament liegt.
+
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
 - **Das Protokoll** hält zu jedem Scan fest, welcher Leser es war, was herauskam und welche Farbkennung auf dem Tag steht, nie die Seriennummer. Dazu Aussetzer des NFC-Moduls am kabellosen Leser.
@@ -59,6 +61,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Rollen von Hand hinzufügen: Ein eingetippter Preis bleibt nicht mehr für die nächste Farbe stehen.
 - Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
 - Refill im AMS: PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. Sonst sagt es nur, dass das Refill jetzt als geöffnet und auf einer Spule gilt. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
+- **Warteschlange:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, startet kein Knopf ihn mehr in der Farbe der Datei. Die Warteschlange sagt es dir stattdessen.
 
 ## [1.5.0] – 2026-12-27
 

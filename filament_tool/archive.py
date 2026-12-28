@@ -635,13 +635,13 @@ COLOR_TOL = 15      # RP_TOL in static/js/viewer3d.js: a slot further off in col
 SAME_COLOR = 3      # two filaments this close may share one slot (as the "Print again" dialog allows)
 
 
-def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides: Optional[dict] = None) -> Optional[dict]:
+def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides: Optional[dict] = None, part: bool = False) -> Optional[dict]:
     """A slot for each filament of a plate without asking anyone (the button at the printer), as the "Print again"
     dialog picks by default: a replacement colour chosen for the entry (prefer: {filament id: product id}) takes the
     slot holding that product, else a slot of the same material within COLOR_TOL, closest first, never one already
     given to another colour. slots: [{gid, type, color, fid, product_id}]. {filament id: gid}, or None when a filament
     has no such slot (then a person has to choose). sides: {filament id: 1 left, 2 right}, the nozzle it was sliced for:
-    a slot of an AMS on the other nozzle ("side") is not for it."""
+    a slot of an AMS on the other nozzle ("side") is not for it. part: those that have one, even when others have not."""
     fits = lambda fe, s: not (sides or {}).get(fe["id"]) or not s.get("side") or s["side"] == sides[fe["id"]]
     prefer = {str(k): v for k, v in (prefer or {}).items()}
     out, taken = {}, {}         # taken: gid -> colour of the filament it was given to
@@ -665,7 +665,7 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides
             continue
         out[fe["id"]] = s["gid"]
         taken.setdefault(s["gid"], fe["color"])
-    return out if all(fe["id"] in out for fe in filaments) else None
+    return out if part or all(fe["id"] in out for fe in filaments) else None
 
 
 def _same_type(a: str, b: str) -> bool:

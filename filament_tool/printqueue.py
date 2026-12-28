@@ -8,6 +8,7 @@ starts by itself (planned.py). clear: what its printer had printed last when the
 dry_h: the AMS dries its filament so many hours before (planned.py), dry_st: what came of it ({at, hours, units} or {no: why}).
 hold: what planned_check.py remembers: while planned {at, why: what the user saw when planning it}, {stuck: true} once its time
 went by because of its filament.
+opts: how it prints, where that is not the usual: {level, flow: "on" or "off", lapse: true}.
 """
 from __future__ import annotations
 
@@ -33,7 +34,8 @@ TABLE = """CREATE TABLE IF NOT EXISTS queue (
     dry_h INTEGER,
     dry_st TEXT,
     seen REAL,
-    hold TEXT
+    hold TEXT,
+    opts TEXT
 )"""
 # a print on its way to its printer (planned.py): what comes of it is not known yet, and the time of a planned one is used up.
 # Kept here so that a restart in this moment does not lose it without a word, and nothing else starts there meanwhile.
@@ -48,7 +50,7 @@ def ensure(conn: sqlite3.Connection) -> None:
     conn.execute(TABLE)
     conn.execute(TRY)
     there = {r[1] for r in conn.execute("PRAGMA table_info(queue)")}
-    for col, kind in (("start_at", "REAL"), ("clear", "TEXT"), ("dry_h", "INTEGER"), ("dry_st", "TEXT"), ("seen", "REAL"), ("hold", "TEXT")):
+    for col, kind in (("start_at", "REAL"), ("clear", "TEXT"), ("dry_h", "INTEGER"), ("dry_st", "TEXT"), ("seen", "REAL"), ("hold", "TEXT"), ("opts", "TEXT")):
         if col not in there:
             try:
                 conn.execute(f"ALTER TABLE queue ADD COLUMN {col} {kind}")
@@ -87,6 +89,10 @@ def entry(r) -> dict:
     except (TypeError, ValueError):
         hold = None
     d["hold"] = hold if isinstance(hold, dict) else None
+    try:
+        d["opts"] = json.loads(_clean_opts(json.loads(d.get("opts") or "null")))
+    except (TypeError, ValueError):
+        d["opts"] = {}
     d["dry_st"] = st if isinstance(st, dict) and ("no" in st or {"at", "hours", "units"} <= set(st)) else None
     return d
 
@@ -114,6 +120,12 @@ def _clean_prefer(v) -> str:
     return json.dumps(out)
 
 
+def _clean_opts(v) -> str:
+    """Only what is not the usual: the printer decides about bed leveling and flow dynamics itself, no timelapse."""
+    v = v if isinstance(v, dict) else {}
+    return json.dumps({**{k: v[k] for k in ("level", "flow") if v.get(k) in ("on", "off")}, **({"lapse": True} if v.get("lapse") is True else {})})
+
+
 def _copies(v) -> int:
     try:
         return max(1, min(MAX_COPIES, int(v)))
@@ -121,7 +133,7 @@ def _copies(v) -> int:
         raise ValueError("Invalid request")
 
 
-def add(conn: sqlite3.Connection, sha: str, plate, printer: Optional[str], copies=1, prefer=None) -> int:
+def add(conn: sqlite3.Connection, sha: str, plate, printer: Optional[str], copies=1, prefer=None, opts=None) -> int:
     ensure(conn)
     m = archive.meta(sha)
     if not m:
@@ -136,12 +148,12 @@ def add(conn: sqlite3.Connection, sha: str, plate, printer: Optional[str], copie
     if conn.execute("SELECT COUNT(*) FROM queue").fetchone()[0] >= MAX_ENTRIES:
         raise ValueError("The queue is full")
     pos = (conn.execute("SELECT MAX(pos) FROM queue").fetchone()[0] or 0) + 1
-    cur = conn.execute("INSERT INTO queue (pos, sha, plate, printer, copies, prefer) VALUES (?, ?, ?, ?, ?, ?)",
-                       (pos, sha, plate, str(printer)[:64] if printer else None, _copies(copies), _clean_prefer(prefer)))
+    cur = conn.execute("INSERT INTO queue (pos, sha, plate, printer, copies, prefer, opts) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (pos, sha, plate, str(printer)[:64] if printer else None, _copies(copies), _clean_prefer(prefer), _clean_opts(opts)))
     return cur.lastrowid
 
 
-def add_plates(conn: sqlite3.Connection, sha: str, plates, printer: Optional[str], copies=1, prefer=None) -> list:
+def add_plates(conn: sqlite3.Connection, sha: str, plates, printer: Optional[str], copies=1, prefer=None, opts=None) -> list:
     """Several plates of a file at once (None: all of them): an entry for each, in the order of the file."""
     m = archive.meta(sha)
     if not m:
@@ -155,7 +167,7 @@ def add_plates(conn: sqlite3.Connection, sha: str, plates, printer: Optional[str
         raise ValueError("This plate is not in the print file")
     else:
         plates = [x for x in have if x in plates]
-    return [add(conn, sha, x, printer, copies, prefer) for x in plates]
+    return [add(conn, sha, x, printer, copies, prefer, opts) for x in plates]
 
 
 def change(conn: sqlite3.Connection, qid: int, payload: dict) -> None:
@@ -173,6 +185,8 @@ def change(conn: sqlite3.Connection, qid: int, payload: dict) -> None:
         conn.execute("UPDATE queue SET copies = ? WHERE id = ?", (max(_copies(payload["copies"]), r["done"] + 1), qid))
     if "prefer" in payload:
         conn.execute("UPDATE queue SET prefer = ? WHERE id = ?", (_clean_prefer(payload["prefer"]), qid))
+    if "opts" in payload:
+        conn.execute("UPDATE queue SET opts = ? WHERE id = ?", (_clean_opts(payload["opts"]), qid))
 
 
 def plan_at(conn: sqlite3.Connection, qid: int, at, printer: str, clear: Optional[str], dry=None) -> None:

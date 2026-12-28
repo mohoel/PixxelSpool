@@ -29,6 +29,7 @@ const HELD = {
   "No loaded slot with the right material for every filament: start it in PixxelSpool": () => L("The AMS does not have the right material for every filament. Tap Start and choose the slots."),
   "Start it in PixxelSpool: the colors do not match the AMS": () => L("The colors do not match the AMS. Tap Start and choose the slots."),
   "Start it in PixxelSpool: the filament may not be enough": () => L("The filament may not be enough. Tap Start and check the spools."),
+  "Start it in PixxelSpool: the chosen filament is not loaded": () => L("The chosen filament is not loaded. Put it into the AMS, or tap Start and choose the slots."),
 };
 const qWhy = (e) => HELD[e.why] ? HELD[e.why]() : e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
 const PLAN_ICO = { clock: icoSvg("clock"), spool: icoSvg("info") };
@@ -39,7 +40,7 @@ async function planAsk(en) {
     const why = en.why ? qWhy(en) : L("No fitting printer is connected");
     // planned, and its printer is off or no longer fits: the time can still go
     if (!en.start_at) return toast(why);
-    if (await askConfirm(why, { title: L("Change the time"), ok: L("Remove the time") })) qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { start_at: null } }), L("The time was removed"));
+    if (await askConfirm(why, { title: L("Change the time"), ok: L("Remove the time") })) await qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { start_at: null } }), L("The time was removed"));
     return;
   }
   const p2 = (n) => String(n).padStart(2, "0"), dayOf = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
@@ -119,6 +120,7 @@ async function planAsk(en) {
     const dh = dry?.can ? (q(".plandry").hidden ? 0 : +q("[data-pdry]").value) : kept ? en.dry_h || 0 : 0;
     send({ start_at: t, on: p.id, clear: can && (asked || before), asked, dry: dh || null }, noMore ? L("Planned: {0}. It won't ask about the build plate again. You can switch it back on in Options › Devices and connections › Advanced control.", planWhen(t)) : L("Planned: {0}", planWhen(t)));
   };
+  return sh;
 }
 // what stands in the way of a planned print with the filament loaded now (planned_check.py); ahead: there is still time for it
 const qProd = (id) => { const p = (products || []).find((x) => x.id === +id); return p ? `${p.line} ${cname(p)}` : ""; };
@@ -193,7 +195,9 @@ function queueFilament(entries) {
       const state = !sps.length ? "none" : unknown || left >= before + need ? "ok" : "low";
       // not there, but one as close as the printer takes it: it lies in the AMS or is to be loaded (queueload.py)
       const near = state === "none" && !pid && queueNear(e, fe);
-      return { fe, prod, state: near ? "near" : state, need, near, name: prod ? `${prod.line} ${cname(prod)}` : fe.type };
+      // the printer would take it from this slot (the server knows), whether or not a spool of the storage is known to lie there
+      const at = e.at?.[fe.id] || null, st = at && !near && state === "none" ? (at.have != null && at.have < need ? "low" : "ok") : near ? "near" : state;
+      return { fe, prod, sps, at, state: st, need, near, name: prod ? `${prod.line} ${cname(prod)}` : fe.type };
     });
   }
   return out;
@@ -246,7 +250,7 @@ function drawQueue() {
       : e.start_at ? st("plan", `<b>${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}${dryLine(e.dry)}`)
       : e.ready ? st("good", `${esc(pname(e.ready))} · ${esc(L("free. Clear the build plate, then start."))}`)
       : st("", `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`);
-    const dots = fs.map((x) => `<span class="qdot ${x.state}" title="${esc(`${x.name} · ${gkg(x.need)}${x.state === "none" ? " · " + L("not in storage") : x.state === "low" ? " · " + L("may not be enough") : ""}`)}">${sw(x.prod?.hex || x.fe.color)}</span>`).join("");
+    const dots = qFils(e, fs);
     const names = (xs) => xs.map((x) => x.name).join(", ");
     const warn = [...fs.filter((x) => x.near && x.prod).map((x) => L("{0} instead of {1}", cname(x.near), cname(x.prod))), miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
     const plan = !e.start_at || e.gone || sending ? "" : e.module ? esc(L(e.waits ? "Take the module off the toolhead first" : "The module is on the toolhead. The print waits until you take it off."))
@@ -259,10 +263,11 @@ function drawQueue() {
     const own = pb && !e.start_at && ["short", "prefer"].includes(pb.code);
     const probBtn = !pb ? "" : pb.code === "prefer" ? act("orig", L("Use the original color")) + act("color", L("Choose another one")) : own && pr?.online && !pr.busy ? act("start", L("Start anyway")) : "";
     const shop = miss.filter((x) => x.prod && !(insights?.shopping?.noted || []).some((y) => y.id === x.prod.id));
+    const tap = e.gone ? "" : ' data-qa="edit"';      // a tap on the entry opens it; with the keyboard over "…"
     return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why && !(e.stuck && e.problem) ? " qwait" : ""}${e.start_at ? " qplanned" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
       <span class="qgrip" aria-hidden="true">${icoSvg("grip")}</span>
-      <span class="qthumb">${e.gone ? "" : `<img src="${plateImg(e.sha, e.plate)}" alt="" loading="lazy">`}</span>
-      <span class="grow qmain"><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
+      <span class="qthumb"${tap}>${e.gone ? "" : `<img src="${plateImg(e.sha, e.plate)}" alt="" loading="lazy">`}</span>
+      <span class="grow qmain"${tap}><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
         <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map((x) => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>
         <span class="qwhen">${when}</span>
         ${dots ? `<span class="qdots">${dots}</span>` : ""}
@@ -296,6 +301,11 @@ const queueFor = (spool) => SET().lan_control === true && SET().archive !== fals
 const queueForStart = (en) => printAgain(en.sha, { printerId: en.printer, plate: en.plate, prefer: en.prefer, queue: en.id });
 let queueLeadT = 0;
 function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT = setTimeout(() => (queueLead = null), 700); }      // the list is drawn twice: with the answer and with the news to all devices
+// "Edit job": the print file card with what can still be changed
+async function qEditOpen(en) {
+  let m; try { m = await api(`api/archive/${en.sha}/plan`); } catch (err) { return toast(tr(err.message)); }
+  return queueAdd({ ...m, sha: en.sha }, { entry: en, plate: en.plate, printer: en.printer || "", copies: en.copies, prefer: en.prefer });
+}
 // one handler for the whole card (it is drawn anew often)
 {
   const box = $("#pqueue");
@@ -320,6 +330,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     const ids = queueData.entries.map((x) => x.id), i = ids.indexOf(id);
     if (b.dataset.qa === "start") return printAgain(en.sha, { printerId: en.ready || en.held || en.printer, plate: en.plate, prefer: en.prefer, queue: id });
     if (b.dataset.qa === "plan") return planAsk(en);
+    if (b.dataset.qa === "edit") return qEditOpen(en);
     if (b.dataset.qa === "color") return planColors(en);
     if (b.dataset.qa === "orig") return qSave(api(`api/queue/${id}`, { method: "PATCH", body: { prefer: Object.fromEntries(Object.entries(en.prefer).filter(([k]) => !en.problem.ids.includes(+k))) } }), L("Saved"));
     if (b.dataset.qa === "clear") return qSave(api(`api/queue/${id}`, { method: "PATCH", body: { clear: true } }), L("Confirmed"));
@@ -334,9 +345,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
       if (menuShut(b)) return;
       const move = (d) => { const o = queueData.entries.map((x) => x.id), k = o.indexOf(id), j = k + d; if (k < 0 || j < 0 || j >= o.length) return; [o[k], o[j]] = [o[j], o[k]]; queueMoved(id); qSave(api("api/queue/order", { method: "PUT", body: { ids: o } })); };
       const drop = () => qSave(api(`api/queue/${id}`, { method: "DELETE" }), L("Removed from the queue"));
-      // the print file card: picture, cost, printer and copies right there
-      const edit = async () => { let m; try { m = await api(`api/archive/${en.sha}/plan`); } catch (err) { return toast(tr(err.message)); } queueAdd({ ...m, sha: en.sha }, { entry: en, plate: en.plate, printer: en.printer || "", copies: en.copies, prefer: en.prefer }); };
-      rowMenu(b, [!en.gone && [L("Printer and copies"), edit], canPlan(en) && [planLabel(en), () => planAsk(en)], i > 0 && [L("Move up"), () => move(-1)], i < ids.length - 1 && [L("Move down"), () => move(1)],
+      rowMenu(b, [!en.gone && [L("Edit job"), () => qEditOpen(en)], canPlan(en) && [planLabel(en), () => planAsk(en)], i > 0 && [L("Move up"), () => move(-1)], i < ids.length - 1 && [L("Move down"), () => move(1)],
         [L("Remove from the queue"), async () => { if (en.gone || await askConfirm(L("Remove “{0}” from the queue? The print file stays in the archive.", fileStem(en.name) || L("Print job")), { title: L("Remove from the queue"), ok: L("Remove"), danger: true })) drop(); }, "danger"]].filter(Boolean));
     }
   };

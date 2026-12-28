@@ -5480,5 +5480,14 @@
  "It makes room for {0}.": "Hij maakt plaats voor {0}.",
  "The print still needs this slot, until about {0}.": "De print heeft deze plek nog nodig, tot ongeveer {0}.",
  "Swapped": "Gewisseld",
- "It makes room for {0} from {1}.": "Hij maakt plaats voor {0} van {1}."
+ "It makes room for {0} from {1}.": "Hij maakt plaats voor {0} van {1}.",
+ "Edit job": "Opdracht bewerken",
+ "Start time": "Starttijd",
+ "When the printer is free": "Als de printer vrij is",
+ "This print needs {0} of {1}.": "Deze print heeft {0} {1} nodig.",
+ "{0} more spool": "nog {0} spoel",
+ "{0} more spools": "nog {0} spoelen",
+ "No other filament of this material is there. Another material needs slicing again.": "Er is geen ander filament van dit materiaal. Een ander materiaal moet opnieuw worden gesliced.",
+ "The chosen filament is not loaded. Put it into the AMS, or tap Start and choose the slots.": "Het gekozen filament is niet geladen. Leg het in de AMS of tik op “Starten” en kies de plekken.",
+ "Start it in PixxelSpool: the chosen filament is not loaded": "Start hem in PixxelSpool: het gekozen filament is niet geladen"
 }

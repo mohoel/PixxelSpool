@@ -19,6 +19,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - A printer that installs its firmware shows how far it is. Until it is done PixxelSpool starts nothing on it and asks before it switches its plug off.
 - The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. In LAN-only mode you give PixxelSpool the file from Bambu Lab: it copies it over the network onto the printer’s SD card or USB stick, and deletes it again after the update if you like. The notice about it opens this window.
 - “Text for Claude” (Colors › •••): say what you want, tick which data goes along, and copy a finished text to paste into Claude, for a 3D model in your colors or a question about your filament. The text also tells Claude what PixxelSpool is, how the file has to be made and how it gets back into PixxelSpool. PixxelSpool sends nothing itself. Idea by @mohoel.
+- **Edit jobs:** tap a print in the print queue and change it: another filament from the AMS or your storage, the printer, the start time, the number of copies, timelapse, bed leveling and flow dynamics. The picture shows the new colors where that is possible. Each print in the queue now also says where its filament lies.
 
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
@@ -59,6 +60,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Adding spools by hand: a price you typed no longer carries over to the next color.
 - Spools whose tag says nothing about nozzle or drying no longer show empty rows.
 - A refill in the AMS: PixxelSpool only asks whether you took an empty spool when it has some to count down. Without one it only tells you that the refill now counts as opened and on a spool. If the refill was already in use before, “No” is the answer it suggests.
+- **Print queue:** when the filament you chose for a print is not loaded, no button starts it in the color of the file any more. It says so instead.
 
 ## [1.5.0] – 2026-12-27
 
