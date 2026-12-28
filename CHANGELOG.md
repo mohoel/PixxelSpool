@@ -35,6 +35,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - The page opens faster on slow devices and with a large storage: the opening animation no longer holds it up, and the browser has less to do.
 - The message about a print that was not finished now asks what happened instead of asking you to weigh the leftovers. Weighing is still there: in the print’s card under “Change amounts”.
 - **German:** The printer's messages now say “du” like the rest of PixxelSpool. Bambu Lab writes them with “Sie”.
+- **PixxelScale at a printer:** hang a spool on it and its card opens right with the beep, its weight counting along in it. Until now it only came after the measurement.
 
 ### Fixed
 - **“Setting up storage” was black and torn apart:** the window with the short film filled the whole screen, in the setup wizard and at the “?” of the storage. It is a normal window again.

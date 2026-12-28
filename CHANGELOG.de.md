@@ -35,6 +35,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Die Seite ist auf langsamen Geräten und bei großem Lager schneller da: Die Startanimation hält sie nicht mehr auf, und der Browser hat weniger zu tun.
 - **Meldungen des Druckers duzen dich jetzt,** wie der Rest von PixxelSpool. Bambu Lab schreibt sie auf Deutsch mit „Sie“.
 - Die Meldung über einen nicht fertigen Druck fragt jetzt, was los war, statt nach dem Wiegen der Reste. Das Wiegen bleibt: in der Karte des Drucks unter „Mengen ändern“.
+- **PixxelScale am Drucker:** Hängst du eine Rolle an, öffnet sich ihre Karte schon beim Piep, und das Gewicht zählt darin mit. Bisher kam sie erst nach der Messung.
 
 ### Behoben
 - **„Lager einrichten“ war schwarz und zerrissen:** Das Fenster mit dem kurzen Film füllte den ganzen Bildschirm, im Einrichtungsassistenten und beim „?“ im Lager. Es ist wieder ein normales Fenster.
