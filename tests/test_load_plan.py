@@ -25,7 +25,8 @@ EMPTY = {"tray_type": "", "tray_color": "", "remain": -1}
 def setup(*inside, units: int = 1, **k):
     """A printer with these colors in its AMS (None: free)."""
     clear()
-    machines._untagged_seen.clear()
+    for m in (machines._untagged_seen, machines._had, machines._left, machines._undone, machines._expected):
+        m.clear()
     machines.expect([])
     p = printer()
     inside = [*inside, *[None] * (4 * units - len(inside))]
@@ -195,6 +196,19 @@ ok("open: both are still to come", sorted(r["waiting"]) == sorted(s.values()), r
 machines._auto_assign("t1")
 
 
+def body(x, **k) -> dict:
+    return {"slots": [{"printer": "t1", "entity": y["entity"], "spool": y["spool"]} for y in x["put"]], **k}
+
+
+def out_of(gid: int) -> None:
+    with p._lock:
+        a = p.raw["print"]["ams"]
+        a["ams"][0]["tray"][gid] = {"id": str(gid)}
+        a["tray_exist_bits"] = f"{int(a['tray_exist_bits'], 16) & ~(1 << gid):x}"
+    p._changed()
+    machines._auto_assign("t1")
+
+
 def fill(gid: int, **k):
     """A spool without a tag goes into a slot."""
     with p._lock:
@@ -249,6 +263,58 @@ fill(1, color="808080FF")
 ok("a Bambu spool is not assumed, the AMS reads it", web.post("/api/queue/load", json={**one, "in": True}).json()["waiting"] == [chip] and not spool(chip)["ams_slot"])
 report(p, gcode_state="RUNNING", mc_percent=5, task_id="9", subtask_id="9", subtask_name="y")
 ok("during a print it reads it only afterwards: said to be in counts", web.post("/api/queue/load", json={**one, "in": True}).json()["waiting"] == [] and spool(chip)["ams_slot"], spool(chip))
+# ------------------------------------------------------------ what the printer does not name: only what is sure
+p = setup("red", None, "white", "white")
+s, blue = stock("green"), new_spool(P["blue"])
+x = plan(pr("green"))
+web.post("/api/queue/load", json=body(x))
+machines._auto_assign("t1")
+machines.may_go_in(blue)
+fill(x["put"][0]["gid"], **EMPTY)
+ok("one that was just scanned comes before the one planned", spool(blue)["ams_slot"] == x["put"][0]["slot"] and not spool(s["green"])["ams_slot"] and not machines.waits_for(blue),
+   (spool(blue)["ams_slot"], spool(s["green"])["ams_slot"]))
+p = setup(None, None, "white", "white")
+fill(0, **EMPTY)
+red, s = new_spool(P["red"]), stock("green")
+machines.lies_there(next(t for t in ams.view("t1") if t["entity"] == "bambu:0"), red)
+ok("red lies in slot 1", spool(red)["ams_slot"] == "AMS 1 · Slot 1")
+x = plan(pr("green"))
+ok("green goes into slot 2", x["put"][0]["gid"] == 1, x)
+web.post("/api/queue/load", json=body(x))
+machines._auto_assign("t1")
+out_of(0)
+fill(0, **EMPTY)
+ok("taken out and put back: not taken for the last one to come", not spool(s["green"])["ams_slot"], spool(s["green"]))
+fill(1, **EMPTY)
+ok("the planned slot fills up: that is it", spool(s["green"])["ams_slot"] == "AMS 1 · Slot 2")
+ok("... and then there is nothing more to load, a second one stays in the storage", (new_spool(P["green"]), plan(pr("green")))[1] is None, plan(pr("green")))
+web.post(f"/api/spools/{s['green']}/unassign")
+web.post("/api/queue/load", json=body(x))
+out_of(1)
+fill(1, **EMPTY)
+ok("taken back by hand: not assumed again", not spool(s["green"])["ams_slot"], spool(s["green"]))
+p = setup("white")
+s = stock("green")
+x = plan(pr("green"))
+for win in ("one", "two"):
+    web.post("/api/queue/load", json=body(x, win=win))
+web.post("/api/queue/load", json={"slots": [], "win": "two"})
+machines._auto_assign("t1")
+fill(x["put"][0]["gid"], **EMPTY)
+ok("closed on one device, still open on the other", spool(s["green"])["ams_slot"] == x["put"][0]["slot"])
+
+# ------------------------------------------------------------ copies
+p = setup()
+stock("green")
+ok("five copies, filament for three: said so", plan(pr("green", g=300, copies=5))["prints"] == 3, plan(pr("green", g=300, copies=5)))
+p = setup()
+for _ in range(3):
+    new_spool(P["green"])
+two = {**pr("green"), "copies": 2}
+prs = [{"id": i, "name": i, "model": "", "nozzles": [], "online": True, "state": "IDLE", "left_min": 0} for i in ("t1", "t2")]
+got = loadplan.for_queue([two], {"entries": {two["id"]: {"runs": {"t1": (1, 0), "t2": (1, 0)}}}}, prs)
+ok("two copies on two printers: one of them here", [(x["printer"], x["prints"]) for x in got] == [("t1", 1)], got)
+
 for bad_one in ({"slots": [1, "x", None]}, {"slots": [{"spool": 10 ** 9, "printer": "zz", "entity": "q"}], "in": True}, {}):
     ok(f"odd: {bad_one}", web.post("/api/queue/load", json=bad_one).status_code == 200)
 q = web.get("/api/queue").json()

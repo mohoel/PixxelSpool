@@ -68,7 +68,7 @@ def view(load: bool = True) -> dict:
     for e in rows:
         m = e.pop("meta") or {}
         e["stuck"] = planned_check.stuck(e)
-        e.pop("dry_st"); e.pop("seen"); e.pop("hold")
+        e.pop("dry_st"); e.pop("seen"); e.pop("hold"); pl["entries"][e["id"]].pop("runs", None)
         plate = next((x for x in m.get("plates") or [] if x["plate"] == e["plate"]), {})
         out.append({**e, **pl["entries"][e["id"]], "name": m.get("name") or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
@@ -87,7 +87,7 @@ def queue_get():
 @router.post("/api/queue/load")
 def queue_load(payload: dict = Body()):
     """{slots: [{printer, entity, spool}], in: true}: the window with what to put into the AMS is open, these slots wait for their
-    spools for a while (none: it was closed). in: they are said to be in. Returns the spools that are not in their slot yet."""
+    spools for a while (none: it was closed). win: which window, each device has its own. in: they are said to be in. Returns the spools that are not in their slot yet."""
     from . import ams, machines
     want = [(str(s.get("printer") or ""), str(s.get("entity") or ""), int(s.get("spool") or 0)) for s in payload.get("slots") or [] if isinstance(s, dict)][:100]
     if payload.get("in") is True:
@@ -95,7 +95,7 @@ def queue_load(payload: dict = Body()):
         for pid, ent, sid in want:
             if (t := by.get((pid, ent))) and not (t.get("spool") or {}).get("id") == sid:
                 machines.lies_there(t, sid)
-    machines.expect(want)
+    machines.expect(want, str(payload.get("win") or "")[:40])
     there = {(t.get("spool") or {}).get("id") for t in ams.view()}
     return {"waiting": [sid for _, _, sid in want if sid not in there]}
 

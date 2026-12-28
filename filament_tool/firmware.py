@@ -91,6 +91,7 @@ def _reported(state: dict) -> str:
     return max((v for v in found if isinstance(v, str) and _VER.fullmatch(v)), default="", key=_key)
 
 
+BACK = 60           # seconds a printer is there again without installing anything: gone after that has another reason
 AWAY = 15 * 60      # seconds a printer may be gone to restart after its update
 _runs: dict = {}      # printer -> {"from": version before, "at": when it was last seen installing}
 
@@ -108,13 +109,17 @@ def run(pid: str, t) -> Optional[dict]:
     r = _runs.get(pid)
     if not r or now - r["at"] > AWAY:
         return None
-    return None if on else {"restart": True}
+    if on:      # back, or it did not install after all: only from here on for a moment
+        r.setdefault("back", now)
+        r["on"] = now
+        return None
+    return None if r.get("back") and r["on"] - r["back"] > BACK else {"restart": True}
 
 
 def landed(pid: str, t) -> str:
     """The new version, once: the printer installed it and is back with it."""
-    r = _runs.get(pid)
-    if not r or run(pid, t) or t.state.get("status") != "connected" or not getattr(t, "fresh", True):
+    busy, r = run(pid, t), _runs.get(pid)       # looked at here, too: nobody may have the page open
+    if not r or busy or t.state.get("status") != "connected" or not getattr(t, "fresh", True):
         return ""
     now = installed(t.snapshot())
     if time.monotonic() - r["at"] > AWAY:

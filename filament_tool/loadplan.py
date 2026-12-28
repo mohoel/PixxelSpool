@@ -59,6 +59,11 @@ class Printer:
                 self.trays[int(v["entity"].split(":", 1)[1])] = v
         loaded = printfiles.loaded(pid)
         self.have = {s["gid"]: {**s, "side": self.side(s["gid"]), "spool": (self.trays.get(s["gid"], {}).get("spool") or {}).get("id")} for s in loaded}
+        for g, v in self.trays.items():      # assigned here, the printer has no name for it yet (it gets one after the print, or never without advanced control)
+            sp = v.get("spool")
+            if sp and g not in self.have and v.get("occupied") is not False:
+                self.have[g] = {"gid": g, "name": v["name"], "type": db.material(sp["line"]), "color": sp["hex"], "label": sp["line"], "fid": "", "product_id": sp["product_id"],
+                                "have_g": ams.tray_left(v), "slack": 0, "same": [], "side": self.side(g), "spool": sp["id"]}
         self.unknown = {g for g, v in self.trays.items() if g not in self.have and v.get("occupied") is True}     # something is in it, the printer does not know what
         self.used = planned_check._running(pid, loaded)
         job = ams.job_view(pid) or {}
@@ -205,13 +210,22 @@ def _one(pr: Printer, st: State, e: dict, pinned: set, later: list, spools: list
 
 
 def _copies(pr: Printer, st: State, e: dict, *more) -> tuple:
-    """All copies of a print, else at least one."""
+    """As many copies of a print as there is filament for, at least one: (as from _one(), copies)."""
+    def some(n):
+        return *_one(pr, st, {**e, "fils": [{**f, "grams": (f.get("grams") or 0) * n} for f in e["one"]]}, *more), n
     try:
-        return _one(pr, st, e, *more)
+        return some(e["n"])
     except _Missing:
         if e["n"] == 1:
             raise
-    return _one(pr, st, {**e, "fils": e["one"]}, *more)
+    best, lo, hi = some(1), 1, e["n"]
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        try:
+            best, lo = some(mid), mid
+        except (_Missing, _Full):
+            hi = mid
+    return best
 
 
 def _trip(pr: Printer, st: State, es: list, i: int, spools: list, taken: set) -> tuple:
@@ -219,7 +233,7 @@ def _trip(pr: Printer, st: State, es: list, i: int, spools: list, taken: set) ->
     pinned, puts, n = set(), {}, 0
     while i < len(es):
         try:
-            st2, on, put = _copies(pr, st, es[i], pinned, es[i + 1:], spools, taken | set(puts.values()))
+            st2, on, put, k = _copies(pr, st, es[i], pinned, es[i + 1:], spools, taken | set(puts.values()))
         except _Full:
             if not n:       # more colors than slots: nothing to plan for it
                 i += 1
@@ -234,7 +248,7 @@ def _trip(pr: Printer, st: State, es: list, i: int, spools: list, taken: set) ->
             continue
         if any(g in puts for g in put):
             break
-        st, i, n = st2, i + 1, n + es[i]["n"]
+        st, i, n = st2, i + 1, n + k
         pinned |= on
         puts.update(put)
     return st, i, puts, n
@@ -293,11 +307,16 @@ def for_queue(rows: list, pl: dict, prs: list) -> list:
     from .live import printers
     spools, taken, out = None, set(), []
     for p in prs:
-        mine = [e for e in rows if pl["entries"].get(e["id"], {}).get("printer_now") == p["id"]]
+        mine = []       # every copy where it prints: they may go to several printers
+        for e in rows:
+            i = pl["entries"].get(e["id"]) or {}
+            k, start = (i.get("runs") or {}).get(p["id"]) or (0, 0)
+            if k:
+                mine.append(({**e, "copies": k, "done": 0}, start))
         if not mine or not planned_check._known(printers.get(p["id"])):
             continue
         spools = _spools() if spools is None else spools
-        mine.sort(key=lambda e: pl["entries"][e["id"]]["start_in"] or 0)
+        mine = [e for e, _ in sorted(mine, key=lambda x: x[1])]
         try:
             one = of_printer(p["id"], mine, spools, taken)
         except Exception:  # noqa: BLE001 - a hint, the queue has to go on without it

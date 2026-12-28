@@ -2,7 +2,7 @@
 from types import SimpleNamespace as NS
 from helper import done, ok
 from plans import FILE, add, by_hand, fresh, go, machine, notes, plan, planned, row, tray, why
-from filament_tool import bambu, logic, printerfiles, scales
+from filament_tool import bambu, db, logic, printerfiles, scales
 from filament_tool.api import control, printfiles, queue
 
 
@@ -272,7 +272,32 @@ def atonce():
     ok("refused by hand: a planned one keeps its time", row(q) and row(q)["start_at"], row(q))
 
 
-for f in (lost, holder, error, meanwhile, restarted, between, calib, removed, atonce):
+def installs():
+    fresh()
+    t = machine()
+    q = plan()
+    t.raw["print"]["upgrade_state"] = {"dis_state": 2, "progress": "95"}
+    go()
+    ok("the printer installs its firmware: it waits", row(q) and row(q)["start_at"] and not why() and not t.sent, (row(q), why()))
+    with db.session(write=True) as c:
+        c.execute("UPDATE queue SET start_at = start_at - ? WHERE id = ?", (planned.WAIT_S + 60, q))
+    go()
+    ok("... for longer than for a lost connection", row(q) and row(q)["start_at"] and not why(), (row(q), why()))
+    t.raw["print"]["upgrade_state"] = {"dis_state": 0}
+    go()
+    ok("done: it starts", len(t.sent) == 1 and not why(), (t.sent, why()))
+    fresh()
+    t = machine()
+    q = plan()
+    t.raw["print"]["upgrade_state"] = {"dis_state": 2, "progress": "5"}
+    go()
+    with db.session(write=True) as c:
+        c.execute("UPDATE queue SET start_at = start_at - ? WHERE id = ?", (planned.UPDATE_S + planned.WAIT_S + 60, q))
+    go()
+    ok("not forever", not row(q)["start_at"] and why() == bambu.UPDATING, (row(q), why()))
+
+
+for f in (lost, holder, error, meanwhile, restarted, between, calib, removed, atonce, installs):
     f()
 
 done()

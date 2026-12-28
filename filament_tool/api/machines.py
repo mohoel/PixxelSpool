@@ -196,23 +196,38 @@ def not_waiting(spool_id: int) -> None:
 
 
 # the window with what to put into the AMS (loadplan.py) is open: {(printer, slot): (spool, until)}
-_expected: dict = {}
+_expected: dict = {}      # window -> {(printer, slot): (spool, until)}
+_had: dict = {}           # printer -> {slot: its spool}, seen last time
+_left: dict = {}          # (printer, slot) -> when a spool was taken out of it
+_undone: dict = {}        # spool -> when somebody said that it is not in there after all
 EXPECT_S = 180
+NOT_AGAIN_S = 600
 
 
-def expect(slots: list) -> None:
-    """These slots wait for these spools, [(printer, entity, spool id)], none: no more."""
-    _expected.clear()
-    _expected.update({(pid, ent): (sid, time.monotonic() + EXPECT_S) for pid, ent, sid in slots})
+def expect(slots: list, win: str = "") -> None:
+    """These slots wait for these spools, [(printer, entity, spool id)], none: no more. win: which window says so, another device may have one, too."""
+    now = time.monotonic()
+    for k in [k for k, w in _expected.items() if k == win or all(until < now for _, until in w.values())]:
+        del _expected[k]
+    if slots:
+        _expected[win] = {(pid, ent): (sid, now + EXPECT_S) for pid, ent, sid in slots}
+
+
+def undone(spool_id: int) -> None:
+    """An assignment was taken back: this spool is not assumed again by itself for a while."""
+    _undone[spool_id] = time.monotonic()
 
 
 def _awaited(pid: str, tray: dict) -> list:
     """The spools that may be the one that just went into this slot: the one planned for it, then the others still to come, when the
-    printer names the filament (lies_there compares) or only one is left."""
-    open_ = {k: sid for k, (sid, until) in _expected.items() if k[0] == pid and until > time.monotonic()}
-    own = open_.pop((pid, tray["entity"]), None)
+    printer names the filament (lies_there compares) or only one is left. Not that one where a spool was just taken out: it may be back."""
+    now, k = time.monotonic(), (pid, tray["entity"])
+    open_ = {x: sid for w in _expected.values() for x, (sid, until) in w.items() if x[0] == pid and until > now and now - _undone.get(sid, -NOT_AGAIN_S) >= NOT_AGAIN_S}
+    own = open_.pop(k, None)
+    rest = [sid for sid in dict.fromkeys(open_.values()) if sid != own]
     named = str(tray.get("type") or "").lower() not in ("", "empty", "?")
-    return ([own] if own else []) + (list(open_.values()) if named or not own and len(open_) == 1 else [])
+    back = now - _left.get(k, -NOT_AGAIN_S) < NOT_AGAIN_S
+    return ([own] if own else []) + (rest if named or not own and len(rest) == 1 and not back else [])
 
 
 def _put_in(pid: str, tray: dict, sp: dict) -> None:
@@ -253,8 +268,9 @@ def lies_there(tray: dict, sid: int, sure: bool = True) -> Optional[dict]:
                 conn.execute("UPDATE spools SET ams_auto = 1 WHERE id = ?", (sid,))
     except logic.InventoryError:
         return None
-    for k in [k for k, (s, _) in _expected.items() if s == sid]:
-        del _expected[k]
+    for w in _expected.values():
+        for k in [k for k, (s, _) in w.items() if s == sid]:
+            del w[k]
     if sure:
         broadcast({"type": "changed"})
         control.send_slot(tray)
@@ -277,13 +293,19 @@ def _auto_assign(pid: str) -> None:
     view = [t for t in ams.view(pid) if str(t.get("name", "")).startswith("AMS ")]
     occ = {t["entity"] for t in view if amsmatch.no_tag_tray(t) and not t.get("reading")}    # DRU-3: tag still being read
     before, _untagged_seen[pid] = _untagged_seen.get(pid), occ
+    had, _had[pid] = _had.get(pid) or {}, {t["entity"]: t["spool"]["id"] for t in view if t.get("spool")}
+    _left.update({(pid, e): time.monotonic() for e in had if e not in _had[pid]})
     # only a slot that just filled up (not one whose spool was unassigned by hand)
     new = [t for t in view if before is not None and t["entity"] in occ - before and t.get("assignable")]
     if len(new) == 1:
         scales.look_off()
+    scan = recent_plain["spool_id"] if len(new) == 1 and _wait_left() >= 0 else None      # what was in somebody's hand a moment ago comes first
     for t in list(new):
-        if any(lies_there(t, sid, sure=False) for sid in _awaited(pid, t)):
+        got = next((sid for sid in dict.fromkeys(([scan] if scan else []) + _awaited(pid, t)) if lies_there(t, sid, sure=False)), None)
+        if got:
             new.remove(t)
+            if got == scan:
+                recent_plain.update(spool_id=None)
     sid = recent_plain["spool_id"]
     if len(new) != 1 or not sid or _wait_left() < 0:
         return

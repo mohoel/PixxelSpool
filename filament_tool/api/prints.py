@@ -200,7 +200,7 @@ def print_rename(print_id: int, payload: dict = Body()):
                 raise logic.InventoryError("Print not found")
             r = conn.execute("SELECT task FROM prints WHERE id = ?", (print_id,)).fetchone()
     if "reason" in payload:     # "What happened?" is answered, on every device
-        notices.hide_key("failed:" + str(r["task"]).split("|", 1)[0])
+        notices.hide_key("failed:" + str(r["task"]).rsplit("|", 1)[0])
         broadcast({"type": "changed"})
     return {"ok": True}
 
@@ -218,7 +218,7 @@ def print_usage(print_id: int, payload: dict = Body()):
         r = conn.execute("SELECT task FROM prints WHERE id = ?", (print_id,)).fetchone()
     if r and r["task"]:     # a cancelled print (or one with skipped objects) asked for its amounts: answered
         for k in ("failed:", "skip:"):
-            notices.hide_key(k + str(r["task"]).split("|", 1)[0])
+            notices.hide_key(k + str(r["task"]).rsplit("|", 1)[0])
     broadcast({"type": "changed"})      # what is left on the spools and "Today" as well
     return {"ok": True}
 

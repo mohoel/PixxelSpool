@@ -4,6 +4,7 @@ from helper import Client, begin, clear, done, new_spool, notes, ok, printer, pr
 
 begin()
 from filament_tool import db, hms, live, misprints, push, stats  # noqa: E402
+from filament_tool import watcher as watcher_mod  # noqa: E402
 from filament_tool.api import machines  # noqa: E402
 from filament_tool.main import app  # noqa: E402
 
@@ -11,12 +12,12 @@ web = Client(app)
 ONE = unit(tray(0, material="PLA"))
 
 
-def run(n: int, *looks, end="FAILED", local=False, **last):
+def run(n: int, *looks, end="FAILED", local=False, name="", **last):
     """A print up to these reports, then its end."""
     p, w = printer(weights={"AMS 1 Slot 1": 100}), watcher()
     live.printers[p.pid] = p
     machines._job_done.clear()
-    job = {"subtask_name": f"Vase {n}", "gcode_file": f"/data/Metadata/plate_{n}.gcode", "task_id": "0" if local else str(9000 + n), "subtask_id": "0" if local else str(9000 + n)}
+    job = {"subtask_name": name or f"Vase {n}", "gcode_file": f"/data/Metadata/plate_{n}.gcode", "task_id": "0" if local else str(9000 + n), "subtask_id": "0" if local else str(9000 + n)}
     step(p, w, gcode_state="PREPARE", mc_percent=0, layer_num=0, total_layer_num=100, ams=ONE, print_error=0, hms=[], **job)
     step(p, w, gcode_state="RUNNING", mc_percent=1, layer_num=1)
     for x in looks:
@@ -65,6 +66,32 @@ p, w = run(2, FAR, local=True, print_error=CANCEL)
 n = card(p).get("id")
 w._booked.clear()
 ok("a print without an id is found, also after a restart", n and card(p).get("id") == n, card(p))
+
+clear()
+p, w = run(2, FAR, local=True, print_error=CANCEL)
+n = card(p).get("id")
+step(p, w, gcode_state="PREPARE", mc_percent=0, layer_num=0)
+p.raw["print"].update(gcode_state="FAILED")
+ok("the same file again, over at once: not taken for the print before", w.booked_as(p.pid, "local::Vase 2") == 0 and n)
+for name in ("Vase @0.4", "A|B"):
+    for local in (True, False):
+        clear()
+        p, w = run(5, FAR, {"gcode_state": "PAUSE", "print_error": int("03008003", 16)}, local=local, name=name, print_error=CANCEL)
+        o = card(p)
+        ok(f"a name like {name}, {'without' if local else 'with'} an id: found, with the printer's reason", o.get("id") == prints()[-1]["id"] and o.get("reason") == "loose", (o, prints()[-1]))
+        clear()
+        p, w = run(6, FAR, local=local, name=name, print_error=CANCEL)
+        web.request("PATCH", f"/api/prints/{prints()[-1]['id']}", {"reason": "loose"})
+        with db.session() as c:
+            ok("... and answered in the bell, too", not c.execute("SELECT 1 FROM notices WHERE key LIKE 'failed:%' AND hidden = 0").fetchone())
+
+# ------------------------------------------------------------ it went on after the stop
+for secs, why in ((0, "empty"), (watcher_mod.WENT_ON + 5, None)):
+    clear()
+    p, w = run(7, FAR, {"gcode_state": "PAUSE", "print_error": int("07008011", 16)}, {"gcode_state": "RUNNING", "print_error": 0}, end="RUNNING")
+    w._ran_on[p.pid] -= secs
+    step(p, w, gcode_state="FAILED", print_error=CANCEL)
+    ok(f"stopped, printed on for {secs} s in the same percent, then over", card(p).get("reason") == why, card(p))
 
 # ------------------------------------------------------------ over before anything was printed
 clear()

@@ -315,8 +315,10 @@ def ams_assign(payload: dict = Body()):
 
 @router.post("/api/spools/{spool_id}/unassign")
 def ams_unassign(spool_id: int):
+    from . import machines
     with db.session(write=True) as conn:
         sp = amsmatch.unassign_ams(conn, spool_id)
+    machines.undone(spool_id)
     broadcast({"type": "changed"})
     return {"spool": sp}
 

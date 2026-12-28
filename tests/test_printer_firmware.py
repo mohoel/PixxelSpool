@@ -115,6 +115,19 @@ F.run("a", t)
 F._runs["a"]["at"] -= F.AWAY + 1
 t.state = {"status": "error"}
 ok("gone for too long: not reachable", F.run("a", t) is None)
+F._runs.clear()
+t.state, t.u, t.v = {"status": "connected"}, {"dis_state": 2, "progress": "50"}, "01.03.00.00"
+ok("nobody has the page open: the watcher sees it itself", not w._landed("a", t) and "a" in F._runs)
+t.v, t.u = "01.04.00.00", {"dis_state": 0}
+ok("... and says so", w._landed("a", t))
+t.u = {"dis_state": 2}
+F.run("a", t)
+t.u = {"dis_state": 3}
+F.run("a", t)
+F._runs["a"]["back"] -= F.BACK + 1
+F.run("a", t)
+t.state = {"status": "error"}
+ok("it did not install it and was switched off later: not a restart", F.run("a", t) is None)
 t.state = {"status": "off"}
 ok("switched off in PixxelSpool", F.run("a", t) is None and "a" not in F._runs)
 

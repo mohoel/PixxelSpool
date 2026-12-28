@@ -4,7 +4,7 @@ import threading
 import time
 
 import helper
-from filament_tool import archive, bambu, db, live, planned, printerfiles, printqueue
+from filament_tool import archive, bambu, db, firmware, live, planned, printerfiles, printqueue
 from filament_tool.api import control, printfiles, queue, signin
 
 helper.begin(archive=True)
@@ -52,7 +52,7 @@ def upload(*a, **k) -> str:
 def fresh() -> None:
     """No printer, nothing in the queue, nothing remembered."""
     for x in (live.printers, control.start_pending, control.sent_entry, printfiles.reprinting, planned._sent, planned._seen, planned._dry_seen,
-              planned._stopped):
+              planned._stopped, planned._updating, firmware._runs):
         x.clear()
     printerfiles.upload_print_file = upload
     with db.session(write=True) as c:

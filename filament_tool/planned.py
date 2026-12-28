@@ -20,7 +20,7 @@ import sqlite3
 import threading
 import time
 
-from . import bambu, db, hms, jobnames, logic, notices, planned_check, printqueue, push, settings, taps
+from . import bambu, db, firmware, hms, jobnames, logic, notices, planned_check, printqueue, push, settings, taps
 
 log = logging.getLogger("planned")
 TICK_S = 15
@@ -28,11 +28,13 @@ ASK_S = 45 * 60         # so long before a planned print a message asks for the 
 GAP_S = 4 * 60          # out of sight for longer: something may have been printed that nobody saw
 STOP_S = 60             # an AMS that goes on drying is told again to stop
 WAIT_S = 10 * 60         # so long a printer that cannot be reached right now is waited for
+UPDATE_S = 3600          # ... at most so long for one that installs its firmware, and WAIT_S after it
 EARLY_S = 20 * 60        # a drying that ends so long before its time was cut short
 COOL_S = 10 * 60         # the drying is over so long before the start
 TRY_S = 24 * 3600        # a start older than this is not looked into any more after a restart (also: one from a backup)
 _stopped: dict = {}      # entry -> when an AMS still drying was last told to stop
 _sent: dict = {}         # printer -> the planned print it was sent last
+_updating: dict = {}     # entry -> when its printer was last seen installing its firmware
 _seen: dict = {}         # entry -> why it did not start yet, since it is due
 _dry_seen: dict = {}     # entry -> why its drying did not begin yet
 _in_view: dict = {}      # printer -> when it was last seen printing nothing, see _plates()
@@ -47,7 +49,7 @@ MISSED = "PixxelSpool was not running at that time"
 DRYING = "The AMS is still drying"
 ERROR = "The printer shows an error"
 BROKEN = "Something went wrong, the log says more"
-_BRIEF = (DRYING, "Printer is not connected", "The printer has not reported its state yet", "A print file is on its way to this printer already", BROKEN)
+_BRIEF = (DRYING, "Printer is not connected", "The printer has not reported its state yet", "A print file is on its way to this printer already", BROKEN, bambu.UPDATING)
 
 
 def busy(pid: str) -> bool:
@@ -572,7 +574,10 @@ def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:
     held = None if unseen else _wait(e, now)
     if held is not None:
         return held
-    late = now > e["start_at"] + WAIT_S and not waits(e)
+    from .live import printers
+    if firmware.run(e["printer"], printers.get(e["printer"])):      # also while it is gone to restart
+        _updating[e["id"]] = now
+    late = now > max(e["start_at"], min(_updating.get(e["id"], 0), e["start_at"] + UPDATE_S)) + WAIT_S and not waits(e)
     why = _seen.get(e["id"]) or MISSED if late else BROKEN if unseen else _why(e)
     if why in _BRIEF and not late:
         _seen[e["id"]] = why

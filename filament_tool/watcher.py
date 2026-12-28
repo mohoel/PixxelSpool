@@ -26,6 +26,7 @@ UNSEEN_MIN = 10         # an end nobody saw longer ago than this: the print is b
 UNSEEN_H = 24           # a print that ended while PixxelSpool was off is booked when it is back within this time
 HALT_S = 30             # a print that stops again so soon after it was told: not told twice
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
+WENT_ON = 45            # seconds of printing after a stop: it was dealt with
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
 MORNING = 8             # what went wrong at night is reported from this hour on
 EVENING = 22            # no shopping hints after this hour
@@ -86,6 +87,7 @@ class Watcher(threading.Thread):
         self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
         self._halted: dict = {}      # printer -> (when, key) of the last message that its print stands still, see _halt()
         self._stop_err: dict = {}   # printer -> (task, percent, print error) of its last stop, for _why()
+        self._ran_on: dict = {}     # printer -> since when it prints on after that stop
         self._hand: dict = {}        # printer -> [key of the notice, its text, when it last asked, still in the bell, pushed], see _by_hand()
         self._job_state: dict = {}
         self._before: dict = {}      # printer -> its state at the look before, see check()
@@ -120,7 +122,7 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: added again it gets the same id and must not go on with the print or the messages of before."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._stop_err, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._stop_err, self._ran_on, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
@@ -144,7 +146,7 @@ class Watcher(threading.Thread):
         """A backup was restored: the spools and prints known here belong to the state before. What follows is like the first
         look after a start."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._stop_err, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._stop_err, self._ran_on, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs, self._gone, self._fine):
                 d.clear()
             self._since = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -425,6 +427,9 @@ class Watcher(threading.Thread):
             del gone_h[c]
         if st == "pause" and str(e := snap.get("print_error") or "").isdigit():
             self._stop_err[pid] = (task, int(j["progress"] or 0), f"{int(e):08X}")
+            self._ran_on.pop(pid, None)
+        elif st == "running" and pid in self._stop_err:
+            self._ran_on.setdefault(pid, time.monotonic())
         off = notices.silent(pid) if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off and (not module or hms.alarm(m["ecode"], hms._dev(sn)))]
         at = time.monotonic()
@@ -453,6 +458,7 @@ class Watcher(threading.Thread):
             self._seats[pid] = self._load_seats(pid, task, j.get("progress") or 0, raw)[0] if prev is None else {}
             self._task[pid], self._run[pid], self._tags[pid] = task, run, {}
             self._skipped.pop(pid, None)
+            self._booked.pop(pid, None)     # the print before: no longer the one this printer shows
         elif st in BUSY + ENDS and run is not None and run["task"] == task != self._task.get(pid, task):      # another id for it, see look()
             with db.session() as conn:
                 conn.execute("UPDATE energy SET task = ? WHERE printer = ? AND task = ?", (task, pid, self._task[pid]))
@@ -667,23 +673,29 @@ class Watcher(threading.Thread):
         b = self.get_printers().get(pid) if now else None
         codes = [f"{int(e):08X}"] if b and str(e := (b.snapshot().get("print") or {}).get("print_error") or "").isdigit() else []
         raw, at, code = self._stop_err.pop(pid, ("", 0, ""))
-        if raw == task.split("@", 1)[0] and at == far:
+        went_on = time.monotonic() - self._ran_on.pop(pid, time.monotonic()) > WENT_ON      # it printed on after that stop: the end has another reason
+        if raw == self._bare(task) and at == far and not went_on:
             codes.append(code)
         start = f"hms:{task}@"
         with db.session() as conn:
             for r in conn.execute("SELECT key FROM notices WHERE substr(key, 1, ?) = ? ORDER BY id DESC LIMIT 20", (len(start), start)).fetchall():
                 at, _, code = r["key"][len(start):].split("#", 1)[0].partition(":")
-                if at.isdigit() and int(at) == far:
+                if at.isdigit() and int(at) == far and not went_on:
                     codes.append(code)
             hit = next(((why, c) for c in codes if (why := hms.cause(c))), None)
             if hit:
                 misprints.set_reason(conn, print_id, *hit)
         return hit[0] if hit else ""
 
+    @staticmethod
+    def _bare(task: str) -> str:
+        """Without the start a print that was started on the printer is told apart by. Its name may have an @ of its own."""
+        return task.rsplit("@", 1)[0] if task.startswith("local:") else task
+
     def booked_as(self, pid: str, raw_task: str) -> int:
         """The id of the print booked last on this printer, if it was the one it reports (its id or file), else 0."""
         b = self._booked.get(pid)
-        return b[1]["id"] if b and raw_task and b[0].split("|", 1)[0].split("@", 1)[0] == raw_task else 0
+        return b[1]["id"] if b and raw_task and self._bare(b[0].rsplit("|", 1)[0]) == raw_task else 0
 
     @staticmethod
     def _finished(task: str, name: str, pn: str, rec: Optional[dict], skipped: int, link: str, cam: str, more: list) -> bool:
@@ -1010,12 +1022,12 @@ class Watcher(threading.Thread):
             if new:
                 self._booked[pid] = (key, {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]}, run)
                 try:
-                    self._link_archive(self.get_printers().get(pid), task.split("@", 1)[0] if task.startswith("local:") else task, key)
+                    self._link_archive(self.get_printers().get(pid), self._bare(task), key)
                 except sqlite3.OperationalError as e:
                     log.warning("Print not linked with its file: %s", e)
                 self.on_stock()     # the pages heard of the end before it was booked
                 if not note and not last and task.startswith("local:"):     # its own file was read, so the picture under its name is its own
-                    stats.own_thumb(r["id"], task.split("@", 1)[0])
+                    stats.own_thumb(r["id"], self._bare(task))
             if new and note in ("file", "copy"):
                 # with the spools of this print: one put in or assigned after it has nothing to do with it
                 threading.Thread(target=self._late, args=(pid, task, key, name, end, seats, at),
@@ -1044,7 +1056,7 @@ class Watcher(threading.Thread):
         """A print recorded without amounts (or with those of an earlier print): read its file once more now that the
         printer is idle; tell only if that fails."""
         from . import stats
-        raw_task = task.split("@", 1)[0] if task.startswith("local:") else task
+        raw_task = self._bare(task)
         try:
             for wait in LATE_WAITS:
                 time.sleep(wait)

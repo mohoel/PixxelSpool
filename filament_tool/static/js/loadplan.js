@@ -13,6 +13,7 @@ function loadRow() {
     <span class="grow"><b>${esc(loadTitle(sps.length))}</b><span class="sub">${esc(loadFor(ls.reduce((n, l) => n + l.prints, 0)))}</span></span>${CHEV}</button>`;
 }
 let loadWin = null;
+const loadMe = Math.random().toString(36).slice(2);      // this page: closing its window leaves that of another device alone
 function openLoad() {
   const ls = queueData?.load || []; if (!ls.length || loadWin) return;
   const c = loadWin = { prints: ls.reduce((n, l) => n + l.prints, 0), said: null, busy: false, was: null,
@@ -22,7 +23,7 @@ function openLoad() {
   loadDraw(); loadTell();
   c.tick = setInterval(loadTell, 60000);       // the slots go on waiting while it is open
   w.gone = () => 0;
-  w.then(() => { clearInterval(c.tick); loadWin = null; api("api/queue/load", { method: "POST", body: { slots: [] } }).catch(() => 0); loadQueue(); });
+  w.then(() => { clearInterval(c.tick); loadWin = null; api("api/queue/load", { method: "POST", body: { slots: [], win: loadMe } }).catch(() => 0); loadQueue(); });
   w.box.onclick = (e) => {
     const slot = e.target.closest("[data-ldslot]"), back = e.target.closest("[data-ldback]");
     if (slot) return loadSay([+slot.dataset.ldslot]);
@@ -33,7 +34,7 @@ function openLoad() {
 const loadIn = (x) => { const s = loadSpool(x.spool); return !!s?.ams_slot && (s.printer_id || "p1") === x.printer; };
 const loadOpen = () => loadWin.put.filter((x) => !loadIn(x));
 const loadBody = (xs) => xs.map(({ printer, entity, spool }) => ({ printer, entity, spool }));
-const loadTell = () => api("api/queue/load", { method: "POST", body: { slots: loadBody(loadGoes().filter((x) => !x.in)) } }).catch(() => 0);
+const loadTell = () => api("api/queue/load", { method: "POST", body: { slots: loadBody(loadGoes().filter((x) => !x.in)), win: loadMe } }).catch(() => 0);
 // where each one goes: one that went into another slot than planned stands there, the one planned for that slot takes its place
 function loadGoes() {
   const ts = overview?.ams || [], out = loadWin.put.map((x) => {
@@ -48,7 +49,7 @@ async function loadSay(ids) {
   const c = loadWin; if (!c || c.busy) return;
   c.busy = true; loadDraw();
   try {
-    const all = loadGoes().filter((x) => !x.in), d = await api("api/queue/load", { method: "POST", body: { slots: loadBody(all.filter((x) => ids.includes(x.spool))), in: true } });
+    const all = loadGoes().filter((x) => !x.in), d = await api("api/queue/load", { method: "POST", body: { slots: loadBody(all.filter((x) => ids.includes(x.spool))), in: true, win: loadMe } });
     await refresh(); if (loadWin !== c) return;
     c.said = d.waiting.length ? d.waiting : null;
     loadTell();

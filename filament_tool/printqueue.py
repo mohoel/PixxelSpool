@@ -363,12 +363,14 @@ def plan(entries: list, printers: list) -> dict:
             online = [p for p in online if p.get("model")] or online
         if e.get("start_at"):       # starts by itself at its time (planned.py): it holds nothing up before
             p, start = online[0], max(0.0, (e["start_at"] - time.time()) / 60)
-            info.update(start_in=round(start), end_in=round(start + minutes), printer_now=p["id"], late=idle[p["id"]] > start)
+            info.update(start_in=round(start), end_in=round(start + minutes), printer_now=p["id"], late=idle[p["id"]] > start, runs={p["id"]: (max(1, e["copies"] - e["done"]), start)})
             continue
         for k in range(max(1, e["copies"] - e["done"])):
             p = min(online, key=lambda x: (free[x["id"]], busy[x["id"]], printers.index(x)))      # one that has just begun does not know its time yet
             start = free[p["id"]]
             free[p["id"]] = start + minutes
+            n, first = info.setdefault("runs", {}).get(p["id"], (0, start))
+            info["runs"][p["id"]] = (n + 1, first)
             nxt.setdefault(p["id"], e["id"])        # every copy: the second one is what comes next on another printer
             if k == 0:
                 info.update(start_in=round(start), printer_now=p["id"])
