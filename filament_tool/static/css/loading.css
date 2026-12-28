@@ -36,7 +36,7 @@
 .loaddlg p.sub { margin: 12px auto 0; font-size: 15px; line-height: 1.4; color: var(--quiet); max-width: 38ch; text-wrap: balance; }
 .loaddlg p.ldwarn { margin: 12px auto 0; font-size: 15px; line-height: 1.4; font-weight: 600; max-width: 38ch; text-wrap: balance; } .ldwarn .icon { color: var(--warn); }
 .loaddlg button.ldgo { display: block; width: 100%; min-height: 54px; margin-top: 18px; padding: 8px 18px; border-radius: 27px; background: var(--accent-fill); color: var(--on-fill); font-size: 18px; font-weight: 600; transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), filter .2s, opacity .2s; } .loaddlg button.ldgo:hover { filter: brightness(1.08); } .loaddlg button.ldgo:active { transform: scale(.97); } .loaddlg button.ldgo:disabled { opacity: .4; cursor: default; filter: none; transform: none; }
-.ldtwo { display: flex; gap: 10px; } .loaddlg .ldtwo .ldgo { flex: 1; min-width: 0; } .loaddlg .ldtwo .ldgo:first-child { background: var(--srfill); color: var(--ink); }
+.ldtwo { display: flex; gap: 10px; } .loaddlg .ldtwo .ldgo { flex: 1 1 auto; min-width: 0; padding: 8px 10px; } .loaddlg .ldtwo .ldgo:first-child { background: var(--srfill); color: var(--ink); }
 .loaddlg button.ldlink { min-height: 44px; margin: 6px 0 -12px; padding: 0 16px; font-size: 16px; font-weight: 500; color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
 .ldread { min-height: 54px; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 16px; font-weight: 600; }
 .ldspin { width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--srfill); border-top-color: var(--accent); animation: ldspin .8s linear infinite; } @keyframes ldspin { to { transform: rotate(1turn); } }
@@ -55,3 +55,4 @@
 /* a phone on its side: the card stands beside the picture */
 @media (max-height: 520px) and (min-width: 600px) { .ldcard { left: auto; right: calc(14px + var(--sa-right, 0px)); bottom: 14px; translate: none; width: min(370px, 46%); max-height: calc(100% - 28px); padding: 16px 20px 18px; border-radius: 28px; } .loaddlg h2 { font-size: 22px; margin-bottom: 8px; } .loaddlg button.ldgo { min-height: 46px; margin-top: 12px; } .lddots:not(:empty) { margin-bottom: 10px; } }
 @media (prefers-reduced-transparency: reduce) { .loaddlg .srglass, .loaddlg button.ldpill { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (max-width: 370px) { .loaddlg h2 { font-size: 22px; } .loaddlg .ldtwo .ldgo { font-size: 16px; padding: 8px 6px; } }
