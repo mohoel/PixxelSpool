@@ -1,5 +1,5 @@
 // "Preview" of "Loading spools made easy" in the news: the real queue, its row "Load 3 spools" and the real window behind it
-// (queueload.js) with made-up data (demostage.js). The AMS is played: a moment after a slot is asked for, it sees the spool, or that the old one is out.
+// (queueload.js) with made-up data (demostage.js). The AMS is played, and only after a tap: nothing goes in or out by itself, that confused.
 async function openDemoLoad() {
   if (openDemoLoad.on) return; openDemoLoad.on = true;
   const src = (n) => `static/news/part${n}.webp`;
@@ -15,10 +15,9 @@ async function openDemoLoad() {
   q.win.box.addEventListener("pointerdown", () => clearTimeout(first)); q.win.box.addEventListener("keydown", () => clearTimeout(first));
   first = setTimeout(() => { if (!q.win.wrap._gone && winTop() === q.win.wrap) openLoad(); }, 1800);
   tick = setInterval(() => {
-    const c = loadWin, x = c?.begun && !c.flash && goes(), what = x && loadStage(x), now = `${x?.spool} ${what}`;
-    if (now !== last) { last = now; since = Date.now(); }
-    if (x && what === "out" && Date.now() - since > 5200) { world.takeOut(x.entity); loadDraw(); }
-    else if (x && (what === "in" && Date.now() - since > 4200 || what === "reading" && Date.now() - since > 1800)) { world.putIn([x]); loadDraw(); }
+    const c = loadWin, x = c?.begun && !c.flash && goes(), reads = x && loadStage(x) === "reading" ? x.spool : "";      // "Swapped" was tapped: a moment later the AMS has read the new one
+    if (reads !== last) { last = reads; since = Date.now(); }
+    if (reads && Date.now() - since > 1800) { world.putIn([x]); loadDraw(); }
   }, 300);
 }
 (window.NEWS_DEMOS ||= {}).load = openDemoLoad;
