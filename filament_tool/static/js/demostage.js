@@ -30,8 +30,8 @@ function demoFinger() {
   const off = () => { if (!on) return; on = false; OWN.forEach((e) => document.removeEventListener(e, mine, true)); dot.classList.add("out"); setTimeout(() => dot.remove(), 300); };
   const mine = (e) => { if (e.isTrusted && !(e.type === "wheel" && Date.now() - born < 1500)) off(); };      // the page may still be rolling from before
   OWN.forEach((e) => document.addEventListener(e, mine, { capture: true, passive: true }));
-  // find: gives the element, it may be drawn anew on the way
-  async function tap(find) {
+  // find: gives the element, it may be drawn anew on the way. act: what the tap does there, else it is clicked. swipe: how far the finger then goes up (-) or down
+  async function tap(find, act = (el) => el.click(), swipe = 0) {
     let el = find(); if (!el) { off(); return wait(0); }
     if (!el.contains(document.elementFromPoint(...mid(el)))) { el.scrollIntoView({ block: "center", behavior: calmOn() ? "auto" : "smooth" }); await wait(650); }
     let to = mid(find() || el); const from = [Math.min(innerWidth - 30, to[0] + 90), Math.min(innerHeight - 30, to[1] + 150)], way = Math.hypot(to[0] - from[0], to[1] - from[1]);
@@ -39,7 +39,9 @@ function demoFinger() {
     if (!calmOn()) { const ms = Math.min(1200, 650 + way); dot.animate([{ transform: put(from) }, { transform: put(to) }], { duration: ms, easing: "cubic-bezier(.45, 0, .2, 1)", fill: "forwards", id: "way" }); await wait(ms); }
     el = find(); if (!el) { off(); return wait(0); }
     to = mid(el); dot.style.transform = put(to); dot.getAnimations().forEach((a) => a.id === "way" && a.cancel());
-    await wait(450); dot.classList.add("down"); await wait(320); el.click(); await wait(330); dot.classList.add("out"); await wait(250); dot.classList.remove("down");
+    await wait(450); dot.classList.add("down"); await wait(320); act(el);
+    if (swipe && !calmOn()) { dot.animate([{ transform: put(to) }, { transform: put([to[0], to[1] + swipe]) }], { duration: 420, easing: "cubic-bezier(.3, 0, .3, 1)", fill: "forwards", id: "way" }); await wait(260); }
+    await wait(330); dot.classList.add("out"); await wait(250); dot.classList.remove("down");
   }
   return { wait, tap, off };
 }

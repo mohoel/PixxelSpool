@@ -54,14 +54,14 @@ function openSpoolDemo() {
   const SCALE = { id: SPOOL_DEMO, name: "PixxelScale", online: true, calibrated: true, cell: "ok", on: true, step: 1 };
   const scale = () => { const i = Math.round((performance.now() - hung) / 1000), g = TARE + c.next; return { ...SCALE, steady: i > 2, grams: [0, g * .58, g * 1.05][i] ?? g }; };
   function weigh() {      // the window is open: what the scale shows is taken over by itself, unless somebody wants to do it
-    const dlg = winTop(), $d = (q) => dlg.querySelector(q), mode = pref("weighMode", "gross"); let own = false;
+    const dlg = winTop(), $d = (q) => dlg.querySelector(q), mode = pref("weighMode", "gross"), finger = demoFinger(), there = (q) => () => !dlg._gone && dlg.isConnected && $d(q); let own = false;
     if (mode !== "gross") { $d('[data-wm="gross"]').click(); setPref("weighMode", mode); }
     dlg.firstElementChild.tabIndex = -1; dlg.firstElementChild.focus({ preventScroll: true });      // no keyboard, and Safari does not move the page for it
     for (const e of ["pointerdown", "keydown"]) dlg.addEventListener(e, () => { own = true; delete $d("#dlginput")?.focus; });
     const look = setInterval(() => {
-      if (own || !dlg.isConnected || dlg._gone) return clearInterval(look);
+      if (own || !dlg.isConnected || dlg._gone) { finger.off(); return clearInterval(look); }
       const take = $d("[data-scaletake]"); if (take.disabled) return; clearInterval(look);
-      setTimeout(() => { if (own || dlg._gone) return; $d("#dlginput").focus = () => {}; take.click(); setTimeout(() => own || dlg._gone || $d("[data-dok]").click(), 1000); }, 1100);
+      (async () => { await finger.wait(900); await finger.tap(there("[data-scaletake]"), (x) => { $d("#dlginput").focus = () => {}; x.click(); }); await finger.wait(900); await finger.tap(there("[data-dok]")); finger.off(); })();
     }, 100);
   }
 
