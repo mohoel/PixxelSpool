@@ -181,6 +181,13 @@
   "loading.css": [
     "css/loading.css"
   ],
+  "medals.js": [
+    "js/medalart.js",
+    "js/medals.js"
+  ],
+  "medals.css": [
+    "css/medals.css"
+  ],
  "film.js": [
   "film/stage.js",
   "film/things.js",

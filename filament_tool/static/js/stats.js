@@ -15,13 +15,28 @@ document.addEventListener("focusout", (e) => {
 let statPrinter = pref("statPrinter", ""), spendData = null;
 const printerQ = (pre = "&") => statPrinter ? `${pre}printer=${encodeURIComponent(statPrinter)}` : "";
 let statAsk = 0;       // the newest question counts: an answer that comes late must not show one printer's numbers under another
+// the medals: a card on top of the overview with the newest one, the page itself is a bundle of its own (medals.js)
+let medalData = null;
+async function openMedals(id) { if (await loadPart("medals")) Medals.open(id); }
+const medalNewest = () => { const got = (medalData?.items || []).filter((m) => m.got); return got.length ? got.reduce((a, m) => m.at > a.at ? m : a) : medalData?.items[0]; };
+function medalCard() {
+  const d = medalData, m = d && medalNewest(); if (!m) return "";
+  return `<button type="button" class="medalcard" id="medalcard"><span class="mdpic" aria-hidden="true"></span><span class="grow"><b>${esc(L("Medals"))}</b><span>${esc(L("{0} of {1} earned", d.got, d.total))}</span><span class="mcnew"></span></span><i class="mcgo" aria-hidden="true">›</i></button>`;
+}
+async function medalCardPic() {
+  const b = $("#medalcard"), m = b && medalNewest(); if (!m) return;
+  b.onclick = () => openMedals();
+  if (!await loadPart("medals") || !b.isConnected) return;
+  Medals.pic(b.querySelector(".mdpic"), m); if (m.got) b.querySelector(".mcnew").textContent = L("Newest: {0}", Medals.name(m));
+}
 async function loadStatsView() {
   drawRange(); const n = ++statAsk;
   const q = rangeQuery(), money_ = api("api/spending" + q).catch(() => null);      // #77: what the spools cost
   let d; try { d = await api("api/stats" + q + printerQ(q ? "&" : "?")); } catch (e) { toast(e.message); return; }
   if (n !== statAsk) return;      // another range or printer was chosen meanwhile
   if (statPrinter && !(d.printers || []).includes(statPrinter)) { statPrinter = ""; setPref("statPrinter", ""); return loadStatsView(); }
-  const spent = await money_; if (n !== statAsk) return;
+  const [spent, medals] = await Promise.all([money_, api("api/milestones").catch(() => null)]); if (n !== statAsk) return;
+  medalData = medals;
   spendData = spent;
   // a month's electricity: prints and drying in the AMS together
   for (const m of d.months) Object.assign(m, { dry_kwh: m.dry_kwh || 0, eall: (m.kwh || 0) + (m.dry_kwh || 0), power: (m.power || 0) + (m.dry_power || 0) });
@@ -144,7 +159,7 @@ function drawStatsView() {
   pe.querySelectorAll("[data-statprn]").forEach((b) => (b.onclick = () => { statPrinter = b.dataset.statprn; setPref("statPrinter", statPrinter); loadStatsView(); }));
   // overview: the stock and the last 30 days, always of everything
   const fresh = !st.spools && !st.empty_total && !pa.count;      // nothing in storage and nothing printed: no tiles full of zeros
-  setHtml($("#stoverview"), fresh ? `<div class="tool stcard">${blankCard("shelf", L("No numbers yet"), L("Put your first spools into storage. Stock, usage and costs then appear here by themselves."), "storage", L("To the storage"))}</div>${ordOverview()}` : `<div class="shopkpis stkpis">${[
+  setHtml($("#stoverview"), fresh ? `<div class="tool stcard">${blankCard("shelf", L("No numbers yet"), L("Put your first spools into storage. Stock, usage and costs then appear here by themselves."), "storage", L("To the storage"))}</div>${ordOverview()}` : `${medalCard()}<div class="shopkpis stkpis">${[
     { ico: "shelf", go: "storage", label: L("Spools in stock"), val: st.spools, note: st.empty_total ? esc(L("{0} used up so far", st.empty_total)) : "" },
     { ico: "weigh", go: "storage", label: L("Filament in stock"), val: gkgLen(st.grams, st.m), note: st.spools ? esc(L("{0} per spool on average", gkg(st.grams / st.spools)).replace(/^Ø /, "Ø\u00a0")) : "" },
     { ico: "cash", label: L("Stock value"), val: st.priced ? money(st.value) : "–", note: st.priced < st.spools ? esc(L("{0} of {1} spools with a price", st.priced, st.spools)) : "", info: L("Stock value: what the filament still in stock is worth, from the price of each spool times what is left on it. Empty spools don't count. Example: a 20 € spool with 250 g left counts 5 €.") },
@@ -191,7 +206,7 @@ function drawStatsView() {
   drawPowerStats(tile);
   bindStat("usage"); bindStat("money"); bindStat("power");
   if ($("#phline")) { $("#phline").onchange = () => { phSel = +$("#phline").value; drawPriceChart(); }; drawPriceChart(); }
-  bindOrdOv($("#stoverview"));
+  bindOrdOv($("#stoverview")); medalCardPic();
   applyStatTab();
 }
 const pctFloor = (v, tot) => `${Math.floor(100 * v / (tot || 1))}\u00a0%`;

@@ -130,6 +130,7 @@ OWNER = """
 /api/logs GET
 /api/logs/download GET
 /api/map POST
+/api/milestones GET
 /api/minstock POST
 /api/news GET
 /api/news/seen POST

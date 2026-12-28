@@ -455,6 +455,7 @@ new MutationObserver(() => { if (!segRaf) segRaf = requestAnimationFrame(syncSeg
 addEventListener("resize", () => { if (!segRaf) segRaf = requestAnimationFrame(syncSegKnobs); });
 function showView(v) {
   if (v === "prints") return openPrints();      // the window "Prints" on the page Jobs (also as a link: "view:prints")
+  if (v === "medals") return openMedals();
   if (v === "timelapses" || v === "recordings") { lapKind = v === "recordings" ? "rec" : "lapse"; return openPrints("lapse"); }
   if (v === "control" || v === "printerview") return showPrinter(v === "control");      // no pages of their own
   if (v !== view && !leaveOk && (cabOpenEdits() || sortOpenEdits())) { moveTabKnob(true); leaveAsk(() => showView(v)); return; }

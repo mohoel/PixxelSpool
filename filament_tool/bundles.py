@@ -47,8 +47,8 @@ def load(name: str) -> tuple:
 class Static(StaticFiles):
     """The folder static/, with the bundles in it as if they were files."""
 
-    KINDS = {"app.js": "text/javascript", "film.js": "text/javascript", "loading.js": "text/javascript",
-             "style.css": "text/css", "loading.css": "text/css"}
+    KINDS = {"app.js": "text/javascript", "film.js": "text/javascript", "loading.js": "text/javascript", "medals.js": "text/javascript",
+             "style.css": "text/css", "loading.css": "text/css", "medals.css": "text/css"}
 
     def lookup_path(self, path: str):
         return super().lookup_path("bundles.json" if path in self.KINDS else path)

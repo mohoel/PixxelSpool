@@ -47,6 +47,9 @@ EXTRA = [
     # watcher.py: nobody saw how a print ended
     "PixxelSpool did not see how {0} ended, so it is not booked. Please check what is left on your spools.",
     "PixxelSpool did not see how {0} on {1} ended, so it is not booked. Please check what is left on your spools.",
+    # milestones.py: a new medal, in the bell and on the phone; push.js: the kind of message
+    "Your prints so far have earned {0} medals", "New medal", "New medal: {0}", "New medal: Christmas print {0}", "New medal: First print {0}", "New medal: Easter egg {0}", "New medal: Halloween {0}",
+    "New medal: 3D Printing Day {0}",
     # leftovers.js: the small parts
     "Color swatch", "Shows color and coverage, with room for an NFC sticker",
     "Swatch holder, thin rod", "For the color swatch on the 16 mm rod of IKEA RÄCKA",
@@ -248,7 +251,7 @@ def _balanced(src: str, i: int) -> str:
 
 def js_keys() -> set:
     src = "".join("".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))[name])
-                  for name in ("app.js", "film.js"))
+                  for name in ("app.js", "film.js", "medals.js"))
     keys = set()
     for m in re.finditer(r"\b(?:L|Lp)\(", src):
         inner = _balanced(src, m.end())

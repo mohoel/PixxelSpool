@@ -76,3 +76,9 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
 #stpower .stcol i { background: var(--s1); } .stcol i.up, .stchart[data-k="dry_kwh"] .stcol i { background: var(--s2) !important; }
 .stcol i.two { background: linear-gradient(to bottom, var(--s2) calc(var(--p) - 1px), var(--card) calc(var(--p) - 1px) calc(var(--p) + 1px), var(--s1) calc(var(--p) + 1px)) !important; }
 .stlegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; } .stlegend span { display: inline-flex; align-items: center; gap: 6px; }
+/* the medals (medals.js): dark in both looks, as their page */
+#statsview .medalcard { display: flex; align-items: center; gap: 16px; width: 100%; height: auto; min-height: 0; margin: 0 0 12px; padding: 10px 20px 10px 14px; border: 1px solid rgba(255,255,255,.08); border-radius: 24px; background: radial-gradient(90% 160% at 12% 40%, #2c2823, #0e0e0d 70%); color: #f4f3f0; font: inherit; text-align: start; box-shadow: none; white-space: normal; }
+.medalcard .mdpic { flex: none; width: 92px; height: 92px; margin: 0; } .medalcard .mdpic canvas { display: block; width: 100%; height: 100%; }
+.medalcard .grow { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 1px; } .medalcard b { font-size: 19px; line-height: 1.2; letter-spacing: -.01em; } .medalcard .grow span { color: #cfcdc6; } .medalcard .mcnew { font-size: 14px; } .medalcard .grow .mcnew { color: #a3a29c; }
+.mcgo { flex: none; font-style: normal; font-size: 24px; line-height: 1; color: #a3a29c; }
+@media (hover: hover) { #statsview .medalcard:hover { background: radial-gradient(90% 160% at 12% 40%, #3a352e, #161615 70%); } }

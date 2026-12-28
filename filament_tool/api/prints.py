@@ -7,7 +7,7 @@ import zipfile
 
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, jobnames, logic, marks, misprints, notices, prices, printerfiles, skipparts, stats
+from .. import archive, bambu, db, jobnames, logic, marks, milestones, misprints, notices, prices, printerfiles, skipparts, stats
 from ..live import broadcast, printers
 from ..web import Body, Query, Router
 from . import printfiles
@@ -149,6 +149,12 @@ def thumbs_backfill() -> None:
 def stats_get(frm: str = Query("", alias="from"), to: str = "", printer: str = ""):
     with db.session() as conn:
         return stats.overview(conn, frm, to, printer[:80])
+
+
+@router.get("/api/milestones")
+def milestones_get():
+    with db.session() as conn:
+        return milestones.view(conn)
 
 
 @router.post("/api/job/name")

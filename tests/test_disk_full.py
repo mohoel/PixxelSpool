@@ -226,7 +226,7 @@ for state, rest in (("FINISH", 80), ("FAILED", 88)):
     stats.record_print = real_record
     for _ in range(3):
         w.check()
-    ok(f"{state}: booked once there is room, and told once", len(prints()) == 1 and len(notes()) == 1 and spool(s)["remain_pct"] == rest, (prints(), notes(), spool(s)))
+    ok(f"{state}: booked once there is room, and told once", len(prints()) == 1 and len([n for n in notes() if "medal" not in n[0]]) == 1 and spool(s)["remain_pct"] == rest, (prints(), notes(), spool(s)))
 
 # ------------------------------------------------------------ the start
 guard._write(guard.GUARD, {"from": "1.0.0", "to": guard._version_on_disk(), "starts": 0})

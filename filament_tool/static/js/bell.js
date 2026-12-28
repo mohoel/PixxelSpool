@@ -185,6 +185,7 @@ async function openLink(link) {
   if (k === "dry") showDryList();
   if (k === "queue") showQueue();
   if (k === "shop") shopGo("list");
+  if (k === "medal") openMedals(v);
   // the order that waits for its invoice: open, with its "Add invoice"
   if (k === "order") { shopGo("orders"); await loadOrders(); orderView(v); }
   // a cancelled print: its card, and what happened. One with skipped objects: with the amounts open to correct them

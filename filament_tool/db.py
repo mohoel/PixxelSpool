@@ -407,6 +407,12 @@ CREATE TABLE IF NOT EXISTS file_prices (
     price REAL NOT NULL,
     PRIMARY KEY (sha, plate)
 );
+-- medals (milestones.py): at "" when nobody knows when, v: what its text names (JSON); the row "-": the prints from before were counted
+CREATE TABLE IF NOT EXISTS milestones (
+    id TEXT PRIMARY KEY,
+    at TEXT NOT NULL DEFAULT '',
+    v TEXT NOT NULL DEFAULT '{}'
+);
 -- star and tags of prints (marks.py). key: the print file (prints.archive), or "print:<id>" for a print without one
 CREATE TABLE IF NOT EXISTS print_tags (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

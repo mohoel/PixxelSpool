@@ -152,6 +152,8 @@ class Watcher(threading.Thread):
             self._since = time.strftime("%Y-%m-%d %H:%M:%S")
             self._dry.anew()
             self._bed.anew()
+        from . import milestones
+        milestones.anew()
 
     def look(self, pid: str, b) -> bool:
         """Every report of the printer: note when the print reached which progress. A weight holds all that was printed
@@ -335,6 +337,7 @@ class Watcher(threading.Thread):
         new |= self._offsite()
         new |= self._setup()
         new |= self._firmware()
+        new |= self._medals()
         from . import installs, updater
         installs.look()
         today = _morning_day()
@@ -351,6 +354,14 @@ class Watcher(threading.Thread):
             with db.session() as conn:
                 conn.execute("DELETE FROM notices WHERE ts < datetime('now', 'localtime', ?)", (f"-{KEEP_DAYS} days",))
         return new
+
+    def _medals(self) -> bool:
+        from . import milestones
+        try:
+            return milestones.look()
+        except Exception as e:      # nothing else waits for a medal
+            log.warning("Medals: %s", e)
+            return False
 
     def _beds(self) -> None:
         """The bed of a finished print cools down: the second push, see bedcool.py."""
