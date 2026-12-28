@@ -1,5 +1,5 @@
 // The medals (medals.js): what is on each of them, and how a flat drawing becomes a piece of metal to turn around.
-// A medal is drawn three times at once: its color, its height and where it is metal (sheet). bake() makes two textures of that, the shader
+// A medal is drawn three times at once: its color, its height and where it is metal (sheet). The engine makes two textures of that, the shader
 // follows a ray for every pixel into the solid body between front and back. Sizes: -1 to 1, y downwards.
 "use strict";
 var Medals = {};
@@ -31,24 +31,22 @@ function sheet(){if(pool[0]?.canvas.width!==S)pool=[0,0,0,0].map(()=>{const c=do
  body:(p,stops,rim=.075)=>{k.fillStyle='#fff';k.fill(p);d.shape=p;d.rim=rim;d.grad(p,stops)},
  end:()=>{d.clip(d.shape,()=>d.line(d.shape,d.rim*2,{h:.95}))}};
  d.raw=[c,h,m,k];return d}
-// a box blur over rows, then columns (row by row too, that is how the memory likes it); the edge counts on
-function blur(a,r){const t=new Float32Array(a.length),n=2*r+1,E=S-1,q=new Float64Array(S);
- for(let j=0,o=0;j<S;j++,o+=S){let s=a[o]*(r+1);for(let i=1;i<=r;i++)s+=a[o+i];
-  for(let i=0;i<S;i++){t[o+i]=s/n;s+=a[o+(i+r<E?i+r+1:E)]-a[o+(i>r?i-r:0)]}}
- for(let x=0;x<S;x++)q[x]=t[x]*(r+1);for(let i=1;i<=r;i++)for(let x=0,o=i*S;x<S;x++)q[x]+=t[o+x];
- for(let j=0;j<S;j++){const o=j*S,p=(j+r<E?j+r+1:E)*S,m=(j>r?j-r:0)*S;for(let x=0;x<S;x++){a[o+x]=q[x]/n;q[x]+=t[p+x]-t[m+x]}}
- return a}
-function bake(d){const [C,H,M,K]=d.raw.map(x=>x.getImageData(0,0,S,S).data),N=S*S,h=new Float32Array(N),k=new Float32Array(N);
- for(let i=0,j=0;i<N;i++,j+=4){k[i]=K[j+3]/255;h[i]=H[j]/255*k[i]}
- const z=S/512,wide=blur(blur(Float32Array.from(h),9*z),9*z);if(z>1)blur(blur(h,2),2);else blur(blur(h,2),1);blur(blur(k,2*z),2*z);
- const n=new Uint8ClampedArray(N*4),c=new Uint8ClampedArray(N*4),E=S-1;      // they round and stay within 0 to 255 by themselves
- for(let y=0,i=0,j=0;y<S;y++){const u=y?-S:0,v=y<E?S:0;for(let x=0;x<S;x++,i++,j+=4){if(k[i]===0)continue;      // outside of the medal
-  const gx=(h[x<E?i+1:i]-h[x?i-1:i])*9*z,gy=(h[i+v]-h[i+u])*9*z,l=127/Math.sqrt(gx*gx+gy*gy+1);
-  n[j]=127.5-gx*l;n[j+1]=127.5+gy*l;n[j+2]=h[i]*255;n[j+3]=k[i]*255;
-  let ao=1-(wide[i]-h[i])*1.1;ao=ao<.45?.45:ao>1.06?1.06:ao;c[j]=C[j]*ao;c[j+1]=C[j+1]*ao;c[j+2]=C[j+2]*ao;c[j+3]=M[j]}}
- return [n,c]}
-// a back that nobody sees, for the small pictures: only its outline counts, for how thick the medal is
-function blank([n]){const o=new Uint8ClampedArray(n.length);for(let y=0;y<S;y++)for(let x=0,j=y*S*4,m=j+(S-1)*4;x<S;x++,j+=4,m-=4){o[j]=o[j+1]=127;o[j+2]=n[m+3]*.92;o[j+3]=n[m+3]}return [o,o]}
+// ---- from the sheets to two textures: normal, height and outline; color (darker in the hollows) and metal. All of it on the graphics
+// chip: on a plain http address Safari on the Mac runs such loops about twenty times slower. A value between two steps has 16 bits, in
+// two channels, else the metal gets rings. Two box blurs after each other are one with these weights
+const BS=`precision highp float;uniform sampler2D a,b,c;uniform vec4 r;uniform vec2 dir;uniform float mode,s,z;
+vec2 pk(float v){v=floor(clamp(v,0.,1.)*65535.+.5);float h=floor(v/256.);return vec2(h,v-h*256.)/255.;}
+float un(vec2 p){p=floor(p*255.+.5);return (p.x*256.+p.y)/65535.;}
+vec2 get(vec2 u){if(mode<.5){float k=texture2D(b,u).a;return vec2(texture2D(a,u).r*k,k);}vec4 t=texture2D(a,u);return vec2(un(t.rg),un(t.ba));}
+float w(float i,vec2 r){vec2 n=2.*r+1.;return max(0.,min(min(n.x,n.y),r.x+r.y+1.-i))/(n.x*n.y);}
+float h(vec2 u){return un(texture2D(a,u).rg);}
+void main(){vec2 u=gl_FragCoord.xy/s;float e=1./s;
+ if(mode<1.5){vec2 o=vec2(0.);float m=max(r.x+r.y,r.z+r.w);for(int i=-36;i<=36;i++){float f=float(i);if(abs(f)>m)continue;o+=get(u+dir*f*e)*vec2(w(abs(f),r.xy),w(abs(f),r.zw));}gl_FragColor=vec4(pk(o.x),pk(o.y));return;}
+ if(mode>4.5){gl_FragColor=texture2D(a,u).rrrr;return;}
+ if(mode>3.5){float k=texture2D(a,vec2(1.-u.x,u.y)).a;gl_FragColor=vec4(.5,.5,k*.92,k);return;}
+ vec4 t=texture2D(a,u);float k=un(t.ba),q=un(t.rg);if(k<=0.){gl_FragColor=vec4(0.);return;}
+ if(mode<2.5){vec2 g=vec2(h(u+vec2(e,0.))-h(u-vec2(e,0.)),h(u+vec2(0.,e))-h(u-vec2(0.,e)))*9.*z;g*=127./sqrt(dot(g,g)+1.);gl_FragColor=vec4((127.52-g.x)/255.,(127.52+g.y)/255.,q,k);return;}
+ gl_FragColor=vec4(texture2D(b,u).rgb*clamp(1.-(un(texture2D(c,u).rg)-q)*1.1,.45,1.06),1.);}`;
 // ---- the shader
 const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
 const FS=`precision highp float;varying vec2 v;uniform sampler2D fn,fc,bn,bc;uniform mat3 R;uniform vec3 tint;uniform float px,dim,sweep;
@@ -84,11 +82,25 @@ vec4 shade(vec2 s){vec3 ro=R*vec3(0.,0.,5.4),rd=normalize(R*vec3(s*1.17,-5.4));
  o=o*(1.+o*.12)/(1.+o*.62);return vec4(pow(max(o,0.),vec3(1./2.2)),1.);}
 void main(){vec4 c=vec4(0.);for(int i=0;i<2;i++)for(int j=0;j<2;j++)c+=shade(v+(vec2(float(i),float(j))-.5)*px);gl_FragColor=c*.25;}`;
 function engine(cv){const g=cv.getContext('webgl',{alpha:true,premultipliedAlpha:true,antialias:false,preserveDrawingBuffer:true});if(!g)return null;
- const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o)||'shader');return o},P=g.createProgram();
- g.attachShader(P,sh(g.VERTEX_SHADER,VS));g.attachShader(P,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(P);g.useProgram(P);
- g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(P,0,'a');g.vertexAttribPointer(g.getAttribLocation(P,'a'),2,g.FLOAT,false,0,0);
- const U=n=>g.getUniformLocation(P,n),tex=['fn','fc','bn','bc'].map((n,i)=>{const t=g.createTexture();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t);for(const [a,b] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);g.uniform1i(U(n),i);return t});
- return {load(m,size=512,seen=true){S=size;const f=bake(m.front()),b=seen?bake(m.back()):blank(f);[f[0],f[1],b[0],b[1]].forEach((d,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,tex[i]);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,S,S,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(d.buffer))});g.uniform3fv(U('tint'),METAL[m.metal]);g.uniform1f(U('dim'),m.got?0:1)},
+ const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(o)||'shader');return o};
+ const prog=(fs)=>{const p=g.createProgram(),u={};g.attachShader(p,sh(g.VERTEX_SHADER,VS));g.attachShader(p,sh(g.FRAGMENT_SHADER,fs));g.bindAttribLocation(p,0,'a');g.linkProgram(p);return [p,n=>u[n]??=g.getUniformLocation(p,n)]};
+ const [P,U]=prog(FS),[Q,V]=prog(BS),fb=g.createFramebuffer();
+ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+ // units 0 to 3: the finished ones, 4 to 6: what a step reads
+ const at=(i,t)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t)},mk=(f)=>{const t=g.createTexture();at(7,t);for(const [a,b] of [[g.TEXTURE_MIN_FILTER,f],[g.TEXTURE_MAG_FILTER,f],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);return t};
+ const [fn,fc,bn,bc]=[0,1,2,3].map(()=>mk(g.LINEAR)),[C,H,M,K,A,B,W]=[...'CHMKABW'].map(()=>mk(g.NEAREST));let size=0;
+ g.useProgram(P);['fn','fc','bn','bc'].forEach((n,i)=>g.uniform1i(U(n),i));g.useProgram(Q);['a','b','c'].forEach((n,i)=>g.uniform1i(V(n),i+4));
+ // one step: into this texture. All three places are set: one still bound from the step before cannot be written to
+ const step=(to,mode,from,r=[0,0,0,0],dir=[0,0])=>{for(let i=0;i<3;i++)at(4+i,from[i]||null);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,to,0);g.uniform1f(V('mode'),mode);g.uniform4f(V('r'),...r);g.uniform2f(V('dir'),...dir);g.drawArrays(g.TRIANGLES,0,3)};
+ function side(d,n,c){const z=S/512,r=[2,z>1?2:1,2*z,2*z],w=[9*z,9*z,0,0];
+  [[C,0],[H,1],[M,2],[K,3]].forEach(([t,i])=>{at(7,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,d.raw[i].canvas)});at(7,null);
+  step(B,0,[H,K],w,[1,0]);step(W,1,[B],w,[0,1]);step(B,0,[H,K],r,[1,0]);step(A,1,[B],r,[0,1]);
+  step(n,2,[A]);g.colorMask(true,true,true,false);step(c,3,[A,C,W]);g.colorMask(false,false,false,true);step(c,5,[M]);g.colorMask(true,true,true,true)}
+ return {load(m,s=512,seen=true){S=s;g.useProgram(Q);g.bindFramebuffer(g.FRAMEBUFFER,fb);g.viewport(0,0,S,S);g.uniform1f(V('s'),S);g.uniform1f(V('z'),S/512);g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE);
+  if(size!==S){size=S;[fn,fc,bn,bc,A,B,W].forEach(t=>{at(7,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,S,S,0,g.RGBA,g.UNSIGNED_BYTE,null)});at(7,null)}
+  side(m.front(),fn,fc);if(seen)side(m.back(),bn,bc);else step(bn,4,[fn]);      // a back that nobody sees: only its outline counts, for how thick the medal is
+  g.bindFramebuffer(g.FRAMEBUFFER,null);[fn,fc,bn,bc].forEach((t,i)=>at(i,t));for(const i of [4,5,6])at(i,null);
+  g.useProgram(P);g.uniform3fv(U('tint'),METAL[m.metal]);g.uniform1f(U('dim'),m.got?0:1)},
  draw(ry,rx,sweep=0){const cy=Math.cos(-ry),sy=Math.sin(-ry),cx=Math.cos(-rx),sx=Math.sin(-rx);g.viewport(0,0,cv.width,cv.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
   g.uniformMatrix3fv(U('R'),false,[cy,0,-sy,sy*sx,cx,cy*sx,sy*cx,-sx,cy*cx]);g.uniform1f(U('px'),1/cv.width);g.uniform1f(U('sweep'),sweep);g.drawArrays(g.TRIANGLES,0,3)}}}
 // ---- parts of the pictures
