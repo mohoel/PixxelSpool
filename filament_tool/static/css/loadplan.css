@@ -27,3 +27,4 @@
 .loaddlg .ldmiss { margin: 18px 0 0; padding: 11px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.35; background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .ldfoot { position: sticky; z-index: 1; bottom: -24px; margin: 8px -24px -24px; padding: 14px 24px 24px; background: linear-gradient(transparent, var(--card) 14px); } .dlg.loaddlg .ldgo { display: block; width: 100%; min-height: 50px; margin: 0; border-radius: 25px; font-size: 16px; }
 .calm :is(.ldok, .ldbar i) { animation: none !important; transition: none; } @media (prefers-reduced-motion: reduce) { .ldok, .ldslot.in .ldbar i { animation: none; } .ldbar i { transition: none; } }
+@media (max-height: 480px) { .ldfoot { position: static; } }      /* a phone held sideways: the slots need the room */
