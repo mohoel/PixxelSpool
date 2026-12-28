@@ -158,6 +158,7 @@ async function loadDraw() {
   const c = loadWin; if (!c?.win.box.isConnected) return;
   for (const t of loadTrays()) { const g = loadGid(t); if (isEmptyTray(t)) { c.came[g] = 0; delete c.out[g]; } else if (c.came[g] === 0) c.came[g] = Date.now(); }
   const goes = loadGoes().filter((x) => loadSpool(x.spool)), open = goes.filter((x) => !x.in), news = goes.filter((x) => x.in && !c.done.has(x.spool));
+  for (const x of goes) if (x.in) delete c.out[loadGid(x)];      // swapped so quickly that the AMS never said the slot was empty: what lies there now is the new one
   for (const x of news) c.done.add(x.spool); if (news.length) beep("place");
   if (!c.flash && c.begun && news.some((x) => x.spool === c.at)) { c.flash = c.at; c.note = ""; c.next = setTimeout(() => { c.flash = c.at = c.pick = null; loadDraw(); }, 1500); }      // said for a moment, then the next one
   if (!c.flash) {      // the one in question stays; those whose slot still prints come last

@@ -56,6 +56,11 @@ function demoPrinter({ file, pics, queued = false, load = false }) {
     }
     Object.assign(overview, { slots: shelf(), ams: [...ams] });
   };
+  // the AMS sees that this slot is empty now
+  const takeOut = (entity) => {
+    const i = +entity.split(":")[1], sp = ams[i].spool; if (!sp) return;
+    Object.assign(sp, { ams_slot: "", printer_id: "", status: "stored", needs_return: true }); ams[i] = tray(i, null); Object.assign(overview, { slots: shelf(), ams: [...ams] });
+  };
   const queue = () => {
     let at = busy;
     const es = entries.map((e) => { const n = Math.max(1, e.copies - e.done), v = { ...e, printer_now: PR, start_in: at, end_in: at + n * e.minutes, ready: null }, g = from(e); if (g >= 0) v.at = { 1: { gid: g, name: NAME(g), have: ams[g].spool.remain_pct * 10 } }; if (e.start_at) return v; if (!at && (g >= 0 || !load)) v.ready = PR; at += n * e.minutes; return v; });
@@ -101,7 +106,7 @@ function demoPrinter({ file, pics, queued = false, load = false }) {
   const settings = { ...SET(), lan_control: true, archive: true, queue_hide: false, plan_ask: true };
   const data = { products: PRODS, insights: { shopping: { noted: [], below_min: [] } }, queueData: null, queueUps: [], vpData: { on: false }, authSt: { needed: false }, reprintAms: null,
     overview: { ...overview, settings, ams, slots: shelf(), loose: [], jobs: [], printers: [{ id: PR, name: MODEL, status: "connected" }] } };
-  return { answer, data, meta, pics: { [SHA]: pics }, entries: () => entries, busy: () => busy > 0, putIn };
+  return { answer, data, meta, pics: { [SHA]: pics }, entries: () => entries, busy: () => busy > 0, putIn, takeOut };
 }
 // The window of these examples: the real card of the queue. It is drawn and tapped as on the print page: the card there gives its
 // name away as long as the example is open. hint: the line below it, added: "Add print file" was tapped, closed: the window went

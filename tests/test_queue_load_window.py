@@ -19,6 +19,9 @@ loadWin.out[0] = true; out.said = loadStage(one()); loadWin.swap[1] = Date.now()
 T[1].occupied = true; loadWin.came[1] = Date.now(); out.just = loadStage(two()); loadWin.came[1] = Date.now() - 20000; out.long = loadStage(two()); T[1].reading = true; out.read = loadStage(two()); T[1].reading = T[1].occupied = false;
 stock[0].ams_slot = "AMS 1 · Slot 2"; stock[0].printer_id = "a"; out.other = loadGoes().map((x) => [x.entity, x.in]); delete stock[0].ams_slot;
 out.units = loadUnits().map((u) => [u.p, u.name, u.side, u.slots.map((s) => s.gid)]);
+stock[0].ams_slot = "AMS 1 · Slot 1"; stock[0].printer_id = "a"; T[0].spool = { id: 1 };
+Object.assign(loadWin, { win: { box: { isConnected: true } }, done: new Set([1]), told: {}, later: [], begun: true, at: 2 }); loadWin.out[0] = loadWin.out[1] = true;
+loadScene = () => { out.left = Object.keys(loadWin.out); throw 0; }; loadDraw().catch(() => 0);
 """
 node = shutil.which("node")
 if node:
@@ -44,5 +47,6 @@ if run:
     ok("swapped in one go: wait until the AMS sees the new one", got.get("swap") == "reading", got)
     ok("something went in: it is read, after a while asked, never while the printer reads", (got.get("just"), got.get("long"), got.get("read")) == ("reading", "ask", "reading"), got)
     ok("put into the slot of another one: that one takes the slot left free", got.get("other") == [["bambu:1", True], ["bambu:0", False], ["bambu:0", False]], got)
+    ok("swapped, and the AMS never said empty: the new spool stays in the picture", got.get("left") == [], got)
     ok("in the picture: the AMS of both printers, named as on the card, no holder nobody needs", got.get("units") == [[0, "A · AMS 1", 1, [0, 1]], [1, "B · AMS 1", 0, [1000]]], got)
 done()
