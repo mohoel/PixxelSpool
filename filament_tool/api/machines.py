@@ -142,7 +142,9 @@ def tint(pid: str) -> list:
     elif _tint.get(pid, ("",))[0] != task:       # PixxelSpool was started since: as it was recorded
         with db.session() as conn:
             r = conn.execute("SELECT * FROM prints WHERE substr(task, 1, ?) IN (?, ?) ORDER BY id DESC LIMIT 1", (len(task) + 1, task + "|", task + "@")).fetchone()
-            _tint[pid] = (task, stats._recolored(dict(r), stats._named(conn, json.loads(r["detail"] or "[]"))).get("recolor") or [] if r else [])
+            if not r:           # not booked yet: asked again
+                return []
+            _tint[pid] = (task, stats._recolored(dict(r), stats._named(conn, json.loads(r["detail"] or "[]"))).get("recolor") or [])
     return _tint[pid][1]
 
 

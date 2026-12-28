@@ -276,8 +276,12 @@ def began(pid: str, name: str) -> None:
     at, sent, row = given_back.pop(pid, (0, "", None))
     if not row or pid in sent_entry or time.time() - at > LATE_S or bambu._bare(sent) != bambu._bare(name):
         return
-    with db.session(write=True) as conn:
-        now = printqueue.started(conn, row["id"], row["sha"], row["plate"], pid)
+    try:
+        with db.session(write=True) as conn:
+            now = printqueue.started(conn, row["id"], row["sha"], row["plate"], pid)
+    except sqlite3.OperationalError:        # e.g. locked: the watcher asks again with its next look
+        given_back.setdefault(pid, (at, sent, row))
+        raise
     if now:
         sent_entry[pid] = now
         broadcast({"type": "queue"})

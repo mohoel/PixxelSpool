@@ -233,9 +233,10 @@ document.addEventListener("click", async (e) => {
   try {
     // the server knows whether it prints: only then it asks back, and off goes through after a yes
     await send(false).catch(async (err) => {
-      const printing = err.message === tr("The printer is printing");
-      if (!printing && err.message !== tr("The printer's state is unknown: switch it off anyway?")) throw err;
+      const printing = err.message === tr("The printer is printing"), updating = err.message === tr("The printer is installing its firmware");
+      if (!printing && !updating && err.message !== tr("The printer's state is unknown: switch it off anyway?")) throw err;
       const q = printing ? L("{0} is printing. Switch its plug off anyway? The print will be lost.", p.printer_name)
+        : updating ? L("{0} is installing its firmware. Switch its plug off anyway? That can damage the printer.", p.printer_name)
         : L("The state of {0} is unknown: it could be printing. Switch its plug off anyway?", p.printer_name);
       if (!await ask(q, { warn: true, title: L("Switch plug off"), ok: L("Switch off") })) throw null;
       return send(true);

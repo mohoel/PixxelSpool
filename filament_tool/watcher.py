@@ -199,12 +199,12 @@ class Watcher(threading.Thread):
                 p = max(p, at[-1][1])
             while at and at[-1][1] > p:
                 at.pop()
+            pre = max(self._prepared(at), grown)        # before the last one goes: it may be the one that knows
             if len(at) > 1 and at[-1][1] == at[-2][1] == p:     # still there (a pause): from when to when
                 at.pop()
             if st in ENDS:
                 run["ended"] = self._until(at, now, p)
             # the preparation counts as percent, too (see _laid()): how far it was when the first layer began
-            pre = max(self._prepared(at), grown)
             if st == "running" and j["layers"] and j["layer"] is not None and p < 100:
                 if j["layer"] < 1:
                     pre = max(pre, p)
@@ -674,8 +674,8 @@ class Watcher(threading.Thread):
         from . import hms
         b = self.get_printers().get(pid) if now else None
         codes = [f"{int(e):08X}"] if b and str(e := (b.snapshot().get("print") or {}).get("print_error") or "").isdigit() else []
-        raw, at, code = self._stop_err.pop(pid, ("", 0, ""))
-        went_on = time.monotonic() - self._ran_on.pop(pid, time.monotonic()) > WENT_ON      # it printed on after that stop: the end has another reason
+        raw, at, code = self._stop_err.get(pid, ("", 0, ""))
+        went_on = time.monotonic() - self._ran_on.get(pid, time.monotonic()) > WENT_ON      # it printed on after that stop: the end has another reason
         if raw == self._bare(task) and at == far and not went_on:
             codes.append(code)
         start = f"hms:{task}@"
@@ -687,6 +687,8 @@ class Watcher(threading.Thread):
             hit = next(((why, c) for c in codes if (why := hms.cause(c))), None)
             if hit:
                 misprints.set_reason(conn, print_id, *hit)
+        self._stop_err.pop(pid, None)       # after it: if that fails (locked), the next look asks again
+        self._ran_on.pop(pid, None)
         return hit[0] if hit else ""
 
     @staticmethod

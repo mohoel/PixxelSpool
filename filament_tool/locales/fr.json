@@ -5420,5 +5420,6 @@
  "{0} holds another spool: {1}": "{0} contient une autre bobine : {1}",
  "{0} instead of {1}": "{0} au lieu de {1}",
  "Cancelled · add a reason": "Annulée · indiquer la raison",
- "Choose colors": "Choisir les couleurs"
+ "Choose colors": "Choisir les couleurs",
+ "{0} is installing its firmware. Switch its plug off anyway? That can damage the printer.": "{0} installe son firmware. Couper quand même sa prise ? Cela peut endommager l’imprimante."
 }

@@ -5420,5 +5420,6 @@
  "{0} holds another spool: {1}": "In {0} steckt eine andere Rolle: {1}",
  "{0} instead of {1}": "{0} statt {1}",
  "Cancelled · add a reason": "Abgebrochen · Grund angeben",
- "Choose colors": "Farben auswählen"
+ "Choose colors": "Farben auswählen",
+ "{0} is installing its firmware. Switch its plug off anyway? That can damage the printer.": "{0} installiert gerade seine Firmware. Steckdose trotzdem ausschalten? Das kann den Drucker beschädigen."
 }

@@ -255,6 +255,8 @@ CREATE TABLE IF NOT EXISTS slot_keep (
     product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
     PRIMARY KEY (cabinet, row, pos)
 );
+-- ... and the newest spool when they were kept (one row): only one that came after it is the one on the way (shelves.waits_for_slot)
+CREATE TABLE IF NOT EXISTS slot_keep_from (spool_id INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS spools (
     id INTEGER PRIMARY KEY,
     product_id INTEGER NOT NULL REFERENCES products(id),

@@ -254,7 +254,7 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
     for sid, x in pin.items():
         sp = _all.get(sid)
         here = sp and sp["in_cabinet"] and sp["slot_id"]     # a spool in a dry box, a locked or a material slot stays there
-        if here in _stay and sp["product_id"] in stuck:
+        if here in _stay and sp["product_id"] in stuck and _cab.get(x) in one:       # into a storage that takes several of a color it may go
             continue
         if here and (here in _l or (_o.get(here) or {}).get("dry") or (_o.get(here) or {}).get("mats")):
             continue

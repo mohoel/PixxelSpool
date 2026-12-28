@@ -125,6 +125,8 @@ def keep_ordered(conn: sqlite3.Connection, slots: dict) -> int:
     """Tidied up with "colors on order": the slots the plan kept free ({slot id: product id}) stay kept for those colors
     until a spool comes there (db: keep_new/keep_move) or the color is no longer on order. Replaces the ones before."""
     conn.execute("DELETE FROM slot_keep")
+    conn.execute("DELETE FROM slot_keep_from")
+    conn.execute("INSERT INTO slot_keep_from SELECT COALESCE(MAX(id), 0) FROM spools")
     n = 0
     for sid, pid in slots.items():
         # also a slot whose spool moves away while tidying up: it shows (and counts) once it is free
@@ -142,8 +144,9 @@ def unkeep(conn: sqlite3.Connection, slot_ids: list) -> int:
 
 
 def waits_for_slot(conn: sqlite3.Connection, product_id: int) -> Optional[sqlite3.Row]:
-    """A spool of this color that is here without a slot in the storage: in the reserve (slot_id) or in the AMS."""
+    """A spool of this color that came since its slot was kept and has none in the storage: in the reserve (slot_id) or in the AMS."""
     return conn.execute("SELECT id, slot_id FROM spools WHERE product_id = ? AND status != 'empty' AND in_cabinet = 0 "
+                        "AND id > COALESCE((SELECT MAX(spool_id) FROM slot_keep_from), 0) "
                         "ORDER BY slot_id IS NULL, id LIMIT 1", (product_id,)).fetchone()
 
 

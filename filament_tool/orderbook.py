@@ -617,12 +617,12 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
         if prev:
             x["used"].append(prev)
     # a color or a number corrected after the delivery (another one came than ordered): spools that are here already and of
-    # no other order count for it, as with an invoice (billing._inv_numbers). Not one added well after the order was here: that came from
-    # elsewhere, and the number was raised because more was ordered
-    last = max((r["created_at"] for rows in mine.values() for r in rows), default=None)
+    # no other order count for it, as with an invoice (billing._inv_numbers). Not one added well after those of its color were here: that
+    # came from elsewhere, and the number was raised because more was ordered. The other colors say nothing, they may have come in another parcel
     taken = {r["id"] for of in all_order_spools(conn, st).values() for rows in of.values() for r in rows}
     for pid, x in sums.items():
         came, was = len(mine.get(pid) or []), old.get(str(pid)) or []
+        last = max((r["created_at"] for r in mine.get(pid) or []), default=None)
         if x["qty"] < came:
             raise ValueError(f"More spools of this color have arrived already: {x['name']}")
         here = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE product_id = ? AND order_id IS NULL AND not_ordered = 0 AND created_at >= ? "

@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 import re
+import struct
 import time
 import zlib
 from typing import Optional
@@ -141,7 +142,7 @@ def ha_picture(printer: str = ""):
     if _dyed.get(printer, ("",))[0] != key:
         try:
             _dyed[printer] = (key, dye.picture(p.read_bytes(), cols))
-        except ValueError:          # a kind of picture that cannot be dyed: as it is
+        except (ValueError, IndexError, zlib.error, struct.error):          # a kind of picture that cannot be dyed, or a damaged one: as it is
             _dyed[printer] = (key, p.read_bytes())
     return Response(_dyed[printer][1], media_type="image/png", headers={"Cache-Control": "no-store"})
 
