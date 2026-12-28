@@ -72,4 +72,15 @@ for name, k in (("another file", dict(subtask_name="y.gcode.3mf", gcode_file="y.
     step(p, w, gcode_state="FINISH", mc_percent=100)
     got = prints()
     ok(name + ": nothing from the spool of the one before", [used(x) for x in got if x["name"].startswith("y") or x is got[-1]][-1] == [(b, 100)], [used(x) for x in got])
+
+# PixxelSpool was off, the print of the cloud ended, and the same file, started on the screen, was cancelled earlier than that: neither is booked
+p, w, a, b = begun()
+p = printer(weights={"AMS 1 · Slot 1": 100})
+w = watcher()
+on(p, w, ams=AMS, gcode_state="FAILED", mc_percent=30, layer_num=7, print_error=0)
+step(p, w)
+with db.session() as c:
+    told = [r[0] for r in c.execute("SELECT title FROM notices")]
+ok("started once more meanwhile: nothing booked", not prints(), [used(x) for x in prints()])
+ok("... and that is told", any("did not see" in t for t in told), told)
 done()

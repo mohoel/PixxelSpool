@@ -30,7 +30,7 @@ function openPrice(x) {
   const costs = cents(x.cost + (x.power_cost || 0)), mins = priceMin(x), idea = () => priceIdea(x);
   const why = () => L(x.power_cost ? "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice." : "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.", money(priceHour()));
   let v = priceFor(x), said = "", wait;
-  const w = winFrame("pricedlg", `<div class="prhead">${x.pic ? `<img src="${esc(x.pic)}" alt="">` : ""}<div class="grow"><h3>${esc(L("Price for others"))} ${ihelp(why())}</h3>
+  const w = winFrame("pricedlg", `<div class="prhead">${x.pic ? `<img${recolAttr(x.recolor)} src="${esc(x.pic)}" alt="">` : ""}<div class="grow"><h3>${esc(L("Price for others"))} ${ihelp(why())}</h3>
       <div class="sub">${esc([x.name, gkg(x.grams), (x.minutes > 0 ? "" : "≈ ") + fmtMin(Math.max(1, Math.round(mins)))].filter(Boolean).join(" · "))}</div></div></div>
     <div class="prpick"><button type="button" class="prstep" data-pr="less" aria-label="${esc(L("Decrease"))}">−</button><div class="prnum"><button type="button" class="prsum" data-pr="type" title="${esc(L("Enter price"))}"></button></div><button type="button" class="prstep" data-pr="more" aria-label="${esc(L("Increase"))}">+</button></div>
     <div class="prsay" role="status"></div>

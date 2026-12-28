@@ -580,7 +580,9 @@ class Watcher(threading.Thread):
         """At the first look after a restart: seconds since this print, now over, was last seen running, 0 if it was not (or
         is booked: its seats are gone then). It is taken up again as if it had just ended."""
         end = 100 if st == "finish" else progress
-        seats, at, _ = self._load_seats(pid, task, 100, name)
+        seats, at, _ = self._load_seats(pid, task, 100)
+        if not at:      # under another id only when it got as far as it was: else the same file was started once more meanwhile (0: some say that once they have stopped)
+            seats, at, _ = self._load_seats(pid, task, end or 100, name)
         try:
             gap = max(1.0, (datetime.now() - datetime.fromisoformat(at[-1][0])).total_seconds()) if at else 0
         except (ValueError, TypeError):
