@@ -82,7 +82,7 @@ dl.facts .linkbtn { margin-left: 6px; }
 @media (max-width: 700px) {
   #stattabs { width: 100%; } #stattabs button { flex: 1 0 auto; min-height: 40px; padding: 6px 8px; font-size: 13px; } #stattabs .stgo::after { margin-left: 3px; }
   #statrange, .statprn .seg-chips { max-width: 100%; } :is(#statrange, .statprn) button { min-height: 38px; }
-  #stoverview .stkpi { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 3px; align-content: start; } #stoverview .stkpi > b { align-self: end; }
+  #stoverview .stkpi { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 3px; align-content: start; } #stoverview .stkpi > b { align-self: baseline; }
   #stoverview .stkpis > :last-child:nth-child(odd) { grid-row: auto; grid-template: auto auto / minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
   #stoverview .stkpis > :last-child:nth-child(odd) > .sub:first-child { grid-row: 1 / span 2; }
   #stoverview .stkpis > :last-child:nth-child(odd) > :is(b, small) { grid-column: 2; text-align: right; } #stoverview .stkpis > :last-child:nth-child(odd) > b:last-child { grid-row: 1 / span 2; }
