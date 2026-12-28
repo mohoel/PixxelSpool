@@ -8,7 +8,7 @@ function openDemoWhy() {
     w.box.querySelector(".demohint").textContent = !over.reason ? ASK : over.reason === "fine" ? L("This print does not count as failed.") : L("The tip fits the reason. Tap it to choose another one.");
   };
   const end = demoStage({ answer: (p, method, body) => { if (p !== "api/prints/-1" || method !== "PATCH") return undefined; over.reason = body.reason || null; setTimeout(() => w.box.isConnected && draw()); return {}; } }); if (!end) return;
-  w = winFrame("orderdlg demowhy", `<div class="dwhead"><img src="static/news/part2.webp" alt=""><span class="grow"><b>${esc(L("Headphone holder"))}</b><span class="sub">P2S · ${esc(L("Print cancelled"))}</span></span></div><div class="dwbox"></div><p class="sub demohint" role="status"></p>`, { x: true, name: L("What happened?") });
+  w = winFrame("orderdlg demowhy", `<div class="dwhead"><img src="static/news/part2.webp" alt=""><span class="grow"><b>${esc(L("Broom holder"))}</b><span class="sub">P2S · ${esc(L("Print cancelled"))}</span></span></div><div class="dwbox"></div><p class="sub demohint" role="status"></p>`, { x: true, name: L("What happened?") });
   // the taps end here: outside of an example the whole page listens for them, with the prints of the real printers
   w.box.addEventListener("click", (e) => {
     const one = e.target.closest("[data-why]"), all = e.target.closest("[data-whyall]"); if (!one && !all) return; e.stopPropagation(); e.preventDefault();

@@ -4,7 +4,7 @@
 body.demoing { --lowgap: 56px; }
 /* what an example cannot show: the print in 3D, downloading and removing the file, its tags, "Don't show again" */
 body.demoing :is(.v3dbtn, .rpdots, .markrow, .noask) { display: none !important; }
-.dlg.dlg.demoqueue { position: relative; width: min(640px, 100%); } :is(.dlg.dlg.demoqueue, .dlg.dlg.demowhy) > .sheetx { position: absolute; top: 14px; right: 14px; z-index: 2; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
+.dlg.dlg.demoqueue { position: relative; width: min(640px, 100%); } :is(.dlg.dlg.demoqueue, .dlg.dlg.demowhy) > .sheetx { position: absolute; top: 14px; right: 14px; z-index: 2; margin: 0; }
 .demoqueue > .qcard { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; } .demoqueue > .qcard > .qhead { min-height: 36px; padding-right: 46px; } .demoqueue.noadd .filebtn { display: none; }
 .demoqueue > .demohint { min-height: 2.8em; margin: 14px 2px 0; line-height: 1.4; }
 .dlg.orderdlg.ordnew.clockdlg.democlock { width: min(560px, 100%); } .democlock .clockcard { margin-top: 12px; } .democlock .clockpick { width: 100%; }
