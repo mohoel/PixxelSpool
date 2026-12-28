@@ -118,7 +118,10 @@ async function printAgain(sha, pre = {}) {
       if (s) { out[fe.id] = s.gid; why[fe.id] = "last"; if (!taken.has(s.gid)) taken.set(s.gid, fe.color); }
     }
     for (const fe of fils) if (!(fe.id in out)) for (const s of slots) {
-      const d = sameType(fe.type, s.type) && !offSide(fe, s) ? dist(fe.color, s.color) : 99;
+      // a chosen replacement that is not loaded: not the original color without a word (as the queue, planned_check._away). It is asked for, only a slot nobody named that looks like it stands for it
+      const pp = +(pre.prefer || {})[fe.id], own = pp && !s.sp && (products || []).find((x) => x.id === pp);
+      if (pp && !(own && sameType(lineMat(own.line), s.type) && dist(own.hex, s.color) <= 3)) continue;
+      const d = sameType(fe.type, s.type) && !offSide(fe, s) ? dist(own ? own.hex : fe.color, s.color) : 99;
       if (d <= RP_TOL) pairs.push([(last[fe.id] && s.sp && s.sp.product_id === last[fe.id].product_id ? -1 : d) + (s.sp ? 0 : 0.01)    // a tie: the slot with a known spool
         - (fe.fid && s.fid === fe.fid ? 0.5 : 0), fe, s]);      // and the same filament line as in the file
     }

@@ -62,7 +62,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
 - Refill im AMS: PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. Sonst sagt es nur, dass das Refill jetzt als geöffnet und auf einer Spule gilt. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
 - **Erneut drucken:** Wusste PixxelSpool beim letzten Druck einer Datei nicht, welche Rolle eine Farbe war, schlug es für sie die Rolle einer anderen Farbe vor, zum Beispiel Orange für Rot.
-- **Warteschlange:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, startet kein Knopf ihn mehr in der Farbe der Datei. Die Warteschlange sagt es dir stattdessen.
+- **Warteschlange:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, wird er nicht mehr in der Farbe der Datei gedruckt. Die Warteschlange sagt es dir, und das Startfenster fragt nach dem gewählten.
 
 ## [1.5.0] – 2026-12-27
 
