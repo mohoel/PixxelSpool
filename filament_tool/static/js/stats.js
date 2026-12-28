@@ -28,6 +28,7 @@ async function medalCardPic() {
   b.onclick = () => openMedals();
   if (!await loadPart("medals") || !b.isConnected) return;
   Medals.pic(b.querySelector(".mdpic"), m); if (m.got) b.querySelector(".mcnew").textContent = L("Newest: {0}", Medals.name(m));
+  Medals.early(medalData.items);
 }
 async function loadStatsView() {
   drawRange(); const n = ++statAsk;

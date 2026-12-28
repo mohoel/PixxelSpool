@@ -18,8 +18,10 @@ const shield=svg('M0-.95C.3-.8.55-.76.82-.76 .88-.1.7.6 0 .95-.7.6-.88-.1-.82-.7
 const arch=svg('M-.62.93Q-.74.93-.74.81V-.22A.74.74 0 0 1 .74-.22V.81Q.74.93.62.93Z');
 const kettle=svg('M-.36-.3C-.6-.75-.42-.95-.2-.95H.2C.42-.95.6-.75.36-.3 .72-.12.84.18.8.45 .76.75.56.93.4.93H-.4C-.56.93-.76.75-.8.45-.84.18-.72-.12-.36-.3Z');
 const drop=svg('M0-.96C.35-.5.72-.12.72.27A.72.68 0 0 1-.72.27C-.72-.12-.35-.5 0-.96Z');
-// A sheet draws the color, the height and the metal of a medal at the same time
-function sheet(){const mk=()=>{const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true});x.translate(S/2,S/2);x.scale(S/2.08,S/2.08);x.lineJoin=x.lineCap='round';x.textAlign='center';x.textBaseline='alphabetic';return x};
+// A sheet draws the color, the height and the metal of a medal at the same time. There is only one, used again for every side: read it before the next
+let pool=[];
+function sheet(){if(pool[0]?.canvas.width!==S)pool=[0,0,0,0].map(()=>{const c=document.createElement('canvas');c.width=c.height=S;return c.getContext('2d',{willReadFrequently:true})});
+ let i=0;const mk=()=>{const x=pool[i++];x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,S,S);x.translate(S/2,S/2);x.scale(S/2.08,S/2.08);x.lineJoin=x.lineCap='round';x.textAlign='center';x.textBaseline='alphabetic';return x};
  const c=mk(),h=mk(),m=mk(),k=mk();
  const all=(f,o)=>{c.fillStyle=c.strokeStyle=o.c||'#fff';const g=Math.round((o.h??.8)*255);h.fillStyle=h.strokeStyle=`rgb(${g},${g},${g})`;m.fillStyle=m.strokeStyle=o.m===0?'#000':'#fff';[c,h,m].forEach(f)};
  const d={fill:(p,o={})=>all(x=>x.fill(p),o),line:(p,w,o={})=>all(x=>{x.lineWidth=w;x.stroke(p)},o),
@@ -29,15 +31,24 @@ function sheet(){const mk=()=>{const c=document.createElement('canvas');c.width=
  body:(p,stops,rim=.075)=>{k.fillStyle='#fff';k.fill(p);d.shape=p;d.rim=rim;d.grad(p,stops)},
  end:()=>{d.clip(d.shape,()=>d.line(d.shape,d.rim*2,{h:.95}))}};
  d.raw=[c,h,m,k];return d}
-const blur=(a,r)=>{const t=new Float32Array(a.length),n=2*r+1;for(let pass=0;pass<2;pass++){const s=pass?t:a,o=pass?a:t,A=pass?S:1,B=pass?1:S;for(let j=0;j<S;j++){let q=0;for(let i=-r;i<=r;i++)q+=s[j*B+Math.min(S-1,Math.max(0,i))*A];for(let i=0;i<S;i++){o[j*B+i*A]=q/n;q+=s[j*B+Math.min(S-1,i+r+1)*A]-s[j*B+Math.max(0,i-r)*A]}}}return a};
+// a box blur over rows, then columns (row by row too, that is how the memory likes it); the edge counts on
+function blur(a,r){const t=new Float32Array(a.length),n=2*r+1,E=S-1,q=new Float64Array(S);
+ for(let j=0,o=0;j<S;j++,o+=S){let s=a[o]*(r+1);for(let i=1;i<=r;i++)s+=a[o+i];
+  for(let i=0;i<S;i++){t[o+i]=s/n;s+=a[o+(i+r<E?i+r+1:E)]-a[o+(i>r?i-r:0)]}}
+ for(let x=0;x<S;x++)q[x]=t[x]*(r+1);for(let i=1;i<=r;i++)for(let x=0,o=i*S;x<S;x++)q[x]+=t[o+x];
+ for(let j=0;j<S;j++){const o=j*S,p=(j+r<E?j+r+1:E)*S,m=(j>r?j-r:0)*S;for(let x=0;x<S;x++){a[o+x]=q[x]/n;q[x]+=t[p+x]-t[m+x]}}
+ return a}
 function bake(d){const [C,H,M,K]=d.raw.map(x=>x.getImageData(0,0,S,S).data),N=S*S,h=new Float32Array(N),k=new Float32Array(N);
- for(let i=0;i<N;i++){h[i]=H[i*4]/255*(K[i*4+3]/255);k[i]=K[i*4+3]/255}
+ for(let i=0,j=0;i<N;i++,j+=4){k[i]=K[j+3]/255;h[i]=H[j]/255*k[i]}
  const z=S/512,wide=blur(blur(Float32Array.from(h),9*z),9*z);if(z>1)blur(blur(h,2),2);else blur(blur(h,2),1);blur(blur(k,2*z),2*z);
- const n=new Uint8Array(N*4),c=new Uint8Array(N*4),q=v=>Math.max(0,Math.min(255,Math.round(v)));
- for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,j=i*4,gx=(h[y*S+Math.min(S-1,x+1)]-h[y*S+Math.max(0,x-1)])*9*z,gy=(h[Math.min(S-1,y+1)*S+x]-h[Math.max(0,y-1)*S+x])*9*z,l=Math.hypot(gx,gy,1);
-  n[j]=q(127.5-gx/l*127);n[j+1]=q(127.5+gy/l*127);n[j+2]=q(h[i]*255);n[j+3]=q(k[i]*255);
-  const ao=Math.max(.45,Math.min(1.06,1-(wide[i]-h[i])*1.1));c[j]=q(C[j]*ao);c[j+1]=q(C[j+1]*ao);c[j+2]=q(C[j+2]*ao);c[j+3]=M[j]}
+ const n=new Uint8ClampedArray(N*4),c=new Uint8ClampedArray(N*4),E=S-1;      // they round and stay within 0 to 255 by themselves
+ for(let y=0,i=0,j=0;y<S;y++){const u=y?-S:0,v=y<E?S:0;for(let x=0;x<S;x++,i++,j+=4){if(k[i]===0)continue;      // outside of the medal
+  const gx=(h[x<E?i+1:i]-h[x?i-1:i])*9*z,gy=(h[i+v]-h[i+u])*9*z,l=127/Math.sqrt(gx*gx+gy*gy+1);
+  n[j]=127.5-gx*l;n[j+1]=127.5+gy*l;n[j+2]=h[i]*255;n[j+3]=k[i]*255;
+  let ao=1-(wide[i]-h[i])*1.1;ao=ao<.45?.45:ao>1.06?1.06:ao;c[j]=C[j]*ao;c[j+1]=C[j+1]*ao;c[j+2]=C[j+2]*ao;c[j+3]=M[j]}}
  return [n,c]}
+// a back that nobody sees, for the small pictures: only its outline counts, for how thick the medal is
+function blank([n]){const o=new Uint8ClampedArray(n.length);for(let y=0;y<S;y++)for(let x=0,j=y*S*4,m=j+(S-1)*4;x<S;x++,j+=4,m-=4){o[j]=o[j+1]=127;o[j+2]=n[m+3]*.92;o[j+3]=n[m+3]}return [o,o]}
 // ---- the shader
 const VS='attribute vec2 a;varying vec2 v;void main(){v=a;gl_Position=vec4(a,0.,1.);}';
 const FS=`precision highp float;varying vec2 v;uniform sampler2D fn,fc,bn,bc;uniform mat3 R;uniform vec3 tint;uniform float px,dim,sweep;
@@ -77,7 +88,7 @@ function engine(cv){const g=cv.getContext('webgl',{alpha:true,premultipliedAlpha
  g.attachShader(P,sh(g.VERTEX_SHADER,VS));g.attachShader(P,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(P);g.useProgram(P);
  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.bindAttribLocation(P,0,'a');g.vertexAttribPointer(g.getAttribLocation(P,'a'),2,g.FLOAT,false,0,0);
  const U=n=>g.getUniformLocation(P,n),tex=['fn','fc','bn','bc'].map((n,i)=>{const t=g.createTexture();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t);for(const [a,b] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,a,b);g.uniform1i(U(n),i);return t});
- return {load(m,size=512){S=size;const [f,b]=[m.front(),m.back()].map(bake);[f[0],f[1],b[0],b[1]].forEach((d,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,tex[i]);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,S,S,0,g.RGBA,g.UNSIGNED_BYTE,d)});g.uniform3fv(U('tint'),METAL[m.metal]);g.uniform1f(U('dim'),m.got?0:1)},
+ return {load(m,size=512,seen=true){S=size;const f=bake(m.front()),b=seen?bake(m.back()):blank(f);[f[0],f[1],b[0],b[1]].forEach((d,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,tex[i]);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,S,S,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(d.buffer))});g.uniform3fv(U('tint'),METAL[m.metal]);g.uniform1f(U('dim'),m.got?0:1)},
  draw(ry,rx,sweep=0){const cy=Math.cos(-ry),sy=Math.sin(-ry),cx=Math.cos(-rx),sx=Math.sin(-rx);g.viewport(0,0,cv.width,cv.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
   g.uniformMatrix3fv(U('R'),false,[cy,0,-sy,sy*sx,cx,cy*sx,sy*cx,-sx,cy*cx]);g.uniform1f(U('px'),1/cv.width);g.uniform1f(U('sweep'),sweep);g.drawArrays(g.TRIANGLES,0,3)}}}
 // ---- parts of the pictures
@@ -282,7 +293,7 @@ const edge=(d,p)=>{const mk=()=>{const c=document.createElement('canvas');c.widt
 const LOW={everest:.3,heavy:.25,kg:.3,h12:.1,spag:.61,hall:.1,fav:-.1,schnaps:.25,fri13:.25},SOLID=new Set(['ghost','moon','schnaps','pi','fri13','twin','opa','drama','punkt','zeit','dorn','biene','hamster','h42','silv','fehl']);
 // w: {name, goal, day} for the back, and what the picture itself needs
 Medals.make=(id,w,got)=>{const a=ART[id],f=a.f(w);let shape;const front=()=>{const d=f();shape=d.shape;return d};
- return {metal:a.metal,got,cols:f.cols,front,back(){const d=sheet(),p=new Path2D();if(!shape)front();p.addPath(shape,new DOMMatrix([-1,0,0,1,0,0]));d.body(p,['#fff','#fff'],.05);SOLID.has(id)?edge(d,p):d.fill(p,{h:.6});
+ return {metal:a.metal,got,cols:f.cols,front,back(){if(!shape)front();const d=sheet(),p=new Path2D();p.addPath(shape,new DOMMatrix([-1,0,0,1,0,0]));d.body(p,['#fff','#fff'],.05);SOLID.has(id)?edge(d,p):d.fill(p,{h:.6});
   const e={h:.38,c:'#3b3835',m:1},wide=id==='everest'?.8:1.15,line=(t,x,y,s,o)=>{if(t)d.text(t,x,y,s,{...e,...o})},three=(x,y,m)=>{line(w.name,x,y-.12,.17,{max:m});line(w.goal,x,y+.06,.13,{w:600,max:m*.9});line(w.day,x,y+.22,.13,{w:600,max:m*.8})};
   if(a.b)three(...a.b);else if(id==='twin'){line(w.goal,.42,.43,.2,{max:.7});line(w.day,-.52,.48,.18,{max:.6})}else if(id==='opa'){line(w.name,.12,-.2,.17,{max:.95});line(w.goal,.12,-.02,.13,{w:600,max:.9});line(w.day,.12,.14,.13,{w:600,max:.8})}else if(id==='four'||id==='double')line(w.day,0,.06,.17,{max:.95});else three(0,LOW[id]||0,wide);
   if(!SOLID.has(id))d.clip(p,()=>d.line(p,.1,{h:.92}));return d}}};

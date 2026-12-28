@@ -99,21 +99,33 @@
   function paint(cv, m, ry = -.34, rx = .16) {
     const s = studio(), art = make(m);
     if (!s) { Medals.flat(cv, art); cv.classList.toggle("off", !m.got); return; }
-    s.load(art); s.draw(ry, rx); show(cv, s);
+    s.load(art, 512, false); s.draw(ry, rx); show(cv, s);
   }
   const show = (cv, s) => { if (cv.width !== SIZE) cv.width = cv.height = SIZE; const x = cv.getContext("2d"); x.clearRect(0, 0, SIZE, SIZE); x.drawImage(s.cv, 0, 0); };
   const key = (m) => [m.id, m.got, m.at, LANG, JSON.stringify(m.v)].join("|");
+  const blank = () => { const cv = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }); cv.setAttribute("aria-hidden", "true"); return cv; };
+  const push = (j) => { todo.push(j); if (!busy) { busy = true; setTimeout(work, 0); } };
   function work() {
-    const j = todo.shift(); if (!j) { busy = false; return; }
-    busy = true; if (j.cv.isConnected) try { paint(j.cv, j.m); j.cv.classList.add("there"); j.cv._m = key(j.m); } catch (e) { console.warn(e); }
-    setTimeout(work, 0);
+    const i = todo.findIndex((j) => !j.early), j = todo.splice(Math.max(0, i), 1)[0]; if (!j) { busy = false; return; }
+    busy = true; const k = key(j.m), t = performance.now();
+    if (j.cv._m !== k && (j.early || j.cv.isConnected)) {
+      try { paint(j.cv, j.m); j.cv.classList.add("there"); j.cv._m = k; } catch (e) { console.warn(e); }
+      if (j.early && performance.now() - t > 120) for (let n = todo.length; n--;) if (todo[n].early) todo.splice(n, 1);      // a slow device: only what is looked at
+    }
+    setTimeout(work, j.early ? 16 : 0);
   }
+  // makes them before anybody looks, in the order of the page
+  Medals.early = (items) => {
+    for (const g of GROUPS) for (const m of items) if (g.ids.includes(kind(m)) && !kept.has(key(m))) { const cv = blank(); kept.set(key(m), cv); push({ cv, m, early: true }); }
+    for (const m of items) if (m.secret && !kept.has(key(m))) { const cv = blank(); kept.set(key(m), cv); push({ cv, m, early: true }); }
+  };
   // puts the picture of a medal into this place
   Medals.pic = (box, m) => {
     const k = key(m), had = kept.get(k); if (box.firstChild && box.firstChild === had) return;
-    const cv = had && !had.isConnected ? had : Object.assign(document.createElement("canvas"), { width: 1, height: 1 }); cv.setAttribute("aria-hidden", "true");
+    const cv = had && !had.isConnected ? had : blank();
     box.replaceChildren(cv); if (cv._m === k) return;
-    kept.set(k, cv); todo.push({ cv, m }); if (!busy) { busy = true; setTimeout(work, 0); }
+    if (had?._m === k) { cv.width = cv.height = had.width; cv.getContext("2d").drawImage(had, 0, 0); cv.className = had.className; cv._m = k; return; }      // the same one is on the card
+    kept.set(k, cv); push({ cv, m });
   };
   Medals.name = name;
 
@@ -129,15 +141,17 @@
     win = winFrame("medaldlg", `<div class="mdtop"><button type="button" data-ox>${esc(L("Done"))}</button></div><div class="mdpage"><h2>${esc(L("Medals"))}</h2><p class="mdlead">${esc(L("{0} of {1} earned", d.got, d.total))}${d.metres >= 1 ? ` · ${esc(L("{0} of filament printed", fmtLen(d.metres)))}` : ""}</p>
       ${GROUPS.map((g) => part(g.t(), g.s(), d.items.filter((m) => g.ids.includes(kind(m))))).join("")}
       ${part(L("Secret"), d.hidden ? Lp(d.hidden, "{0} more is hidden. You only see it once you have it.", "{0} more are hidden. You only see them once you have them.") : L("You have found all of them."), secret)}</div>`, { layer: "medalwrap", back: true, name: L("Medals") });
+    // what is ready is there with the page, the rest follows, what is in sight first
+    win.box.querySelectorAll("[data-medal]").forEach((b) => { const m = by[b.dataset.medal]; if (kept.get(key(m))?._m) Medals.pic(b.querySelector(".mdpic"), m); });
     const w = win, eye = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { eye.unobserve(e.target); Medals.pic(e.target.querySelector(".mdpic"), by[e.target.dataset.medal]); } }), { root: w.box, rootMargin: "300px" });
     w.box.querySelectorAll("[data-medal]").forEach((b) => { eye.observe(b); b.onclick = () => big(by[b.dataset.medal]); hover(b, by[b.dataset.medal]); });
-    w.by = by; w.then(() => { eye.disconnect(); todo.length = 0; win = null; });
+    Medals.early(d.items); w.by = by; w.then(() => { eye.disconnect(); win = null; });
     if (id && by[id]) big(by[id]);
   };
   function hover(b, m) {      // with the mouse it leans towards the pointer
     let on = false;
     const cv = () => b.querySelector("canvas.there"), turn = (a, e) => { if (small && cv()) { small.draw(a, e); show(cv(), small); } };
-    b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse" || busy || calmOn() || !cv() || !studio()) return; on = true; small.load(make(m)); });
+    b.addEventListener("pointerenter", (e) => { if (e.pointerType !== "mouse" || busy || calmOn() || !cv() || !studio()) return; on = true; small.load(make(m), 512, false); });
     b.addEventListener("pointermove", (e) => { if (!on || busy) return; const r = b.firstElementChild.getBoundingClientRect(); turn(((e.clientX - r.left) / r.width - .5) * 1.3, ((e.clientY - r.top) / r.height - .5) * .9); });
     b.addEventListener("pointerleave", () => { if (on) { on = false; if (!busy) turn(-.34, .16); } });
   }
