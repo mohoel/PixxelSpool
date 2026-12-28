@@ -134,8 +134,8 @@ function loadPlace() {      // the signs with the names float before the housing
 // the picture fills what the card leaves free: beside it when the window is low. While the steps change it stays where it is, the highest card counts
 function loadRoom() {
   const c = loadWin; if (!c) return;
-  const W = c.win.box.clientWidth, H = c.win.box.clientHeight, r = c.win.box.querySelector(".ldcard").getBoundingClientRect(), b = c.win.box.getBoundingClientRect(), step = !!c.at && c.begun, k = `${W}x${H}${step}`;
-  c.tall = [k, Math.max(c.tall[0] === k ? c.tall[1] : 0, Math.min(H * 0.62, H - (r.top - b.top)))];
+  const W = c.win.box.clientWidth, H = c.win.box.clientHeight, card = c.win.box.querySelector(".ldcard"), r = card.getBoundingClientRect(), b = c.win.box.getBoundingClientRect(), k = `${W}x${H}${!!c.step}`;
+  c.tall = [k, Math.max(c.tall[0] === k ? c.tall[1] : 0, Math.min(H * 0.62, b.bottom - r.bottom + (c.high && card.getAnimations().length ? c.high : r.height)))];      // while it finds its new height, that one counts
   const beside = r.left - b.left > W * 0.4, top = 76 + (W <= 700 && document.body.classList.contains("demoing") ? 34 : 0);      // in a preview its sign stands above the title (demos.css)
   Object.assign(c.flat.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 76, b: 14 } : { l: 0, r: 0, t: top, b: c.tall[1] + 16 }); c.flat.fit(); if (!c.scene) return;
   Object.assign(c.scene.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 48, b: 26 } : { l: 0, r: 0, t: 72, b: c.tall[1] + 28 }); c.scene.wake();
@@ -217,6 +217,6 @@ async function loadDraw() {
   // in one movement: the old text goes, the card finds its new height, the new text comes
   const old = c.shown, from = card.offsetHeight, had = body.contains(document.activeElement); c.shown = h;
   if (old && !calmOn()) { body.classList.add("swap"); await new Promise((r) => setTimeout(r, 130)); if (loadWin !== c || c.shown !== h) return; }
-  body.innerHTML = h; body.classList.remove("swap"); card.scrollTop = 0; const to = card.offsetHeight; if (old && !calmOn() && Math.abs(to - from) > 2) motion.run(card, [{ height: `${from}px` }, { height: `${to}px` }], motion.S.open);
+  body.innerHTML = h; c.step = !!c.at && c.begun; body.classList.remove("swap"); card.scrollTop = 0; const to = c.high = card.offsetHeight; if (old && !calmOn() && Math.abs(to - from) > 2) motion.run(card, [{ height: `${from}px` }, { height: `${to}px` }], motion.S.open);
   loadRoom(); if (had || !old) body.querySelector(".ldgo")?.focus({ preventScroll: true, focusVisible: false });
 }

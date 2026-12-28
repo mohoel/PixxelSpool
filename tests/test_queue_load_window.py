@@ -22,6 +22,8 @@ P.feeding = { load: false, step: "The nozzle heats up" }; out.held.push(loadStag
 T[0].loaded = true; loadWin.unload[0].seen = Date.now() - 9000; out.held.push(loadStage(one())); loadWin.unload[0].past = true; out.held.push(loadStage(one())); T[0].loaded = false; loadWin.unload = {};
 stock[0].ams_slot = "AMS 1 · Slot 2"; stock[0].printer_id = "a"; out.other = loadGoes().map((x) => [x.entity, x.in]); delete stock[0].ams_slot;
 out.units = loadUnits().map((u) => [u.p, u.name, u.side, u.slots.map((s) => s.gid)]);
+var L = (t) => t, cname = (x) => "c" + x.id, restOf = () => ({ pct: 50 }), bars = () => { var o; loadWin.flat = { draw: (l) => { o = l; } }; loadWin.units = loadUnits(); const g = loadGoes(), x = g.find((y) => y.spool === loadWin.at); loadBars(g, x, x && !x.in ? loadStage(x) : ""); return o.flatMap((u) => u.slots).map((b) => [b.gid, b.state, b.roll?.id || 0, b.on, b.pick, b.dim]); };
+loadWin.begun = false; loadWin.at = null; out.barsAll = bars(); loadWin.begun = true; loadWin.at = 2; out.barsStep = bars(); loadWin.at = 1; loadWin.out[0] = true; out.barsOut = bars(); loadWin.out = {};
 stock[0].ams_slot = "AMS 1 · Slot 1"; stock[0].printer_id = "a"; T[0].spool = { id: 1 };
 Object.assign(loadWin, { win: { box: { isConnected: true } }, done: new Set([1]), told: {}, later: [], begun: true, at: 2 }); loadWin.out[0] = loadWin.out[1] = true;
 loadScene = () => { out.left = Object.keys(loadWin.out); throw 0; }; loadDraw().catch(() => 0);
@@ -43,6 +45,9 @@ if run:
         got = json.loads(r.stdout or "{}")
     except ValueError:
         got = {}
+    ok("2D: at first all that is to be done is marked", got.get("barsAll") == [[0, "out", 9, False, False, False], [1, "in", 2, False, False, False], [1000, "in", 3, False, False, False]], got.get("barsAll"))
+    ok("2D: then one at a time, the others can be tapped", got.get("barsStep") == [[0, "", 9, False, True, False], [1, "in", 2, True, True, False], [1000, "", 0, False, True, False]], got.get("barsStep"))
+    ok("2D: the old one is out, the new one goes in", (got.get("barsOut") or [[]])[0] == [0, "in", 1, True, True, False], got.get("barsOut"))
     ok("the slots of two printers never share a number", got.get("gids") == [0, 1, 1000], r.stdout + r.stderr)
     ok("another spool lies there: take it out first", got.get("full") == "out" and got.get("empty") == "in", got)
     ok("not while a print still uses it, but as soon as it is over", got.get("busy") == "busy" and got.get("over") == "out", got)
