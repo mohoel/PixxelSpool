@@ -80,6 +80,10 @@ def _moon_night(d: datetime, nights: dict) -> bool:
     return nights[night]
 
 
+def _changes_clocks(y: int) -> bool:
+    return len({datetime(y, m, 1, 12).astimezone().utcoffset() for m in range(1, 13)}) > 1
+
+
 def _when(ts) -> Optional[datetime]:
     try:
         return datetime.strptime(str(ts)[:19], "%Y-%m-%d %H:%M:%S")
@@ -394,6 +398,8 @@ def view(conn: sqlite3.Connection) -> dict:
     secret = [m for m in SECRET if m in have or (live.get(m) or {}).get("at") is not None]
     for mid in secret:
         add(mid, secret=True)
+    # where the clocks are never changed, "Time travel" cannot be found
+    hidden = len(SECRET) - len(secret) - ("zeit" not in secret and not _changes_clocks(today.year))
     way = (live.get("km") or {}).get("n") or 0
-    return {"items": items, "hidden": len(SECRET) - len(secret), "metres": way, "got": sum(1 for x in items if x["got"] and not x.get("secret")),
+    return {"items": items, "hidden": hidden, "metres": way, "got": sum(1 for x in items if x["got"] and not x.get("secret")),
             "total": sum(1 for x in items if not x.get("secret"))}

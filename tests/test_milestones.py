@@ -49,7 +49,7 @@ def product(line, want):
 got = count()
 ok("without a print nothing is earned", not [m for m, x in got.items() if x["at"] is not None], got)
 v = c.get("/api/milestones").json()
-ok("33 to see, 16 kept secret", (v["got"], v["total"], v["hidden"]) == (0, 33, 16), (v["got"], v["total"], v["hidden"]))
+ok("33 to see, 16 kept secret (15 where the clocks are never changed)", (v["got"], v["total"], v["hidden"]) == (0, 33, 15 + milestones._changes_clocks(date.today().year)), (v["got"], v["total"], v["hidden"]))
 ok("a secret one is not named", not {x["id"] for x in v["items"]} & set(milestones.SECRET))
 ok("every medal has its English name", set(milestones.WAY) | set(milestones.GOALS) | set(milestones.SECRET) <= set(milestones.NAMES))
 
@@ -136,6 +136,15 @@ if zone:
         clear()
         add(ts)
         ok(f"the night of the full moon: {ts}", bool(has("moon")) == want, has("moon"))
+
+    clear()
+    hidden = lambda: c.get("/api/milestones").json()["hidden"]
+    ok("Berlin: 16 to find", hidden() == 16)
+    os.environ["TZ"] = "Asia/Tokyo"
+    time.tzset()
+    ok("Tokyo: one less, the clocks never change there", hidden() == 15, hidden())
+    os.environ["TZ"] = "Europe/Berlin"
+    time.tzset()
 
 # --- colors
 fam = {f: product("PLA", f) for f in ("red", "orange", "yellow", "green", "blue", "purple", "black", "white")}

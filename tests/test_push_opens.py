@@ -14,7 +14,7 @@ APP = ROOT / "filament_tool"
 JS = APP / "static" / "js"
 # every link in the program: "opt:readertool", f"spool:{…}", "slot:" + …
 fixed = {m for p in [*APP.glob("*.py"), *(APP / "api").glob("*.py")] for m in re.findall(r'"((?:opt|view):[a-z]+|(?:shop|dry|queue):)"', p.read_text())}
-LINKS = sorted(fixed | {"spool:12", "slot:Ü/1 a", "order:7", "print:5:2026-12", "printer:p2"})
+LINKS = sorted(fixed | {"spool:12", "slot:Ü/1 a", "order:7", "print:5:2026-12", "printer:p2", "medal:boat"})
 ok("the links of the program are found", {"opt:readertool", "opt:ordertool", "opt:backuptool", "opt:offsitetool", "opt:updatetool", "view:storage", "queue:", "dry:", "shop:"} <= set(LINKS), LINKS)
 page = "".join(p.read_text() for p in (APP / "static").glob("*.html"))
 ids = page + "".join(p.read_text() for p in JS.glob("*.js"))
@@ -60,7 +60,7 @@ CODE = """
 var out = { bell: [], push: [] }, log = [], linkWait = "", linkedSpool = async (id) => ({ id, ask: null }), lapSheet = null, printSheet = null, tabbarOn = () => true;
 var did = (n) => (...a) => { log.push(n + ":" + a.map((x) => typeof x === "object" ? JSON.stringify(x) : String(x)).join()); };
 var showView = did("view"), openOpt = did("opt"), showDryList = did("dry"), showQueue = did("queue"), shopGo = did("shop"), loadOrders = async () => {}, orderView = did("order");
-var openSpool = did("spool"), openPrintSheet = (p) => did("print")(p.id), showSpool = did("shown"), highlight = did("slot"), openSpoolPage = did("page"), openColor = did("color"), showPrinter = did("printer");
+var openSpool = did("spool"), openPrintSheet = (p) => did("print")(p.id), showSpool = did("shown"), highlight = did("slot"), openSpoolPage = did("page"), openColor = did("color"), showPrinter = did("printer"), openMedals = did("medal");
 var api = async () => [{ id: 5 }], toast = () => {}, L = (t, ...a) => t + a, tr = (t) => t, esc = (t) => t;
 var overview = { slots: [{ id: "Ü/1 a", spools: [] }] }, takeHash = () => "", window = { open: did("window") }, $ = () => ({ classList: { remove() {} } });
 var of = (e) => e.li, delNote = did("del"), clearBell = did("clear");

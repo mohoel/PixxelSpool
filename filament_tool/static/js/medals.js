@@ -152,12 +152,16 @@
     const cv = w.box.querySelector(".mdturn"), px = () => Math.max(64, Math.round(cv.clientWidth * Math.min(devicePixelRatio || 1, 2) * fine));
     let E = null, fine = 1, on = true, raf = 0, drag = null, ry = still ? 0 : -7, rx = .1, vy = still ? 0 : .21, to = null, last = 0, slow = 0, n = 0;
     const start = () => { try { E = Medals.engine(cv); if (E) { cv.width = cv.height = px(); E.load(art, 1024); } } catch (e) { E = null; console.warn(e); } };
-    start();
-    if (!E) { const flat = cv.cloneNode(); cv.replaceWith(flat); Medals.flat(flat, art); flat.classList.toggle("off", !m.got); w.box.querySelector(".mdflip").remove(); return; }
+    // the window is there at once, its medal takes a moment to be made
+    const begin = () => {
+      if (!on) return;
+      start(); if (E) { wake(); if (m.got && !still) party(w.box.querySelector(".mdfx"), [...art.cols, "#ffd46b", "#ffffff"], () => on); return; }
+      const flat = cv.cloneNode(); cv.replaceWith(flat); Medals.flat(flat, art); flat.classList.toggle("off", !m.got); w.box.querySelector(".mdflip").remove();
+    };
     const loop = (now) => {
       raf = 0; if (!on || !E) return;
       // a device that cannot keep up gets fewer pixels
-      if (last && ++n > 12) { slow += now - last; if (n === 42) { if (slow / 30 > 26 && fine > .45) { fine *= .72; cv.width = cv.height = px(); } n = 12; slow = 0; } } last = now;
+      if (last && ++n > 12) { slow += now - last; if (n === 42) { if (slow / 30 > 26 && fine > .6) { fine = Math.max(.6, fine * .78); cv.width = cv.height = px(); } n = 12; slow = 0; } } last = now;
       if (!drag) {
         if (to != null) { ry += (to - ry) * (still ? 1 : .12); vy = 0; if (Math.abs(to - ry) < .01) to = null; }
         else { const t = Math.round(ry / Math.PI) * Math.PI, free = Math.abs(vy) >= .09; vy += free ? 0 : (t - ry) * .006; vy *= free ? .982 : .93; ry += vy; }
@@ -175,8 +179,8 @@
     w.box.querySelector(".mdflip").onclick = () => { to = (Math.round((to ?? ry) / Math.PI) + 1) * Math.PI; wake(); };
     const sized = new ResizeObserver(() => { if (E && Math.abs(cv.width - px()) > 2) { cv.width = cv.height = px(); wake(); } }); sized.observe(cv);
     w.then(() => { on = false; cancelAnimationFrame(raf); sized.disconnect(); });
-    w.gone = () => cv.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
-    wake(); if (m.got && !still) party(w.box.querySelector(".mdfx"), [...art.cols, "#ffd46b", "#ffffff"], () => on);
+    w.gone = () => E && cv.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+    requestAnimationFrame(() => setTimeout(begin, 0));
   }
   // snippets of filament fly off
   function party(cv, cols, going) {
