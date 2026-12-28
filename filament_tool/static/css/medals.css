@@ -29,5 +29,5 @@
 .mdflip { margin-top: 16px; }
 @media (max-width: 700px) { .mdgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 6px; } .mdpage { padding-left: calc(14px + var(--sa-left)); padding-right: calc(14px + var(--sa-right)); } }
 @media (max-height: 640px) and (max-width: 599px) { .mdone { padding-top: calc(48px + var(--sa-top)); padding-bottom: calc(14px + var(--sa-bottom)); } .mdone h3 { margin: 4px 0 4px; font-size: 24px; } .mdone p { font-size: 15px; line-height: 1.35; } .mdone p.sub { margin-top: 5px; font-size: 14px; } .mdflip { flex: none; margin-top: 11px; } }
-@media (max-height: 500px) and (min-width: 600px) { .mdone { height: auto; min-height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 28px; padding-top: 20px; } .mdone > .mdturn { width: min(46vw, 84dvh); grid-row: 1 / span 4; } }
+@media (max-height: 640px) and (min-width: 600px) { .medalbig { container-type: size; } .mdone { height: auto; min-height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 28px; padding-top: 20px; } .mdone > .mdturn { width: min(46vw, 100cqh - 46px); grid-row: 1 / span 4; } }
 :root.calm .mdpic, :root.calm .mdpic canvas { transition: none; }
