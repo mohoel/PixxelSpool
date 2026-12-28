@@ -10,7 +10,7 @@ function openDemoJob() {
     await finger.wait(1900); await finger.tap(top("[data-qswap]"));
     await finger.wait(1700); await finger.tap(top('[data-qpick="-2"]'));
     await finger.wait(2300); await finger.tap(top("[data-dok]"));
-    await finger.wait(3200); if (winTop() === q.win.wrap) q.win.close(null); finger.off();      // long enough to see what has changed
+    finger.end(() => q.win.close(null));
   })();
 }
 (window.NEWS_DEMOS ||= {}).job = openDemoJob;

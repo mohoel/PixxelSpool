@@ -1,6 +1,6 @@
 // "Preview" of "Prints at the time you want" in the news: the real window to plan a print (planAsk) and the real queue, with made-up data
-// (demostage.js). A finger shows it: the clock is tapped, the wheels turn to a morning, the AMS dries before, planned. Whoever taps
-// meanwhile goes on alone; nothing is planned.
+// (demostage.js). A finger shows it: the clock is tapped, the wheels turn to a morning, the AMS dries before, planned. Then it is
+// over by itself. Whoever taps meanwhile goes on alone; nothing is planned.
 function openDemoPlan() {
   const world = demoPrinter({ file: { name: L("Key tag"), plates: [{ plate: 1, grams: 84, minutes: 215 }] }, pics: { 1: "static/news/part3.webp" }, queued: true }), HINT = L("Tap the clock and choose when it starts."), finger = demoFinger();
   const q = demoQueue(world, { hint: HINT, closed: finger.off }); if (!q) return finger.off();
@@ -23,7 +23,7 @@ function openDemoPlan() {
     if (s.querySelector('[value="8"]')) await finger.tap(part("[data-pdry]"), (x) => { x.value = "8"; x.dispatchEvent(new Event("input", { bubbles: true })); });
     await finger.wait(2300); await finger.tap(part("[data-pok]"));
     if (SET().plan_ask !== false) { await finger.wait(2300); await finger.tap(() => winTop() !== w && winTop()?.querySelector("[data-dok]")); }      // is the build plate empty?
-    await finger.wait(900); finger.off();
+    finger.end(() => q.win.close(null));
   })();
 }
 (window.NEWS_DEMOS ||= {}).plan = openDemoPlan;

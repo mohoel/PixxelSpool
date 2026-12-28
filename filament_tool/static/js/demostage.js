@@ -43,7 +43,9 @@ function demoFinger() {
     if (swipe && !calmOn()) { run = dot.animate([{ transform: put(to) }, { transform: put([to[0], to[1] + swipe]) }], { duration: 420, easing: "cubic-bezier(.3, 0, .3, 1)", fill: "forwards" }); await wait(260); }
     await wait(330); dot.classList.add("out"); await wait(250); dot.classList.remove("down");
   }
-  return { wait, tap, off };
+  // all is shown: long enough to see what has changed, then the example is over by itself
+  const end = async (close) => { await wait(3200); off(); close(); };
+  return { wait, tap, off, end };
 }
 // a real file on its way meanwhile (qupRun) waits with its window: in the example it would only go into the queue of the example
 const demoOver = async () => { while (demoStage.on) await new Promise((r) => setTimeout(r, 400)); };

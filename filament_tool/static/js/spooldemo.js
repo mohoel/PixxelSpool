@@ -61,7 +61,7 @@ function openSpoolDemo() {
     const look = setInterval(() => {
       if (own || !dlg.isConnected || dlg._gone) { finger.off(); return clearInterval(look); }
       const take = $d("[data-scaletake]"); if (take.disabled) return; clearInterval(look);
-      (async () => { await finger.wait(900); await finger.tap(there("[data-scaletake]"), (x) => { $d("#dlginput").focus = () => {}; x.click(); }); await finger.wait(900); await finger.tap(there("[data-dok]")); finger.off(); })();
+      (async () => { await finger.wait(900); await finger.tap(there("[data-scaletake]"), (x) => { $d("#dlginput").focus = () => {}; x.click(); }); await finger.wait(900); await finger.tap(there("[data-dok]")); finger.end(() => { if (spoolPage === c && c.step === "spool") closeSpoolPage(); }); })();
     }, 100);
   }
 
