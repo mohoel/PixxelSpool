@@ -151,7 +151,7 @@ du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu,
   Schicht für Schicht durchgehen, in der Farbe, in der wirklich gedruckt wurde. Mit Sternen und Schlagwörtern findest du
   Drucke wieder. Die Dateien dürfen zusammen 5 GB belegen, das lässt sich ändern.
 - **Erneut drucken:** Drucker, Platte und AMS-Platz für jedes Filament wählen und starten (mit
-  [erweiterter Steuerung](#erweiterte-steuerung)). Sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+  [erweiterter Steuerung](#erweiterte-steuerung)). Fehlt eine Rolle im AMS, zeigt dir PixxelSpool in 3D, welche wohin kommt. Sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
 - **Warteschlange:** Drucke sammeln und der Reihe nach starten (mit erweiterter Steuerung). Aus Bambu Studio schickst du
   sie über den virtuellen Drucker direkt dorthin (Alpha).
 - **Zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Auf Wunsch trocknet das AMS vorher

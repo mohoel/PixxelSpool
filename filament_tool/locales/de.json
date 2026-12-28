@@ -5540,11 +5540,8 @@
  "Loading spools made easy": "Rollen einlegen leicht gemacht",
  "PixxelSpool shows you what goes where for the next prints.": "PixxelSpool zeigt dir, was für die nächsten Drucke wohin kommt.",
  "All in one go": "Alles in einem Gang",
- "The print queue tells you which spools you need for the next prints and where they lie.": "Die Druckwarteschlange sagt dir, welche Rollen du für die nächsten Drucke brauchst und wo sie liegen.",
  "Your AMS in 3D": "Dein AMS in 3D",
- "It leads you from spool to spool. If another one is in the way, you see where it belongs.": "Es führt dich von Rolle zu Rolle. Ist eine andere im Weg, siehst du, wohin sie gehört.",
  "It ticks itself off": "Hakt sich selbst ab",
- "As soon as the printer recognizes a spool, the next one follows.": "Sobald der Drucker eine Rolle erkennt, kommt die nächste dran.",
  "Edit your print jobs": "Aufträge bearbeiten",
  "Another color? Just tap the print.": "Doch eine andere Farbe? Tipp den Druck einfach an.",
  "Another filament": "Anderes Filament",
@@ -5602,5 +5599,8 @@
  "The tip fits the reason. Tap it to choose another one.": "Der Tipp passt zum Grund. Tipp darauf, um einen anderen zu wählen.",
  "Headphone holder": "Kopfhörerhalter",
  "A holder for my headphones, to screw under the desk": "Ein Halter für meine Kopfhörer, zum Anschrauben unter den Schreibtisch",
- "“Preparing” before the first layer, and a message when the calibration is finished.": "„Vorbereitung“ vor der ersten Schicht, und eine Meldung, wenn die Kalibrierung fertig ist."
+ "“Preparing” before the first layer, and a message when the calibration is finished.": "„Vorbereitung“ vor der ersten Schicht, und eine Meldung, wenn die Kalibrierung fertig ist.",
+ "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie.": "Vor einem Druck oder gleich für die nächsten in der Warteschlange: PixxelSpool sagt dir, welche Rollen hinein müssen und wo sie liegen.",
+ "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D.": "Es führt dich von Rolle zu Rolle. Ist eine andere im Weg, siehst du, wohin sie gehört. Lieber ruhiger? Schalte auf 2D um.",
+ "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too.": "Sobald der Drucker eine Rolle erkennt, kommt die nächste dran. Auch die externe Spule ist dabei."
 }

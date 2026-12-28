@@ -5540,11 +5540,8 @@
  "Loading spools made easy": "Cargar bobinas, así de fácil",
  "PixxelSpool shows you what goes where for the next prints.": "PixxelSpool te muestra qué va en cada sitio para las próximas impresiones.",
  "All in one go": "Todo de una vez",
- "The print queue tells you which spools you need for the next prints and where they lie.": "La cola de impresión te dice qué bobinas necesitas para las próximas impresiones y dónde están.",
  "Your AMS in 3D": "Tu AMS en 3D",
- "It leads you from spool to spool. If another one is in the way, you see where it belongs.": "Te guía de bobina en bobina. Si otra estorba, ves dónde va.",
  "It ticks itself off": "Se marca solo",
- "As soon as the printer recognizes a spool, the next one follows.": "En cuanto la impresora reconoce una bobina, sigue la siguiente.",
  "Edit your print jobs": "Edita tus trabajos",
  "Another color? Just tap the print.": "¿Otro color? Toca la impresión y listo.",
  "Another filament": "Otro filamento",
@@ -5602,5 +5599,8 @@
  "The tip fits the reason. Tap it to choose another one.": "El consejo se ajusta al motivo. Tócalo para elegir otro.",
  "Headphone holder": "Soporte para auriculares",
  "A holder for my headphones, to screw under the desk": "Un soporte para mis auriculares, para atornillarlo bajo el escritorio",
- "“Preparing” before the first layer, and a message when the calibration is finished.": "«Preparando» antes de la primera capa y un aviso cuando termina la calibración."
+ "“Preparing” before the first layer, and a message when the calibration is finished.": "«Preparando» antes de la primera capa y un aviso cuando termina la calibración.",
+ "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie.": "Antes de una impresión o para las próximas de la cola: PixxelSpool te dice qué bobinas entran y dónde están.",
+ "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D.": "Te lleva de bobina en bobina. Si otra estorba, ves cuál es su sitio. ¿Prefieres algo más tranquilo? Cambia a 2D.",
+ "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too.": "En cuanto la impresora reconoce una bobina, toca la siguiente. La bobina externa también cuenta."
 }

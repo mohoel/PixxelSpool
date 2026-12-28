@@ -5540,11 +5540,8 @@
  "Loading spools made easy": "Charger les bobines, tout simplement",
  "PixxelSpool shows you what goes where for the next prints.": "PixxelSpool te montre quoi mettre où pour les prochaines impressions.",
  "All in one go": "Tout en une fois",
- "The print queue tells you which spools you need for the next prints and where they lie.": "La file d’impression te dit quelles bobines il te faut pour les prochaines impressions et où elles se trouvent.",
  "Your AMS in 3D": "Ton AMS en 3D",
- "It leads you from spool to spool. If another one is in the way, you see where it belongs.": "Il te guide de bobine en bobine. Si une autre gêne, tu vois où elle va.",
  "It ticks itself off": "Ça se coche tout seul",
- "As soon as the printer recognizes a spool, the next one follows.": "Dès que l’imprimante reconnaît une bobine, on passe à la suivante.",
  "Edit your print jobs": "Modifie tes travaux",
  "Another color? Just tap the print.": "Une autre couleur ? Touche simplement l’impression.",
  "Another filament": "Un autre filament",
@@ -5602,5 +5599,8 @@
  "The tip fits the reason. Tap it to choose another one.": "Le conseil correspond à la raison. Touche-la pour en choisir une autre.",
  "Headphone holder": "Support de casque",
  "A holder for my headphones, to screw under the desk": "Un support pour mon casque, à visser sous le bureau",
- "“Preparing” before the first layer, and a message when the calibration is finished.": "« Préparation » avant la première couche, et un message quand le calibrage est terminé."
+ "“Preparing” before the first layer, and a message when the calibration is finished.": "« Préparation » avant la première couche, et un message quand le calibrage est terminé.",
+ "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie.": "Avant une impression ou pour les prochaines de la file : PixxelSpool te dit quelles bobines mettre et où elles se trouvent.",
+ "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D.": "Il te guide de bobine en bobine. Si une autre gêne, tu vois où est sa place. Tu préfères plus sobre ? Passe en 2D.",
+ "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too.": "Dès que l’imprimante reconnaît une bobine, on passe à la suivante. La bobine externe en fait aussi partie."
 }

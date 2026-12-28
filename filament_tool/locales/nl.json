@@ -5540,11 +5540,8 @@
  "Loading spools made easy": "Spoelen laden, zo makkelijk",
  "PixxelSpool shows you what goes where for the next prints.": "PixxelSpool laat zien wat waar moet voor de volgende prints.",
  "All in one go": "Alles in één keer",
- "The print queue tells you which spools you need for the next prints and where they lie.": "De printwachtrij vertelt welke spoelen je voor de volgende prints nodig hebt en waar ze liggen.",
  "Your AMS in 3D": "Je AMS in 3D",
- "It leads you from spool to spool. If another one is in the way, you see where it belongs.": "Hij leidt je van spoel naar spoel. Zit er een andere in de weg, dan zie je waar die hoort.",
  "It ticks itself off": "Vinkt zichzelf af",
- "As soon as the printer recognizes a spool, the next one follows.": "Zodra de printer een spoel herkent, komt de volgende.",
  "Edit your print jobs": "Printopdrachten bewerken",
  "Another color? Just tap the print.": "Toch een andere kleur? Tik gewoon op de print.",
  "Another filament": "Ander filament",
@@ -5602,5 +5599,8 @@
  "The tip fits the reason. Tap it to choose another one.": "De tip past bij de reden. Tik erop om een andere te kiezen.",
  "Headphone holder": "Koptelefoonhouder",
  "A holder for my headphones, to screw under the desk": "Een houder voor mijn koptelefoon, om onder het bureau te schroeven",
- "“Preparing” before the first layer, and a message when the calibration is finished.": "‘Voorbereiding’ vóór de eerste laag, en een melding als de kalibratie klaar is."
+ "“Preparing” before the first layer, and a message when the calibration is finished.": "‘Voorbereiding’ vóór de eerste laag, en een melding als de kalibratie klaar is.",
+ "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie.": "Voor een print of voor de volgende in de wachtrij: PixxelSpool zegt welke spoelen erin moeten en waar ze liggen.",
+ "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D.": "Hij leidt je van spoel naar spoel. Zit er een andere in de weg, dan zie je waar die hoort. Liever rustiger? Schakel over naar 2D.",
+ "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too.": "Zodra de printer een spoel herkent, is de volgende aan de beurt. Ook de externe spoel doet mee."
 }

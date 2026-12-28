@@ -81,9 +81,9 @@ NEWS = [
      "tiles": [
          {"icon": "ams", "pic": "load", "title": "Loading spools made easy", "size": "hero", "demo": "load", "go": "view:print", "needs": ["control"],
           "text": "PixxelSpool shows you what goes where for the next prints.",
-          "more": [["All in one go", "The print queue tells you which spools you need for the next prints and where they lie."],
-                   ["Your AMS in 3D", "It leads you from spool to spool. If another one is in the way, you see where it belongs."],
-                   ["It ticks itself off", "As soon as the printer recognizes a spool, the next one follows."]]},
+          "more": [["All in one go", "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie."],
+                   ["Your AMS in 3D", "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D."],
+                   ["It ticks itself off", "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too."]]},
          {"icon": "pen", "pic": "job", "title": "Edit your print jobs", "size": "big", "demo": "job", "go": "view:print", "needs": ["control"],
           "text": "Another color? Just tap the print.",
           "more": [["Another filament", "Take one from the AMS or from your storage. Where possible, the picture shows the new color right away."],
