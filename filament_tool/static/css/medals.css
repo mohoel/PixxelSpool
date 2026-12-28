@@ -1,7 +1,7 @@
 /* The medals (medals.js): a dark page of its own in both looks, the metal needs it. One of them large lies over it */
 .dlgwrap.medalwrap { padding: 0; background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .dlg.medaldlg, .dlg.medalbig { position: absolute; inset: 0; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #000; color: #f4f3f0; color-scheme: dark; transform: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.dlg.medalbig { overflow: hidden; -webkit-user-select: none; user-select: none; }
+.dlg.medalbig { overflow: hidden auto; scrollbar-width: none; -webkit-user-select: none; user-select: none; }
 .mdtop { position: sticky; top: 0; z-index: 3; display: flex; justify-content: flex-end; height: 0; padding: 0 calc(16px + var(--sa-right)) 0 0; }
 .medaldlg .mdtop::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: calc(var(--sa-top) * 1.2); background: linear-gradient(#000 60%, transparent); pointer-events: none; }      /* only behind the clock of a phone: the medals run up to the edge */
 .mdtop button { position: relative; flex: none; margin-top: calc(12px + var(--sa-top)); }
@@ -22,10 +22,12 @@
 .medal > span:not(.mdpic) { display: block; margin-top: 3px; font-size: 14px; line-height: 1.3; color: #a3a29c; font-variant-numeric: tabular-nums; }
 .mdbar { display: block; width: 84px; height: 4px; margin: 8px auto 0; border-radius: 4px; background: #2b2a27; overflow: hidden; } .mdbar i { display: block; height: 100%; border-radius: 4px; background: #ff4f93; }
 .mdfx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.mdone { position: relative; box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(62px + var(--sa-top)) 24px calc(26px + var(--sa-bottom)); text-align: center; }
-.mdturn { display: block; width: min(92vw, 58dvh, 680px); aspect-ratio: 1; touch-action: none; cursor: grab; } .mdturn:active { cursor: grabbing; }
+.mdone { position: relative; box-sizing: border-box; height: 100%; min-height: min-content; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: calc(62px + var(--sa-top)) 24px calc(26px + var(--sa-bottom)); text-align: center; }
+/* as large as it can be with everything below it still in view */
+.mdone > * { flex: none; } .mdturn { display: block; flex: 0 1 min(92vw, 58dvh, 680px); min-height: 130px; width: auto; aspect-ratio: 1; touch-action: none; cursor: grab; } .mdturn:active { cursor: grabbing; }
 .mdone h3 { margin: 10px 0 6px; font-size: 29px; line-height: 1.1; letter-spacing: -.02em; color: inherit; } .mdone p { margin: 0 auto; max-width: 36ch; color: #cfcdc6; text-wrap: balance; } .mdone p.sub { margin-top: 8px; color: #a3a29c; font-size: 15px; }
 .mdflip { margin-top: 16px; }
 @media (max-width: 700px) { .mdgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 6px; } .mdpage { padding-left: calc(14px + var(--sa-left)); padding-right: calc(14px + var(--sa-right)); } }
-@media (max-height: 500px) and (min-width: 600px) { .mdone { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 28px; padding-top: 20px; } .mdone > .mdturn { width: min(46vw, 84dvh); grid-row: 1 / span 4; } }
+@media (max-height: 640px) and (max-width: 599px) { .mdone { padding-top: calc(48px + var(--sa-top)); padding-bottom: calc(14px + var(--sa-bottom)); } .mdone h3 { margin: 4px 0 4px; font-size: 24px; } .mdone p { font-size: 15px; line-height: 1.35; } .mdone p.sub { margin-top: 5px; font-size: 14px; } .mdflip { flex: none; margin-top: 11px; } }
+@media (max-height: 500px) and (min-width: 600px) { .mdone { height: auto; min-height: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: 28px; padding-top: 20px; } .mdone > .mdturn { width: min(46vw, 84dvh); grid-row: 1 / span 4; } }
 :root.calm .mdpic, :root.calm .mdpic canvas { transition: none; }
