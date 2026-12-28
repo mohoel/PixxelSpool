@@ -383,6 +383,14 @@ def scanned(rid: str) -> None:
     _state(rid)["scan_at"] = time.time()
 
 
+def hung_up(r: dict, sp: dict) -> None:
+    """The tag of this spool was just read on a scale at a printer: the pages open its card at once and count along, before
+    its weight is steady. Not when it hangs there already, nor while filament is loaded: then no weight follows."""
+    if (r.get("on") or {}).get("spool") == sp["id"] or loaded(r["at"]) is True:
+        return
+    broadcast({"type": "weighing", "scale": r["id"], "spool": _spool_brief(sp), "popup": r.get("popup") is not False})
+
+
 def _to_printer(r: dict, sid: int) -> bool:
     """This spool is the one the printer uses now, no longer one that is only weighed. True when that is news."""
     at, news = r["at"], False

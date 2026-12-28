@@ -104,6 +104,26 @@ clock.go(4)
 off()
 assert spool(1)["status"] == "stored" and not spool(1)["needs_return"] and not sent and "to_ams" not in actions(1), actions(1)
 
+# the pages hear of it with the beep, before its weight; read again while it hangs there or while filament is loaded: not
+said = lambda: [m["spool"]["id"] for m in msgs if m["type"] == "weighing"]
+reset()
+assert c.post("/api/wreader/scan", json={"uid": U[1]}, headers=H).json()["result"] == "ok"
+assert said() == [1] and not [m for m in msgs if m["type"] == "weighed"], msgs
+clock.go(3)
+hello(True, G(80), True, U[1])
+c.post("/api/wreader/weight", json={"uid": U[1], "grams": G(80)}, headers=H)
+order = [m["type"] for m in msgs if m["type"] in ("weighing", "weighed")]
+assert order == ["weighing", "weighed"], order
+c.post("/api/wreader/scan", json={"uid": U[1]}, headers=H)
+assert said() == [1]
+c.post("/api/wreader/scan", json={"uid": U[2]}, headers=H)
+assert said() == [1, 2]
+reset()
+holder.state["trays"][0]["loaded"] = True
+c.post("/api/wreader/scan", json={"uid": U[1]}, headers=H)
+assert said() == []
+reset()
+
 # four in a row
 for i in (1, 2, 3):
     hang(i, G(70))

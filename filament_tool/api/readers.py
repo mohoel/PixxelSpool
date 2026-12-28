@@ -261,9 +261,10 @@ def wreader_scan(request: Request, payload: dict = Body()):
     tag = stickers.own_tag(tag)
     if r.get("kind") == "scale":
         scales.scanned(r["id"])
-    if r.get("at") and scales.ready(r) and (sp := _known_for_scale(tag)):       # hung on its printer: no window with its slot, the weight follows
+    if r.get("at") and scales.ready(r) and (sp := _known_for_scale(tag)):       # hung on its printer: its card opens and the weight follows
         if not _is_printing(r["at"]["printer"]):        # else its tag was only read again
             clocks.scanned(r["id"], {"kind": "known", "spool": sp})
+            scales.hung_up(r, sp)
             if tag.get("plain"):
                 stickers.placed(r["id"], tag["uid"])
                 stickers.renew(tag["uid"], _seen_at(request))

@@ -63,7 +63,7 @@ function connectLive() {
     if (msg.type === "reader") setReader(msg);
     if (msg.type === "halinks") drawHaLinks(true);
     if (msg.type === "newdevices") pairCard.take(msg.devices);
-    if (["scan", "readerror", "weighed", "sticker", "autoassign"].includes(msg.type)) pairCard.rest();
+    if (["scan", "readerror", "weighing", "weighed", "sticker", "autoassign"].includes(msg.type)) pairCard.rest();
     if (msg.type === "wreaders") {
       const had = new Set(scales().map((c) => c.id)), clocks = () => overview?.wreaders?.clocks || [], hadClock = new Set(clocks().map((c) => c.id));
       if (overview) overview.wreaders = msg;
@@ -80,7 +80,8 @@ function connectLive() {
     if (msg.type === "sticker") { beep(msg.state === "ok"); stickerState(msg); }
     if (msg.type === "restuck" && restick?.id === msg.id) restick.win.close();      // answered on another screen
     if (msg.type === "toast") { beep(false); toast(tr(msg.text)); }
-    // PixxelScale: a known spool was weighed on a scale with a reader
+    // PixxelScale: a known spool was hung on a scale at a printer, then weighed there
+    if (msg.type === "weighing" && msg.popup !== false) weighing.hung(msg).catch(() => {});
     if (msg.type === "weighed") scaleWeighed(msg);
     // a spool taken off the scale a while ago counts as put back
     if (msg.type === "autoback") beep("place"), toast(L("{0} is back on {1}.", `${msg.spool.line} ${cname(msg.spool)}`, msg.spool.slot_id), { label: L("Undo"), run: async () => {

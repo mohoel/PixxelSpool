@@ -4,7 +4,7 @@
 // read yet shows up in the card of the reader.
 const weighing = (() => {
   const WAIT = 20000, UNDO = 10000;      // no weight until then: the part goes. So long "Undo" stays (server: scales.UNDO_S)
-  let w = null, loose = null, own = false;      // w: { scale, sid, sp, el, step, g }. loose: a scale with a spool it has not read. own: it opened the card of the reader
+  let w = null, loose = null, own = false, news = 0;      // news: counts what the scales say, so that a slow answer does not come after the next. w: { scale, sid, sp, el, step, g }. loose: a scale with a spool it has not read. own: it opened the card of the reader
   const was = {}, q = (s) => w?.el.querySelector(s);
   // somebody is busy with something that a card must not cover: only the short note then
   const busy = () => !!document.querySelector(".dlgwrap, #tour, .swzoom, #wizard:not([hidden])") || document.body.classList.contains("locked") || !!spoolPage || batch.active || audit.active || !!deliv || TIDY && TIDY_OPEN || SORT.on || selMode || !!pick
@@ -120,8 +120,15 @@ const weighing = (() => {
     if (what === "take") { if (me.msg.state !== "taken") result({ ...me.msg, state: "taken", undo: false }); } else end();
   }
 
+  // hung on a scale at a printer: its card opens with the beep (live.js), the weight counts along in it
+  async function hung(msg) {
+    const mine = ++news; if (busy()) return;
+    const sp = await api(`api/spools/${msg.spool.id}`); if (mine !== news || busy()) return;      // its weight was faster, or the next spool hangs there
+    beep(true); showSpool(sp); scanned(msg.scale, sp);
+  }
   // its weight has come (live.js). false: a short note has to do
   async function weighed(msg) {
+    news++;
     if (!(w && w.sid === msg.spool.id && shown())) {
       if (w?.sid === msg.spool.id || busy()) return false;      // the card was closed meanwhile
       const sp = await api(`api/spools/${msg.spool.id}`); begin(msg.scale, sp); w.g = msg.before_g; showSpool(sp); grow();
@@ -140,5 +147,5 @@ const weighing = (() => {
     if (!l && own && strip.want === SR_READER) strip.closeCard(); if (!l) own = false;
     if (strip.shown === SR_READER) strip.draw(); if (!panel) paintPanel();
   }
-  return { hole, put, focused, scanned, weighed, live, loose: () => loose, get now() { return w; } };
+  return { hole, put, focused, scanned, hung, weighed, live, loose: () => loose, get now() { return w; } };
 })();
