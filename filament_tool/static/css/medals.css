@@ -3,13 +3,13 @@
 .dlg.medaldlg, .dlg.medalbig { position: absolute; inset: 0; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: #000; color: #f4f3f0; color-scheme: dark; transform: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .dlg.medalbig { overflow: hidden; -webkit-user-select: none; user-select: none; }
 .mdtop { position: sticky; top: 0; z-index: 3; display: flex; justify-content: flex-end; height: 0; padding: 0 calc(16px + var(--sa-right)) 0 0; }
-.medaldlg .mdtop::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: calc(84px + var(--sa-top)); background: linear-gradient(#000 60%, transparent); pointer-events: none; }
+.medaldlg .mdtop::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: calc(var(--sa-top) * 1.2); background: linear-gradient(#000 60%, transparent); pointer-events: none; }      /* only behind the clock of a phone: the medals run up to the edge */
 .mdtop button { position: relative; flex: none; margin-top: calc(12px + var(--sa-top)); }
 .mdtop button, .mdflip { min-height: 44px; height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: #242320; color: #f4f3f0; font: inherit; font-weight: 600; box-shadow: none; }
 @media (hover: hover) { .mdtop button:hover, .mdflip:hover { background: #35332f; } }
 .medalwrap :focus-visible { outline: 2px solid #6aa5ff; outline-offset: 3px; } .medalwrap > .dlg:focus-visible { outline: none; }
 .mdpage { position: relative; max-width: 1080px; margin: 0 auto; padding: calc(30px + var(--sa-top)) calc(20px + var(--sa-right)) calc(60px + var(--sa-bottom)) calc(20px + var(--sa-left)); }
-.mdpage h2, .mdlead { z-index: 4; position: relative; } .mdpage h2 { margin: 0; padding-right: 110px; font-size: clamp(32px, 6vw, 46px); line-height: 1.08; letter-spacing: -.03em; color: inherit; }
+.mdpage h2 { margin: 0; padding-right: 110px; font-size: clamp(32px, 6vw, 46px); line-height: 1.08; letter-spacing: -.03em; color: inherit; }
 .mdlead { margin: 6px 0 0; font-size: 16px; color: #a3a29c; }
 .mdpage section { margin: 36px 0 0; } .mdpage h3 { margin: 0; font-size: 22px; letter-spacing: -.015em; color: inherit; } .mdpage section > p { margin: 2px 0 14px; color: #a3a29c; }
 .mdgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; gap: 28px 16px; }
