@@ -5749,8 +5749,6 @@
  "Spools are stored automatically from the start. One with an unknown color waits until you say what it is.": "Les bobines sont rangées automatiquement dès le début. Une couleur inconnue attend que tu dises laquelle c’est.",
  "Tap the print to change it.": "Touche l’impression pour la modifier.",
  "Saved. Tap the print again if you change your mind.": "Enregistré. Si tu changes d’avis, touche à nouveau l’impression.",
- "The queue tells you which spools it needs. Tap the row.": "La file te dit quelles bobines il lui faut. Touche la ligne.",
- "Everything is loaded. The prints can start.": "Tout est chargé. Les impressions peuvent commencer.",
  "Tap what went wrong.": "Touche ce qui n’a pas marché.",
  "This print does not count as failed.": "Cette impression ne compte pas comme ratée.",
  "The tip fits the reason. Tap it to choose another one.": "Le conseil correspond à la raison. Touche-la pour en choisir une autre.",
