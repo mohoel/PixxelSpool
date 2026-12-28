@@ -1,19 +1,16 @@
-// "Preview" of "Edit your print jobs" in the news: the real queue and its window "Edit job" with made-up data (demostage.js). It opens
-// by itself and chooses another spool, the picture gets its color; every bit can be changed, nothing is printed.
+// "Preview" of "Edit your print jobs" in the news: the real queue and its window "Edit job" with made-up data (demostage.js). A finger shows
+// it: the print is tapped, another spool chosen, the picture gets its color, saved. Whoever taps meanwhile goes on alone; nothing is printed.
 function openDemoJob() {
-  const world = demoPrinter({ file: { name: L("Key tag"), plates: [{ plate: 1, grams: 84, minutes: 215 }] }, pics: { 1: "static/news/part3.webp" }, queued: true });
-  let first = 0, own = false; const HINT = L("Tap the print to change it.");
-  const q = demoQueue(world, { hint: HINT, closed: () => { own = true; clearTimeout(first); } }); if (!q) return;
+  const world = demoPrinter({ file: { name: L("Key tag"), plates: [{ plate: 1, grams: 84, minutes: 215 }] }, pics: { 1: "static/news/part3.webp" }, queued: true }), HINT = L("Tap the print to change it."), finger = demoFinger();
+  const q = demoQueue(world, { hint: HINT, closed: finger.off }); if (!q) return finger.off();
   new MutationObserver(() => { const e = world.entries()[0]; q.say(!e ? "" : e.prefer[1] || e.copies > 1 || Object.keys(e.opts).length || e.start_at ? L("Saved. Tap the print again if you change your mind.") : HINT); }).observe(q.box, { childList: true });
-  const mine = () => { own = true; }; for (const e of ["pointerdown", "keydown"]) q.win.box.addEventListener(e, mine, { once: true });
-  const step = (ms) => new Promise((r) => { first = setTimeout(r, ms); });
+  const top = (sel) => () => winTop()?.querySelector(sel);
   (async () => {
-    await step(1200); if (own || winTop() !== q.win.wrap || !queueData?.entries.length) return;
-    qEditOpen(queueData.entries[0]); await step(300);
-    const w = document.querySelector(".qadddlg")?.closest(".dlgwrap"); if (!w) return;
-    for (const e of ["pointerdown", "wheel", "keydown"]) w.addEventListener(e, mine, { passive: true, capture: true });
-    await step(1300); if (own || winTop() !== w) return; w.querySelector("[data-qswap]")?.click();
-    await step(1500); const pick = winTop(); if (!own && pick?.querySelector(".qpicks")) pick.querySelector('[data-qpick="-2"]')?.click();
+    await finger.wait(1800); await finger.tap(top('[data-qa="edit"]'));
+    await finger.wait(1900); await finger.tap(top("[data-qswap]"));
+    await finger.wait(1700); await finger.tap(top('[data-qpick="-2"]'));
+    await finger.wait(2300); await finger.tap(top("[data-dok]"));
+    await finger.wait(900); finger.off();
   })();
 }
 (window.NEWS_DEMOS ||= {}).job = openDemoJob;

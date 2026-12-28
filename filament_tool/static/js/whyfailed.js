@@ -54,7 +54,7 @@ async function whySave(id, reason) {
 // all reasons to choose from: for a finished print the ones that fit it, "Nothing wrong" stands for it as it is
 async function whyPick(p) {
   const over = p.state === "finish", all = over ? ["ugly", "warp", "loose", "spaghetti", "clog", "stuck", "other", "fine"] : ["spaghetti", "loose", "warp", "clog", "stuck", "ugly", "empty", "power", "other", "fine"], now = p.reason || (over ? "fine" : "");
-  const k = await ask("", { title: L("What happened?"), block: true, cls: "simple whydlg", choices: all.map((x) => ({ label: whyName(x), value: x, on: x === now, ico: WHY_ICO[x] })) });
+  const k = await ask(`<p class="sub whysub">${esc(L("Your statistics show you what goes wrong most often."))}</p>`, { title: L("What happened?"), block: true, cls: "simple whydlg", choices: all.map((x) => ({ label: whyName(x), value: x, on: x === now, ico: WHY_ICO[x] })) });
   if (!k || k === now && !p.by_printer) return;
   return whySave(p.id, over && k === "fine" ? "" : k);
 }

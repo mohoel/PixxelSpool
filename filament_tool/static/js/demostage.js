@@ -22,6 +22,27 @@ function demoStage({ answer = () => undefined, data = {}, tag = L("Example, noth
     real.refresh().catch(() => {}); if (queueData || view === "print") loadQueue();      // what came meanwhile
   };
 }
+// The finger of an example that shows something by itself: it goes to the place at a pace one can follow and presses there. With the first
+// tap, key or turn of the wheel by somebody else it is gone, and whatever it still had to do never comes: its promises stay open.
+function demoFinger() {
+  const dot = document.createElement("i"), born = Date.now(), OWN = ["pointerdown", "keydown", "wheel"]; let on = true, at = null; dot.className = "demofinger"; dot.setAttribute("aria-hidden", "true");
+  const wait = (ms) => new Promise((r) => setTimeout(() => on && r(), ms)), mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, put = ([x, y]) => `translate(${x}px, ${y}px)`;
+  const off = () => { if (!on) return; on = false; OWN.forEach((e) => document.removeEventListener(e, mine, true)); dot.classList.add("out"); setTimeout(() => dot.remove(), 300); };
+  const mine = (e) => { if (e.isTrusted && !(e.type === "wheel" && Date.now() - born < 1500)) off(); };      // the page may still be rolling from before
+  OWN.forEach((e) => document.addEventListener(e, mine, { capture: true, passive: true }));
+  // find: gives the element, it may be drawn anew on the way
+  async function tap(find) {
+    let el = find(); if (!el) { off(); return wait(0); }
+    if (!el.contains(document.elementFromPoint(...mid(el)))) { el.scrollIntoView({ block: "center", behavior: calmOn() ? "auto" : "smooth" }); await wait(650); }
+    let to = mid(find() || el); const from = at || [Math.min(innerWidth - 30, to[0] + 90), Math.min(innerHeight - 30, to[1] + 150)], way = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    if (!dot.isConnected) document.body.append(dot);
+    if (!calmOn()) { const ms = Math.min(1200, 650 + way); dot.animate([{ transform: put(from) }, { transform: put(to) }], { duration: ms, easing: "cubic-bezier(.45, 0, .2, 1)", fill: "forwards" }); await wait(ms); }
+    el = find(); if (!el) { off(); return wait(0); }
+    at = to = mid(el); dot.getAnimations().forEach((a) => a.cancel()); dot.style.transform = put(to);
+    await wait(450); dot.classList.add("down"); await wait(320); el.click(); await wait(380); dot.classList.remove("down");
+  }
+  return { wait, tap, off };
+}
 // a real file on its way meanwhile (qupRun) waits with its window: in the example it would only go into the queue of the example
 const demoOver = async () => { while (demoStage.on) await new Promise((r) => setTimeout(r, 400)); };
 
