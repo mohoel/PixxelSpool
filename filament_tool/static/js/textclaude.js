@@ -116,3 +116,11 @@ function openTextClaude() {
   draw(); if (matchMedia("(pointer: fine)").matches) body.querySelector(".tcwish").focus({ preventScroll: true });
 }
 $("#catclaude").onclick = openTextClaude;
+// "Open it" in the news: the page "Colors", its menu open and the entry pointed at, so that one finds it the next time
+function showTextClaude() {
+  const m = $("#catclaude"); showView("catalog"); scrollTo({ top: 0, behavior: "instant" });
+  setTimeout(() => {
+    if (view !== "catalog" || winTop()) return; if ($("#catmenu .menu").hidden) $("#catmenu .morebtn").click();
+    m.classList.add("pointed"); m.addEventListener("animationend", () => m.classList.remove("pointed"), { once: true });
+  }, 650);
+}

@@ -488,7 +488,7 @@ async function newsWindow(r, seen, at = null) {
   const n = r.item || {}, b = n.button;
   // "live3d" only leads somewhere while a print is running that can be shown
   const running = () => (printerData?.printers || []).find((p) => p.live3d && p.connected && PACTIVE.includes(p.state))?.id, leads = (t) => t.go && (t.go !== "live3d" || running());
-  const goTo = (go, i) => { newsReturn(r, seen, i); go.startsWith("view:") ? showView(go.slice(5)) : go === "parts" ? openParts() : go === "live3d" ? live3dOpen(running()) : openOpt(go); };
+  const goTo = (go, i) => { newsReturn(r, seen, i); go.startsWith("view:") ? showView(go.slice(5)) : go === "parts" ? openParts() : go === "claude" ? showTextClaude() : go === "live3d" ? live3dOpen(running()) : openOpt(go); };
   const notes = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
   const opt = { block: true, noCancel: true, ok: L("Got it"), keep: true };
   // the larger ones first, by their size; after nine of them the others go into the list, all in the order of news.py

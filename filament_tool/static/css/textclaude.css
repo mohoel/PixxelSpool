@@ -15,3 +15,4 @@
   .tcin:has(~ .tcout .tcpick), .tcout:has(.tcpick) { display: contents; } .tccols:has(.tcpick) { display: flex; flex-direction: column; gap: 0; } .tcpick { order: 1; flex: none; margin: 14px 0 0; } .tcpick ~ * { order: 3; } .tcpick ~ h4 { margin: 20px 0 7px !important; } .tcin > .tcsize, .tcin > .tcsize ~ * { order: 2; } .tccolors { flex: none; max-height: 190px; } .dlg.claudedlg .tcfind input { font-size: 16px; } }
 .dlg.claudedlg .tcday { margin: 12px 2px 0; font-size: 14px; line-height: 1.4; }
 @media (max-height: 480px) { .tcfoot { position: static; } .tcfoot::before { display: none; } }      /* a phone held sideways: the room is for what is above */
+#catclaude.pointed { animation: advflash 1.3s ease-in-out .15s 3; }      /* the way there, from the news (showTextClaude) */

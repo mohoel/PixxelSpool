@@ -2,7 +2,7 @@
 // (demostage.js). A wish is typed by itself, the text below follows. Nothing is copied.
 function openDemoClaude() {
   const world = demoPrinter({ file: { name: "PixxelSpool", plates: [{ plate: 1, grams: 46, minutes: 95 }] }, pics: {}, queued: true }), pr = { id: "demo", name: "P2S", printer_name: "P2S", model: "P2S", status: "connected", mounted: [{ diameter: .4 }] };
-  const end = demoStage({ ...world, data: { ...world.data, printerData: { printers: [pr] } }, answer: async (p, method, body) => {
+  const end = demoStage({ ...world, tag: L("Example. You find it under Colors › •••"), data: { ...world.data, printerData: { printers: [pr] } }, answer: async (p, method, body) => {
     if (p === "api/printer") throw new Error("");      // as if it got lost: the cards of the real printers stay, and nobody takes this one for a new printer
     if (p === "api/stats") return { months: [] }; if (p.startsWith("api/prints/list")) return { prints: [] };      // his own prints have no place in it
     return world.answer(p, method, body); } }); if (!end) return;

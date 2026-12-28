@@ -21,7 +21,9 @@ function openDemoPlan() {
     }
     await finger.wait(1300); const s = w.querySelector("[data-pdry]");
     if (s.querySelector('[value="8"]')) await finger.tap(part("[data-pdry]"), (x) => { x.value = "8"; x.dispatchEvent(new Event("input", { bubbles: true })); });
-    await finger.wait(2300); await finger.tap(part("[data-pok]")); await finger.wait(900); finger.off();
+    await finger.wait(2300); await finger.tap(part("[data-pok]"));
+    if (SET().plan_ask !== false) { await finger.wait(2300); await finger.tap(() => winTop() !== w && winTop()?.querySelector("[data-dok]")); }      // is the build plate empty?
+    await finger.wait(900); finger.off();
   })();
 }
 (window.NEWS_DEMOS ||= {}).plan = openDemoPlan;

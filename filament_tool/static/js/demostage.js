@@ -25,7 +25,7 @@ function demoStage({ answer = () => undefined, data = {}, tag = L("Example, noth
 // The finger of an example that shows something by itself: it shows up beside the place, goes there at a pace one can follow, presses and is away until the next one. With the first
 // tap, key or turn of the wheel by somebody else it is gone, and whatever it still had to do never comes: its promises stay open.
 function demoFinger() {
-  const dot = document.createElement("i"), born = Date.now(), OWN = ["pointerdown", "keydown", "wheel"]; let on = true; dot.className = "demofinger"; dot.setAttribute("aria-hidden", "true");
+  const dot = document.createElement("i"), born = Date.now(), OWN = ["pointerdown", "keydown", "wheel"]; let on = true, run = null; dot.className = "demofinger"; dot.setAttribute("aria-hidden", "true");
   const wait = (ms) => new Promise((r) => setTimeout(() => on && r(), ms)), mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, put = ([x, y]) => `translate(${x}px, ${y}px)`;
   const off = () => { if (!on) return; on = false; OWN.forEach((e) => document.removeEventListener(e, mine, true)); dot.classList.add("out"); setTimeout(() => dot.remove(), 300); };
   const mine = (e) => { if (e.isTrusted && !(e.type === "wheel" && Date.now() - born < 1500)) off(); };      // the page may still be rolling from before
@@ -35,12 +35,12 @@ function demoFinger() {
     let el = find(); if (!el) { off(); return wait(0); }
     if (!el.contains(document.elementFromPoint(...mid(el)))) { el.scrollIntoView({ block: "center", behavior: calmOn() ? "auto" : "smooth" }); await wait(650); }
     let to = mid(find() || el); const from = [Math.min(innerWidth - 30, to[0] + 90), Math.min(innerHeight - 30, to[1] + 150)], way = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    dot.style.transform = put(from); if (!dot.isConnected) document.body.append(dot); dot.classList.remove("out");
-    if (!calmOn()) { const ms = Math.min(1200, 650 + way); dot.animate([{ transform: put(from) }, { transform: put(to) }], { duration: ms, easing: "cubic-bezier(.45, 0, .2, 1)", fill: "forwards", id: "way" }); await wait(ms); }
+    run?.cancel(); dot.style.transform = put(from); if (!dot.isConnected) document.body.append(dot); dot.classList.remove("out");
+    if (!calmOn()) { const ms = Math.min(1200, 650 + way); run = dot.animate([{ transform: put(from) }, { transform: put(to) }], { duration: ms, easing: "cubic-bezier(.45, 0, .2, 1)", fill: "forwards" }); await wait(ms); }
     el = find(); if (!el) { off(); return wait(0); }
-    to = mid(el); dot.style.transform = put(to); dot.getAnimations().forEach((a) => a.id === "way" && a.cancel());
+    to = mid(el); dot.style.transform = put(to); run?.cancel();
     await wait(450); dot.classList.add("down"); await wait(320); act(el);
-    if (swipe && !calmOn()) { dot.animate([{ transform: put(to) }, { transform: put([to[0], to[1] + swipe]) }], { duration: 420, easing: "cubic-bezier(.3, 0, .3, 1)", fill: "forwards", id: "way" }); await wait(260); }
+    if (swipe && !calmOn()) { run = dot.animate([{ transform: put(to) }, { transform: put([to[0], to[1] + swipe]) }], { duration: 420, easing: "cubic-bezier(.3, 0, .3, 1)", fill: "forwards" }); await wait(260); }
     await wait(330); dot.classList.add("out"); await wait(250); dot.classList.remove("down");
   }
   return { wait, tap, off };
