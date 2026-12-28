@@ -1,4 +1,4 @@
-// "Price for others": what a print would cost somebody else, a tap on the costs away. One figure instead of a form: filament and
+// "Selling price": what a print would cost somebody else, a tap on the costs away. One figure instead of a form: filament and
 // electricity as measured, plus an amount per print hour for wear and your work. Changed once and "Always use this", it is set up.
 // Kept is only the amount (prices.py), never for whom or whether it was paid
 const PRICE_STEPS = [[10, .5], [50, 1], [100, 5], [500, 10], [5000, 50], [50000, 500]];
@@ -23,20 +23,20 @@ function priceMin(x) {
 const priceIdea = (x) => priceUp(x.cost + (x.power_cost || 0) + priceHour() * priceMin(x) / 60);
 const priceFor = (x) => x.price ?? priceIdea(x);
 // x: {id | sha, plate; name, grams, cost, power_cost, minutes, price, pic, license}; what the tile "Costs" shows below, and its tap
-const priceFoot = (x) => SET().price_hour != null || x.price != null ? L("For others {0}", `\u0001${money(priceFor(x))}\u0002`).replace("\u0001", "<b>").replace("\u0002", "</b>") : esc(L("Price for others"));
+const priceFoot = (x) => SET().price_hour != null || x.price != null ? L("Selling price {0}", `\u0001${money(priceFor(x))}\u0002`).replace("\u0001", "<b>").replace("\u0002", "</b>") : esc(L("Selling price"));
 const priceable = (p) => p.state !== "failed" && p.grams > 0 && p.cost != null;
 
 function openPrice(x) {
   const costs = cents(x.cost + (x.power_cost || 0)), mins = priceMin(x), idea = () => priceIdea(x);
   const why = () => L(x.power_cost ? "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice." : "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.", money(priceHour()));
   let v = priceFor(x), said = "", wait;
-  const w = winFrame("pricedlg", `<div class="prhead">${x.pic ? `<img${recolAttr(x.recolor)} src="${esc(x.pic)}" alt="">` : ""}<div class="grow"><h3>${esc(L("Price for others"))} ${ihelp(why())}</h3>
+  const w = winFrame("pricedlg", `<div class="prhead">${x.pic ? `<img${recolAttr(x.recolor)} src="${esc(x.pic)}" alt="">` : ""}<div class="grow"><h3>${esc(L("Selling price"))} ${ihelp(why())}</h3>
       <div class="sub">${esc([x.name, gkg(x.grams), (x.minutes > 0 ? "" : "≈ ") + fmtMin(Math.max(1, Math.round(mins)))].filter(Boolean).join(" · "))}</div></div></div>
     <div class="prpick"><button type="button" class="prstep" data-pr="less" aria-label="${esc(L("Decrease"))}">−</button><div class="prnum"><button type="button" class="prsum" data-pr="type" title="${esc(L("Enter price"))}"></button></div><button type="button" class="prstep" data-pr="more" aria-label="${esc(L("Increase"))}">+</button></div>
     <div class="prsay" role="status"></div>
     <div class="prbar" aria-hidden="true"><i class="f"></i><i class="e"></i><i class="k"></i></div><div class="prparts"></div>
     ${noSale(x.license) ? `<p class="prlic">${inIcon("alert")}<span>${esc(L("Not for sale, only for non-commercial use"))}</span></p>` : ""}
-    <button type="button" class="primary prgo" data-pr="go">${esc(priceShare() ? L("Share") : L("Copy"))}</button>`, { x: true, back: true, name: L("Price for others") });
+    <button type="button" class="primary prgo" data-pr="go">${esc(priceShare() ? L("Share") : L("Copy"))}</button>`, { x: true, back: true, name: L("Selling price") });
   const pic = w.box.querySelector(".prhead img"); if (pic) pic.onerror = () => pic.remove();
   const q = (s) => w.box.querySelector(s), sum = q(".prsum"), box = q(".prnum");
   const digits = (el, text) => {      // only the digits that changed roll
@@ -52,7 +52,7 @@ function openPrice(x) {
       : less || !(mins > 0) ? `<button type="button" class="link" data-pr="idea">${esc(L("Suggestion {0}", money(idea())))}</button>` : `<button type="button" class="link" data-pr="always">${esc(L("Always use this"))}</button>`;
     q(".prbar .f").style.flexGrow = x.cost / all; q(".prbar .e").style.flexGrow = (x.power_cost || 0) / all; q(".prbar .e").hidden = !(x.power_cost > 0); q(".prbar .k").style.flexGrow = Math.max(0, keep) / all; q(".prbar .k").hidden = keep <= 0;
     const part = (c, label, val) => `<span class="${c}"><small>${esc(label)}</small><b>${esc(money(val))}</b></span>`;
-    q(".prparts").innerHTML = part("f", L("Filament"), x.cost) + (x.power_cost > 0 ? part("e", L("Electricity"), x.power_cost) : "") + (less ? part("k less", L("You pay"), -keep) : part("k", L("You keep"), keep));
+    q(".prparts").innerHTML = part("f", L("Filament"), x.cost) + (x.power_cost > 0 ? part("e", L("Electricity"), x.power_cost) : "") + (less ? part("k less", L("Loss"), -keep) : part("k", L("Profit"), keep));
   };
   // it counts at once; the suggestion itself is not kept, it goes on with the costs
   const save = async (own = v === idea() ? null : v) => {
@@ -65,7 +65,7 @@ function openPrice(x) {
   const always = async (rate) => { if (!await saveSettingsQuiet({ price_hour: rate })) return false; x.done?.(x.price); return true; };
   const type = () => {
     const inp = document.createElement("input"); let over = false;
-    Object.assign(inp, { className: "prin", value: v.toLocaleString(NUMLOC(), { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 }), inputMode: "decimal", autocomplete: "off" }); inp.setAttribute("aria-label", L("Price for others"));
+    Object.assign(inp, { className: "prin", value: v.toLocaleString(NUMLOC(), { useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2 }), inputMode: "decimal", autocomplete: "off" }); inp.setAttribute("aria-label", L("Selling price"));
     const end = (take) => { if (over) return; over = true; const n = parseFloat(plainNum(inp.value)); inp.remove(); sum.hidden = false; if (take && n >= 0 && cents(n) !== v) set(n); };
     inp.onblur = () => end(true);
     inp.onkeydown = (e) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(e.key === "Enter"); sum.focus(); } };

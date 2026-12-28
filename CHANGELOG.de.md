@@ -13,11 +13,11 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ### Neu
 - **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, für jeden Zeitraum und Drucker und für dein Lager. Alle bisherigen Drucke zählen mit. Geschätzt aus der Dichte des Materials, mit den Werten aus Bambu Studio. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
 - **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat.
-- **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal, woran es lag: hat sich gelöst, Düse verstopft, Filament hing fest, mehr unter „Alle Gründe“. Ein Tippen genügt, dazu kommt ein Tipp; hat der Drucker den Grund selbst gemeldet, steht er schon da. „Kein Fehler“ zählt nicht als Fehldruck. In der Karte des Drucks kannst du den Grund später nachtragen oder ändern, auch bei einem fertigen, aber misslungenen Druck, und die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament.
-- **Preis für andere.** Tipp auf die Kosten eines Drucks, danach oder schon vor dem Drucken, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde für Verschleiß und deine Arbeit. Mit − und + änderst du ihn, „Immer so rechnen“ macht ihn zur Regel, dann kopieren oder teilen. Für wen der Druck war und ob er bezahlt ist, merkt sich PixxelSpool nie.
+- **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal, woran es lag: Spaghetti, hat sich gelöst, Warping, mehr unter „Alle Gründe“. Ein Tippen genügt, dazu kommt ein Tipp; hat der Drucker den Grund selbst gemeldet, steht er schon da. „Kein Fehler“ zählt nicht als Fehldruck. In der Karte des Drucks kannst du den Grund später nachtragen oder ändern, auch bei einem fertigen, aber misslungenen Druck, und die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament.
+- **Verkaufspreis.** Tipp auf die Kosten eines Drucks, danach oder schon vor dem Drucken, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde für Verschleiß und deine Arbeit. Mit − und + änderst du ihn, „Immer so rechnen“ macht ihn zur Regel, dann kopieren oder teilen. Für wen der Druck war und ob er bezahlt ist, merkt sich PixxelSpool nie.
 - Die Druckwarteschlange sagt, welche Rollen für die nächsten Drucke ins AMS müssen, alles in einem Gang: welcher Platz, wo sie liegen und welche Rolle zurück ins Lager kommt. Eingelegte Rollen hakt sie selbst ab.
 - Installiert ein Drucker gerade seine Firmware, siehst du, wie weit er ist. So lange startet PixxelSpool nichts auf ihm und fragt nach, bevor es seine Steckdose ausschaltet.
-- Das Fenster eines Druckers erklärt, wie du neuere Firmware installierst, mit Cloud und im LAN-Modus. Die Mitteilung dazu öffnet dieses Fenster.
+- Das Fenster eines Druckers erklärt, wie du neuere Firmware installierst, mit Cloud und im LAN-Modus. Im LAN-Modus gibst du PixxelSpool die Datei von Bambu Lab: Es kopiert sie übers Netz auf die SD-Karte oder den USB-Stick des Druckers und löscht sie nach dem Update auf Wunsch wieder. Die Mitteilung dazu öffnet dieses Fenster.
 - „Text für Claude“ (Farben › •••): Du sagst, was du möchtest, kreuzt an, welche Daten mitgehen, und kopierst einen fertigen Text für Claude, für ein 3D-Modell in deinen Farben oder eine Frage zu deinem Filament. PixxelSpool verschickt selbst nichts. Idee von @mohoel.
 
 ### Geändert
@@ -58,7 +58,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Beim Wiederherstellen einer Sicherung wird nach einem Tippfehler noch einmal nach dem Kennwort gefragt.
 - Rollen von Hand hinzufügen: Ein eingetippter Preis bleibt nicht mehr für die nächste Farbe stehen.
 - Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
-- Refill im AMS: PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
+- Refill im AMS: PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. Sonst sagt es nur, dass das Refill jetzt als geöffnet und auf einer Spule gilt. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
 
 ## [1.5.0] – 2026-12-27
 

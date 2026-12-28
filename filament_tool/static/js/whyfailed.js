@@ -1,6 +1,8 @@
 // "What happened?" after a print that was not finished: asked once in the printer's card, never by itself in a window. The answer,
 // or what the printer said, stands there with one piece of advice; it can be changed there and in the print's own card (misprints.py)
 const WHY_ICO = Object.fromEntries(Object.entries({
+  spaghetti: '<path d="M2.5 20.6h19"/><path d="M12 2.5v4c0 3-7 1.5-7 5 0 3 9 3 11 .5s-1-5-3-3-1 7 3 7 4-4.5 1-5.5-9 1-10 4 3 4.5 6 3.5"/>',
+  warp: '<path d="M2.5 20.6h19"/><path d="M3.4 9.2c2.6 2.5 5.4 3.7 8.6 3.7s6-1.2 8.6-3.7v4.4c-2.6 2.5-5.4 3.7-8.6 3.7s-6-1.2-8.6-3.7z"/>',
   loose: '<path d="M2.5 20.6h19"/><rect x="8.2" y="6.9" width="11" height="11" rx="1.8" transform="rotate(-17 8.2 17.9)"/>',
   clog: '<path d="M6.4 2.6h11.2v6l-3.7 5h-3.8l-3.7-5z"/><path d="m9.8 17.2 4.4 4.4M14.2 17.2l-4.4 4.4"/>',
   stuck: '<path d="M2 18.6c8 0 14.1-3.2 14.1-8.7a4.1 4.1 0 0 0-8.2 0c0 5.5 6.1 8.7 14.1 8.7"/>',
@@ -11,11 +13,11 @@ const WHY_ICO = Object.fromEntries(Object.entries({
   fine: '<circle cx="12" cy="12" r="8.8"/><path d="m8.2 12.3 2.6 2.6 5-5.4"/>',
   none: '<circle cx="12" cy="12" r="8.8"/><path d="M9.7 9.7a2.4 2.4 0 1 1 3.5 2.1c-.8.4-1.2.9-1.2 1.7M12 16.5v.01"/>',
 }).map(([k, d]) => [k, `<svg class="whysvg" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
-const whyName = (k) => ({ loose: L("Came loose"), clog: L("Nozzle clogged"), stuck: L("Filament got stuck"), ugly: L("Poor quality"), empty: L("Filament ran out"),
+const whyName = (k) => ({ spaghetti: L("Spaghetti"), loose: L("Came loose"), warp: L("Warping"), clog: L("Nozzle clogged"), stuck: L("Filament got stuck"), ugly: L("Poor quality"), empty: L("Filament ran out"),
   power: L("Power outage"), other: L("Something else"), fine: L("Nothing wrong"), none: L("Not specified") })[k] || L("Something else");
 // from the third time with the same filament on another piece of advice
-const whyTip = (o) => (o.nth > 2 ? { loose: L("Give the part a brim in Bambu Studio, then it holds better."), clog: L("Clean the nozzle or fit a new one."),
-  stuck: L("Hold the loose end when you take the spool out. Then nothing slips under it.") } : {})[o.reason] || ({ loose: L("Wash the build plate with dish soap."),
+const whyTip = (o) => (o.nth > 2 ? { loose: L("Give the part a brim in Bambu Studio, then it holds better."), warp: L("Set the build plate 5 °C warmer in Bambu Studio."), clog: L("Clean the nozzle or fit a new one."),
+  stuck: L("Hold the loose end when you take the spool out. Then nothing slips under it.") } : {})[o.reason] || ({ spaghetti: L("Look in Bambu Studio whether every overhang has supports."), warp: L("Give the part a brim in Bambu Studio and keep drafts away from the printer."), loose: L("Wash the build plate with dish soap."),
   clog: L("Unload the filament, cut the tip straight and load it again."), stuck: L("Turn the spool by hand. If it catches, one loop lies under another."),
   ugly: L("Dry the filament. Damp filament strings and turns rough."), empty: L("Weigh the new spool briefly. Then you know beforehand whether it will do."),
   fine: L("Does not count as a failed print.") })[o.reason] || "";
@@ -30,8 +32,9 @@ const whyDone = (p) => !!p.over?.reason && !p.over.by_printer;
 // the part of the printer's card: how far it got and what it used, then the question or the answer
 function whyBox(p) {
   const o = p.over; if (!o) return "";
+  // the four to tap at once: a clog or a tangle the printer mostly says itself
   const ask4 = () => `<div class="whyhead"><h4 id="whyq-${esc(p.id)}">${esc(L("What happened?"))}</h4><button type="button" class="whyall" data-whyall="${o.id}">${esc(L("All reasons"))} <span class="chev" aria-hidden="true">›</span></button></div>
-    <div class="whyrow" role="group" aria-labelledby="whyq-${esc(p.id)}">${["loose", "clog", "stuck", "fine"].map((k) => `<button type="button" data-why="${k}" data-whyof="${o.id}"><span class="whyic">${WHY_ICO[k]}</span><small lang="${esc(LANG)}">${esc(whyName(k))}</small></button>`).join("")}</div>`;
+    <div class="whyrow" role="group" aria-labelledby="whyq-${esc(p.id)}">${["spaghetti", "loose", "warp", "fine"].map((k) => `<button type="button" data-why="${k}" data-whyof="${o.id}"><span class="whyic">${WHY_ICO[k]}</span><small lang="${esc(LANG)}">${esc(whyName(k))}</small></button>`).join("")}</div>`;
   const told = () => { const note = whyNote(o), tip = whyTip(o);
     return `<button type="button" class="whyline" data-whyall="${o.id}" title="${esc(L("Choose the reason"))}"><span class="whyic${o.reason === "fine" ? "" : " on"}">${WHY_ICO[o.reason] || WHY_ICO.other}</span><span class="grow"><b>${esc(whyName(o.reason))}</b>${note ? `<span class="sub">${esc(note)}</span>` : ""}${tip ? `<span class="whytip">${esc(tip)}</span>` : ""}</span><span class="chev" aria-hidden="true">›</span></button>
       ${o.archive && lanCtl(p.id) && o.reason !== "fine" ? `<button type="button" class="primary whyagain" data-whyagain="${esc(o.archive)}" data-plate="${o.plate || ""}" data-prn="${esc(srName(p))}">${esc(L("Print again"))}</button>` : ""}`; };
@@ -50,7 +53,7 @@ async function whySave(id, reason) {
 }
 // all reasons to choose from: for a finished print the ones that fit it, "Nothing wrong" stands for it as it is
 async function whyPick(p) {
-  const over = p.state === "finish", all = over ? ["ugly", "loose", "clog", "stuck", "other", "fine"] : ["loose", "clog", "stuck", "ugly", "empty", "power", "other", "fine"], now = p.reason || (over ? "fine" : "");
+  const over = p.state === "finish", all = over ? ["ugly", "warp", "loose", "spaghetti", "clog", "stuck", "other", "fine"] : ["spaghetti", "loose", "warp", "clog", "stuck", "ugly", "empty", "power", "other", "fine"], now = p.reason || (over ? "fine" : "");
   const k = await ask("", { title: L("What happened?"), block: true, cls: "simple whydlg", choices: all.map((x) => ({ label: whyName(x), value: x, on: x === now, ico: WHY_ICO[x] })) });
   if (!k || k === now && !p.by_printer) return;
   return whySave(p.id, over && k === "fine" ? "" : k);

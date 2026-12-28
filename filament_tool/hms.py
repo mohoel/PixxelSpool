@@ -244,10 +244,11 @@ _HAND = re.compile(r"^(?:(?:07|12|18)F[EF](?:800[367]|C0(?:0[3689A]|1[012])|2000
 
 
 # what a print ended by, for "What happened?" (misprints.py): from the texts of these codes in Bambu Lab's lists. A clump on the
-# nozzle and spaghetti mean that the part came off the plate. The first pattern that fits counts
+# nozzle means that the part came off the plate. The first pattern that fits counts
 _CAUSES = [(why, re.compile(f"^(?:{p})$")) for why, p in (
     ("power", "03008007|0300400D"),
-    ("loose", "03008003|03008014|0C00C004|0C008042|0C008043|0C00803F|05008099|03001A0000020001|0C00030000030008"),
+    ("spaghetti", "03008003|0C00C004|0C008042|0C00030000030008"),
+    ("loose", "03008014|0C008043|0C00803F|05008099|03001A0000020001"),
     ("clog", "03004006|0300800D|03008016|0300801[ACE]|(?:07|12|18)[0-9A-F]{2}(?:8007|8013|8016)|03001A0000020002|030009000002000[1-5]|0C0003000002001C"
              r"|(?:07|18)[0-9A-F]{2}7[0-3]000002000[36]|(?:07|18)[0-9A-F]{2}2[0-3]0000020009|12[0-9A-F]{2}2[0-3]0000020006"),
     ("stuck", "03004008|(?:07|12|18)[0-9A-F]{2}(?:800[3456]|8010)|(?:07|18)[0-9A-F]{2}010000020002|(?:07|12|18)[0-9A-F]{2}1[0-3]0000020002"

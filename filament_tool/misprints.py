@@ -10,8 +10,8 @@ import sqlite3
 from typing import Optional
 
 # "fine" is only kept for a print that was not finished: for a finished one it is the normal case (NULL)
-REASONS = ("loose", "clog", "stuck", "ugly", "empty", "power", "other", "fine")
-WORDS = {"loose": "Came loose", "clog": "Nozzle clogged", "stuck": "Filament got stuck", "ugly": "Poor quality", "empty": "Filament ran out",
+REASONS = ("spaghetti", "loose", "warp", "clog", "stuck", "ugly", "empty", "power", "other", "fine")
+WORDS = {"spaghetti": "Spaghetti", "loose": "Came loose", "warp": "Warping", "clog": "Nozzle clogged", "stuck": "Filament got stuck", "ugly": "Poor quality", "empty": "Filament ran out",
          "power": "Power outage", "other": "Something else", "fine": "Nothing wrong"}
 BAD = "(CASE WHEN state = 'failed' THEN COALESCE(reason, '') <> 'fine' ELSE reason IS NOT NULL END)"       # SQL: a failed print
 GOOD = "(state <> 'failed' AND reason IS NULL)"

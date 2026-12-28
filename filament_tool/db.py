@@ -28,7 +28,7 @@ DB_PATH = DATA_DIR / DB_NAME
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
                "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "layer_notes.json", "printer_seen.json", "printer_ids.json", "printer_certs.json",
-               "settings.damaged.json", "inventory.damaged.db", "inventory.damaged.db-journal", "homeassistant.json.bak", "sent-files.json",
+               "settings.damaged.json", "inventory.damaged.db", "inventory.damaged.db-journal", "homeassistant.json.bak", "sent-files.json", "firmware_files.json",
                "ha_links.json", "habuttons.json", "taps.json",      # pairing keys of Home Assistant
                # COD-1/OPT-1: a running stock check, the bulk inventory and its undo list
                "audit.json", "batch.json", "batch-undo.json")
@@ -36,7 +36,7 @@ RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings
 # the owner's decision: the automatic backups and the printer pictures go too
 # and the shop invoices (name, address), the virtual printer (access code, key) and files uploaded for the check
 RESET_DIRS = ("archive", "archive-backup", "thumbs", "backups", "printer-images", "invoices", "vprinter", "3mf-check", "timelapse")
-RESET_GLOBS = ("hms-*.json", "restore-*.upload")       # caches: error texts of the printers; a restore that was cut off
+RESET_GLOBS = ("hms-*.json", "restore-*.upload", "firmware-*.upload")       # caches: error texts of the printers; uploads that were cut off
 
 
 def next_product(conn: sqlite3.Connection) -> int:

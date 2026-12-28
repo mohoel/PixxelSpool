@@ -1,7 +1,7 @@
 // "Text for Claude": the wish of the user with the data they tick, as a text to paste into Claude. PixxelSpool sends nothing itself.
 // Never in it: serial numbers, addresses, codes, orders, storage slots.
 const TC_MOST = 14000;      // characters, longer than that is said instead of cut
-const TC = { kind: "model", wish: "", printer: "", from: "ams", picked: new Set(), size: "", fit: "", on: { model: new Set(["colors", "printer"]), ask: new Set(["colors"]) } };
+const TC = { kind: "model", wish: "", printer: "", from: "all", picked: new Set(), size: "", fit: "", on: { model: new Set(["colors", "printer"]), ask: new Set(["colors"]) } };
 const TC_DATA = () => [["colors", L("Colors and what is left")], ["printer", L("Printer")], ["list", L("Shopping list")], ["used", L("Consumption")], ["prints", L("Last prints")], ["prices", L("Prices")]];
 const TC_IDEAS = () => TC.kind === "model" ? [L("A holder for …"), L("A sign with the name …"), L("A spare part to measure")] : [L("What can I print with my leftovers?"), L("What should I buy next?"), L("Which colors go well together?")];
 const tcPrinters = () => (printerData?.printers || []).filter((p) => p.status !== "off");
@@ -27,7 +27,7 @@ async function tcText() {
   else out.push(wish, L("The data below comes from PixxelSpool, the app that keeps track of my filament for Bambu Lab printers. It is from {0} and does not change by itself.", day));
   if (on.has("printer") && (model ? p : tcPrinters().length)) out.push(`${tcPrinters().length > 1 && !model ? `${L("My printers:")}\n` : `${L("My printer:")} `}${(model ? [p] : tcPrinters()).map(tcPrinterLine).join("\n")}`);
   if (on.has("colors")) {
-    const more = model && TC.from !== "some" ? tcLoose(p).map((r) => (on.has("prices") ? [...r, ""] : r)) : [], l = colorList({ spools: tcSpools(), ams: true, price: on.has("prices"), more });
+    const more = model && TC.from !== "some" ? tcLoose(p).map((r) => (on.has("prices") ? [...r, ""] : r)) : [], l = colorList({ spools: tcSpools(), ams: model && p ? p.id : true, price: on.has("prices"), more });
     listed = l.n > 0 || more.length > 0;
     if (listed) out.push(`${model ? L("Filament I have (from PixxelSpool, my filament storage app, {0}):", day) : L("My filament:")}\n${l.text}${l.least ? `\n${L("“at least” means: one of the spools was opened and never weighed.")}` : ""}`);
   }
@@ -61,15 +61,15 @@ function openTextClaude() {
   const draw = () => {
     const model = TC.kind === "model", ps = tcPrinters(), on = TC.on[TC.kind], colors = [...new Map(tcStock().map((s) => [s.product_id, s])).values()].sort((a, b) => first.has(b.product_id) - first.has(a.product_id) || a.line.localeCompare(b.line, LANG) || cname(a).localeCompare(cname(b), LANG)).filter((s) => find.toLowerCase().split(/\s+/).every((w) => `${s.line} ${cname(s)}`.toLowerCase().includes(w)));
     const seg = (name, vals, cur, attr) => `<div class="seg on-always" role="group" aria-label="${esc(name)}">${vals.map(([k, t]) => `<button type="button" ${attr}="${k}" class="${k === cur ? "on" : ""}" aria-pressed="${k === cur}">${esc(t)}</button>`).join("")}</div>`;
-    patchHtml(body, `<h3>${esc(L("Text for Claude"))}</h3><p class="sub tcintro">${esc(L("Copy it and paste it into Claude. PixxelSpool sends nothing."))}</p>
+    patchHtml(body, `<h3>${esc(L("Text for Claude"))} ${ihelp(L("Claude does not know your filament. PixxelSpool puts your wish and your own data into one text. With it Claude designs a 3D model in colors you have, to fit your printer, or answers questions, for example what you should buy next. You paste the text into Claude yourself."))}</h3><p class="sub tcintro">${esc(L("Copy it and paste it into Claude. PixxelSpool sends nothing."))}</p>
       <div class="tccols"><div class="tcin">${seg(L("What do you want?"), [["model", L("Design a 3D model")], ["ask", L("Ask something")]], TC.kind, "data-tckind")}
         <textarea class="tcwish" rows="3" maxlength="2000" data-k="wish" aria-label="${esc(L("What do you want?"))}" placeholder="${esc(L("What do you want?"))}"></textarea>
         <div class="tcchips">${TC_IDEAS().map((t) => chip(`data-tcidea="${esc(t)}"`, false, t)).join("")}</div>
         ${model ? `${ps.length > 1 ? `<h4>${esc(L("Printer"))}</h4>${seg(L("Printer"), ps.map((p) => [p.id, srName(p)]), tcPrinter()?.id, "data-tcprn")}` : ""}
-          <h4>${esc(L("Colors"))}</h4>${seg(L("Colors"), [["ams", L("In the AMS")], ["all", L("All")], ["some", L("Choose")]], TC.from, "data-tcfrom")}
+          <h4>${esc(L("Colors"))}</h4>${seg(L("Colors"), [["all", L("All")], ["ams", L("In the AMS")], ["some", L("Choose")]], TC.from, "data-tcfrom")}
           <div class="tcsize"><label><span>${esc(L("Maximum size"))}</span><span class="tcmm"><input type="text" inputmode="decimal" maxlength="6" data-tcsize value="${esc(TC.size)}" placeholder="–"> mm</span></label>
           <label><span>${esc(L("Has to fit"))}</span><input type="text" maxlength="200" data-tcfit value="${esc(TC.fit)}" placeholder="${esc(L("e.g. a 25 mm table top"))}"></label></div>` : ""}
-        <h4>${esc(L("Data in the text"))}</h4><div class="tcchips">${TC_DATA().map(([k, t]) => chip(`data-tcdata="${k}"`, on.has(k), t)).join("")}</div></div>
+        <h4>${esc(L("Data from PixxelSpool"))} ${ihelp(L("Comes straight from your PixxelSpool database, as it is right now: every color you have with material, number of spools and what is left, your printers with nozzle and AMS, your shopping list, consumption, last prints and prices. What you tick goes into the text in full. Never in it: serial numbers, addresses, access codes, orders and storage slots."))}</h4><div class="tcchips">${TC_DATA().map(([k, t]) => chip(`data-tcdata="${k}"`, on.has(k), t)).join("")}</div></div>
       <div class="tcout">${model && TC.from === "some" ? `<div class="tcpick"><div class="tcfind"><h4>${esc(L("Choose colors"))}</h4><input type="search" data-tcfind value="${esc(find)}" placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></div><div class="tcchips tccolors">${colors.map((s) => chip(`data-tcprod="${s.product_id}" data-k="c${s.product_id}"`, TC.picked.has(s.product_id), cname(s), sw(s), s.line)).join("") || `<p class="sub">${esc(L("Nothing found"))}</p>`}</div></div>` : ""}<h4>${esc(L("Preview"))}</h4><pre class="tcpre" tabindex="0"></pre></div></div>
       <p class="tclen" role="status"></p><div class="tcfoot"><button type="button" class="primary" data-tccopy>${esc(L("Copy"))}</button></div>`);
     const ta = body.querySelector(".tcwish"); if (ta.value !== TC.wish) ta.value = TC.wish;

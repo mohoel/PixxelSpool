@@ -36,7 +36,7 @@ var api = async (u) => u.includes("stats") ? { months: [{ month: "2026-12", prin
 %s
 var out = {};
 (async () => {
-  TC.wish = " A sign "; TC.size = "120,5"; out.model = await tcText();
+  TC.wish = " A sign "; TC.size = "120,5"; out.start = await tcText(); TC.from = "ams"; out.model = await tcText();
   TC.printer = "p2"; TC.size = "cats"; out.other = await tcText();
   TC.from = "some"; out.none = await tcText();
   TC.from = "all"; for (const k of ["list", "used", "prints", "prices"]) TC.on.model.add(k); out.full = await tcText();
@@ -54,9 +54,11 @@ JSON.stringify(ObjC.deepUnwrap(c.evaluateScript("out").toDictionary))""")
     open(file, "w", encoding="utf-8").write(text)
     r = subprocess.run([*run, file], capture_output=True, text=True, timeout=60)
     got = json.loads(r.stdout or "{}")
-    ok("six texts were made", len(got) == 6 and all(got.values()), r.stderr or got)
+    ok("seven texts were made", len(got) == 7 and all(got.values()), r.stderr or got)
     whole = json.dumps(got, ensure_ascii=False)
     ok("no serial number, address, code, place, order, note or own name", "SECRET" not in whole, re.findall(r".{60}SECRET\d+", whole)[:3])
+    ok("all colors at first", all(x in got["start"] for x in ("Jade White", "Dark Red")), got["start"])
+    ok("and only what is in the AMS of this printer counts as in it", re.search(r"Dark Red \| [^\n]* \| \n", got["start"] + "\n") and re.search(r"Jade White \|[^\n]* yes", got["start"]), got["start"])
     m = got.get("model", "")
     ok("the wish and the size, without stray spaces", "What I want:\nA sign\nMaximum size: 120.5 mm" in m, m)
     ok("the printer with nozzles and AMS", "My printer: Bambu Lab H2C, two nozzles, left 0.4 mm, right 0.6 mm, AMS 2 Pro" in m, m)

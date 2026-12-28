@@ -87,13 +87,14 @@ $("#hmsquiet").onchange = async () => { await saveSettings({ hms_quiet: $("#hmsq
 // "Copy color list": what is in stock as plain text, a line per color, for a chat, a note or an AI. Only what the filament is and how
 // much of it is left: no serial numbers, prices or places
 // o (js/textclaude.js): spools instead of all, ams: a column for those in the AMS, price: one with the price of a spool, more: further rows
+// ams: with a column for it, true: in any AMS, or only in the one of this printer
 function colorList(o = {}) {
   const by = new Map(), plain = (t) => String(t ?? "").replace(/[|\s]+/g, " ").trim();
   for (const sp of o.spools || allSpools()) {
     if (sp.status === "empty") continue;
     const x = by.get(sp.product_id) || { sp, n: 0, g: 0, open: 0, ams: false, price: null }, g = gramsLeft(sp);
     x.n++; if (g == null) x.open++; else x.g += g;      // open: opened, never weighed, not known how much is left
-    x.ams ||= !!sp.ams_slot; x.price ??= spoolPrice(sp);
+    x.ams ||= !!sp.ams_slot && (o.ams === true || (sp.printer_id || "p1") === o.ams); x.price ??= spoolPrice(sp);
     by.set(sp.product_id, x);
   }
   const rows = [...by.values()].map(({ sp, n, g, open, ams, price }) => {

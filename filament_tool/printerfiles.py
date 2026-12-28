@@ -172,6 +172,28 @@ def download_sent(cfg: dict, name: str, path: str = "", **k):
     return download_print_file(cfg, name, **k)
 
 
+def store(f, local, target: str, sent=lambda n: None) -> None:
+    """Write a file to this path on the printer. sent: told how many bytes went out."""
+    conn, n = f.transfercmd("STOR " + target), 0
+    try:
+        with open(local, "rb") as src:
+            while True:
+                chunk = src.read(256 * 1024)
+                if not chunk:
+                    break
+                conn.sendall(chunk)
+                n += len(chunk)
+                sent(n)
+        try:
+            conn.settimeout(10)
+            conn.unwrap()       # some printers never answer the TLS shutdown: the file is complete anyway
+        except (OSError, ValueError):
+            pass
+    finally:
+        conn.close()
+    f.voidresp()
+
+
 def upload_print_file(cfg: dict, local, name: str, tag: str, mine: Optional[list] = None) -> str:
     """Put a print file onto the printer's SD card (top folder) for printing it; one of that name and size already
     there is taken as it is, another of that name stays and the file gets a name of its own (with tag, a short id of
@@ -205,22 +227,7 @@ def upload_print_file(cfg: dict, local, name: str, tag: str, mine: Optional[list
                     break
             except ftplib.Error:
                 pass
-        conn = f.transfercmd("STOR " + target)
-        try:
-            with open(local, "rb") as src:
-                while True:
-                    chunk = src.read(256 * 1024)
-                    if not chunk:
-                        break
-                    conn.sendall(chunk)
-            try:
-                conn.settimeout(10)
-                conn.unwrap()       # some printers never answer the TLS shutdown: the file is complete anyway
-            except (OSError, ValueError):
-                pass
-        finally:
-            conn.close()
-        f.voidresp()
+        store(f, local, target)
         return target
     finally:
         try:

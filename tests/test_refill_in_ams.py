@@ -35,13 +35,13 @@ for i, took, left in ((used, False, 3), (new, True, 2)):
 js = (ROOT / "filament_tool" / "static" / "js" / "ams.js").read_text(encoding="utf-8")
 code = js[js.index("async function askRefillAms("):]
 code = re.sub(r"\bawait |\basync ", "", code[:code.index("\n}\n") + 3])
-CODE = """var out = [], stock, one, says, seen, sent, refillAsking = false, amsAsking = false, document = {body: {classList: {contains: () => false}}};
+CODE = """var out = [], stock, one, says, seen, sent, told, refillAsking = false, amsAsking = false, document = {body: {classList: {contains: () => false}}};
 var busyForAsk = () => false, askSoon = () => 0, SET = () => ({empty_spools: stock}), allSpools = () => [one], L = (t) => t, esc = (t) => t, cname = () => "", amsWhere = () => "";
-var ask = (t, o) => { seen = o; return says(o); }, api = (u, o) => { sent = o.body.used_empty_spool; }, refresh = () => 0, toast = (t) => { throw t; };
+var ask = (t, o) => { seen = o; return says(o); }, api = (u, o) => { sent = o.body.used_empty_spool; }, refresh = () => 0, toast = (t) => { told = 1; };
 """ + code + """
 [[0, 1], [0, 2], [2, 1], [2, 2]].forEach((x) => [["ok", () => true], ["other", (o) => o.extra ? o.extra[0].value : null], ["closed", () => null]].forEach((a) => {
-  stock = x[0]; one = {id: 1, is_refill: 1, refill_ask: x[1], ams_slot: "A", line: ""}; says = a[1]; seen = sent = undefined; askRefillAms();
-  out.push([stock, x[1], a[0], seen ? seen.ok : "", sent]); }));
+  stock = x[0]; one = {id: 1, is_refill: 1, refill_ask: x[1], ams_slot: "A", line: ""}; says = a[1]; seen = sent = undefined; told = 0; askRefillAms();
+  out.push([stock, x[1], a[0], seen ? seen.ok : "", sent, told]); }));
 """
 node = shutil.which("node")
 run, text = ([node], CODE + "\nconsole.log(JSON.stringify(out));") if node else (["/usr/bin/osascript", "-l", "JavaScript"], CODE + "\nJSON.stringify(out)") if sys.platform == "darwin" else (None, "")
@@ -51,7 +51,7 @@ if run:
     r = subprocess.run([*run, file], capture_output=True, text=True, timeout=60)
     got = json.loads(r.stdout or "[]")
     yes = "Yes, an empty spool"
-    ok("none in stock: entered without a question", got[:6] == [[0, a, b, "", False] for a in (1, 2) for b in ("ok", "other", "closed")], got or r.stderr)
-    ok("a new refill: yes first", got[6:9] == [[2, 1, "ok", yes, True], [2, 1, "other", yes, False], [2, 1, "closed", yes, False]], got or r.stderr)
-    ok("in use before: no first, closing it is a no", got[9:] == [[2, 2, "ok", "No", False], [2, 2, "other", "No", True], [2, 2, "closed", "No", False]], got or r.stderr)
+    ok("none in stock: entered without a question, and told", got[:6] == [[0, a, b, "", False, 1] for a in (1, 2) for b in ("ok", "other", "closed")], got or r.stderr)
+    ok("a new refill: yes first", got[6:9] == [[2, 1, "ok", yes, True, 0], [2, 1, "other", yes, False, 0], [2, 1, "closed", yes, False, 0]], got or r.stderr)
+    ok("in use before: no first, closing it is a no", got[9:] == [[2, 2, "ok", "No", False, 0], [2, 2, "other", "No", True, 0], [2, 2, "closed", "No", False, 0]], got or r.stderr)
 done()

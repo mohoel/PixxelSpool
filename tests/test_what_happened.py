@@ -34,7 +34,7 @@ FAR = {"mc_percent": 62, "layer_num": 60}
 CANCEL = int("0300400C", 16)
 
 # ------------------------------------------------------------ the codes
-for code, why in (("03008003", "loose"), ("0C00030000030008", "loose"), ("03008016", "clog"), ("07008007", "clog"), ("0701210000020009", "clog"), ("07028010", "stuck"),
+for code, why in (("03008003", "spaghetti"), ("0C00030000030008", "spaghetti"), ("03008014", "loose"), ("03008016", "clog"), ("07008007", "clog"), ("0701210000020009", "clog"), ("07028010", "stuck"),
                   ("1200120000020002", "stuck"), ("07018011", "empty"), ("0700230000020001", "empty"), ("03008007", "power"),
                   ("0300400C", ""), ("0500400E", ""), ("07FF8007", ""), ("1807240000020009", ""), ("0701250000020001", ""), ("", "")):
     ok(f"code {code or 'none'}", hms.cause(code) == why, hms.cause(code))
@@ -78,7 +78,7 @@ for name in ("Vase @0.4", "A|B"):
         clear()
         p, w = run(5, FAR, {"gcode_state": "PAUSE", "print_error": int("03008003", 16)}, local=local, name=name, print_error=CANCEL)
         o = card(p)
-        ok(f"a name like {name}, {'without' if local else 'with'} an id: found, with the printer's reason", o.get("id") == prints()[-1]["id"] and o.get("reason") == "loose", (o, prints()[-1]))
+        ok(f"a name like {name}, {'without' if local else 'with'} an id: found, with the printer's reason", o.get("id") == prints()[-1]["id"] and o.get("reason") == "spaghetti", (o, prints()[-1]))
         clear()
         p, w = run(6, FAR, local=local, name=name, print_error=CANCEL)
         web.request("PATCH", f"/api/prints/{prints()[-1]['id']}", {"reason": "loose"})
@@ -106,8 +106,8 @@ SPAGHETTI = int("03008003", 16)
 clear()
 p, w = run(4, FAR, {"gcode_state": "PAUSE", "print_error": SPAGHETTI}, print_error=CANCEL)
 o = card(p)
-ok("stopped with a message, then cancelled: that is the reason", (o.get("reason"), o.get("by_printer"), o.get("code")) == ("loose", True, "03008003"), (o, notes()))
-ok("the bell says it", notes()[-1] == ("Print not finished: {0}. {2}.", ["Vase 4", "", "Came loose"]), notes()[-1])
+ok("stopped with a message, then cancelled: that is the reason", (o.get("reason"), o.get("by_printer"), o.get("code")) == ("spaghetti", True, "03008003"), (o, notes()))
+ok("the bell says it", notes()[-1] == ("Print not finished: {0}. {2}.", ["Vase 4", "", "Spaghetti"]), notes()[-1])
 clear()
 p, w = run(5, FAR, print_error=int("03008016", 16))
 ok("the error it ended with", card(p).get("reason") == "clog", card(p))

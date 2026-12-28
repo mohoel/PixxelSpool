@@ -26,7 +26,7 @@ const costTile = (arc, plate, spoolFor) => {
   const x = own && cost != null && plate.grams > 0 && { sha: arc.sha, plate: own.plate, name: fileStem(arc.name), grams: plate.grams, cost, minutes: plate.minutes, price: own.price, pic: plateImg(arc.sha, own.plate), license: arc.design?.license, done: (v) => { own.price = v; costTile.again?.(); } };
   if (x) costTile.of = x;
   return detTile(L("Costs"), was != null ? money(was) : e ? (e.all ? "≈ " : "≥ ") + money(e.cost) : "–", { foot: x && (SET().price_hour != null || x.price != null) ? priceFoot(x) : was != null ? esc(L("Last print")) : e ? esc(e.all ? L("Estimate") : L("Estimate, not every price known")) : "",
-    cls: "costtile", ...(x ? { mark: "chev", attr: `data-prfile title="${esc(L("Price for others"))}"` } : {}) });
+    cls: "costtile", ...(x ? { mark: "chev", attr: `data-prfile title="${esc(L("Selling price"))}"` } : {}) });
 };
 document.addEventListener("click", (e) => {
   const b = e.target.closest?.("[data-prfile]"), x = costTile.of; if (!b || !x) return;

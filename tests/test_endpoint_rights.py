@@ -169,6 +169,7 @@ OWNER = """
 /api/printer/plug POST
 /api/printer/reread POST
 /api/printer/skip POST
+/api/printer/{pid}/firmware DELETE GET POST
 /api/printer/{pid}/image DELETE GET PUT
 /api/printer/{pid}/job_done/hide POST
 /api/printer/{pid}/layer_note DELETE PUT

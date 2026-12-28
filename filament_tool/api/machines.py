@@ -4,16 +4,19 @@ from __future__ import annotations
 import json
 import logging
 import re
+import os
 import sqlite3
+import tempfile
 import threading
 import time
 from pathlib import Path
 from typing import Optional
 
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (actions, amsmatch, archive, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, layernote, live, logic, misprints, notices, printqueue, push, scales, settings,
+from .. import (actions, amsmatch, archive, bambu, db, firmware, fwfile, habuttons, hms, jobnames, jsonfile, kvalues, layernote, live, logic, misprints, notices, printqueue, push, scales, settings,
                 spareparts, stats, taps, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
@@ -363,8 +366,80 @@ def bambu_config_get():
         p["state"] = {k: v for k, v in st.items() if k in ("status", "detail", "offline", "seen")}
         t = printers.get(p["id"])
         p["firmware"] = firmware.check(t.snapshot(), p["model"]) if t else None
+        if p["firmware"]:
+            p["firmware"]["file"] = fwfile.about(p["id"])
         p["updating"] = firmware.run(p["id"], t)
     return cfg
+
+
+# ------------------------------------------------------------ the update file for a printer without the cloud (fwfile.py)
+
+def _fw_printer(pid: str):
+    t = printers.get(pid)
+    if not t or t.state.get("status") != "connected":
+        raise logic.InventoryError("Printer is not connected")
+    if pid in fwfile._going:
+        raise logic.InventoryError("The update file is being copied already")
+    return t
+
+
+@router.get("/api/printer/{pid}/firmware")
+def printer_firmware(pid: str):
+    """The update file on the printer and how far it is while it is copied."""
+    return {"file": fwfile.about(pid)}
+
+
+@router.post("/api/printer/{pid}/firmware")
+async def printer_firmware_send(pid: str, request: Request, name: str = ""):
+    """Copy the update file (the body, unchanged) onto the printer's SD card or USB stick. It answers when the file is here, the copying goes on."""
+    fwfile.ready(_fw_printer(pid))
+    fd, tmp = tempfile.mkstemp(prefix="firmware-", suffix=".upload", dir=db.DATA_DIR)
+    kept = False
+    try:
+        size = 0
+        with os.fdopen(fd, "wb") as fh:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > fwfile.MOST:
+                    raise logic.InventoryError("File too large")
+                fh.write(chunk)
+        if not size:
+            raise logic.InventoryError("No file received")
+        await run_in_threadpool(_fw_send, pid, tmp, name)
+        kept = True
+    finally:
+        if not kept:
+            os.unlink(tmp)
+    return {"file": fwfile.about(pid)}
+
+
+def _fw_send(pid: str, tmp: str, name: str) -> None:
+    cfg = bambu.get(pid) or {}
+    name = fwfile.checked(tmp, name, bambu.model_name(cfg.get("serial") or ""))
+    with printfiles._reprint_lock:      # nothing is started on it meanwhile
+        t = _fw_printer(pid)
+        fwfile.ready(t)
+        if pid in printfiles.reprinting or control.starting(pid):
+            raise logic.InventoryError("A print file is on its way to this printer already")
+        printfiles.reprinting.add(pid)
+        fwfile._going[pid] = 0.0
+
+    def done():
+        with printfiles._reprint_lock:
+            printfiles.reprinting.discard(pid)
+        Path(tmp).unlink(missing_ok=True)
+        broadcast({"type": "queue"})
+    threading.Thread(target=fwfile.send, args=(pid, cfg, tmp, name, done), name=f"firmware-{pid}", daemon=True).start()
+
+
+@router.delete("/api/printer/{pid}/firmware")
+def printer_firmware_delete(pid: str):
+    """Delete the update file from the printer again."""
+    t = _fw_printer(pid)
+    if bambu.updating(t.snapshot()):
+        raise logic.InventoryError(bambu.UPDATING)
+    fwfile.drop(pid, bambu.get(pid) or {})
+    return {"file": fwfile.about(pid)}
 
 
 @router.put("/api/bambu/config")
@@ -407,6 +482,7 @@ def bambu_config_delete(printer: str = ""):
     virtualprinter.refresh()
     _pimg_path(pid).unlink(missing_ok=True)     # #169: the same printer added again gets the same id
     timelapse.forget(pid)
+    fwfile.forget(pid)
     # Q8: its button, its plug and queue entries fixed to it go with it (the same printer added again gets the same id)
     habuttons.remove(pid)
     with settings._lock:
