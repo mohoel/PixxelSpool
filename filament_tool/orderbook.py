@@ -582,6 +582,7 @@ def on_way(conn: sqlite3.Connection, lst: list, oid: str, pid: int, left: int, r
 
 
 SAME_BOX = "+2 days"        # a parcel is unpacked and scanned within that time
+NEXT_BOX = "+30 days"       # the last parcel of an order comes that long after the one before
 
 
 def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dict) -> tuple:
@@ -618,15 +619,17 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
             x["used"].append(prev)
     # a color or a number corrected after the delivery (another one came than ordered): spools that are here already and of
     # no other order count for it, as with an invoice (billing._inv_numbers). Not one added well after those of its color were here: that
-    # came from elsewhere, and the number was raised because more was ordered. The other colors say nothing, they may have come in another parcel
+    # came from elsewhere, and the number was raised because more was ordered. The other colors only say when the last parcel was
     taken = {r["id"] for of in all_order_spools(conn, st).values() for rows in of.values() for r in rows}
     for pid, x in sums.items():
         came, was = len(mine.get(pid) or []), old.get(str(pid)) or []
-        last = max((r["created_at"] for r in mine.get(pid) or []), default=None)
+        last, box = max((r["created_at"] for r in mine.get(pid) or []), default=None), SAME_BOX
+        if not last:
+            last, box = max((r["created_at"] for rows in mine.values() for r in rows), default=None), NEXT_BOX
         if x["qty"] < came:
             raise ValueError(f"More spools of this color have arrived already: {x['name']}")
         here = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE product_id = ? AND order_id IS NULL AND not_ordered = 0 AND created_at >= ? "
-                                              "AND (? IS NULL OR created_at <= datetime(?, ?)) ORDER BY created_at, id", (pid, spools_since(o), last, last, SAME_BOX)) if r["id"] not in taken][:x["qty"] - came]
+                                              "AND (? IS NULL OR created_at <= datetime(?, ?)) ORDER BY created_at, id", (pid, spools_since(o), last, last, box)) if r["id"] not in taken][:x["qty"] - came]
         n = next((n for n, e in enumerate(lst) if shoplist.open_entries(e) and e["id"] == pid), None)
         counted = shoplist.items_got(conn, lst)[n] if n is not None else 0
         conn.executemany("UPDATE spools SET order_id = ? WHERE id = ?", [(oid, i) for i in here])

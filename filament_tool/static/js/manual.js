@@ -57,6 +57,7 @@ $("#manBrand").onchange = fillManLines;
 $("#manLine").onchange = fillManColors;
 $("#mandots").onclick = (e) => { const b = e.target.closest("[data-mc]"); if (b) { $("#manColor").value = b.dataset.mc; drawMan(); manPrefill(); } };
 $("#manWhere").onclick = (e) => { const b = e.target.closest("[data-mw]"); if (b) document.querySelectorAll("#manWhere button").forEach((x) => x.classList.toggle("on", x === b)); };
+$("#manPrice").addEventListener("input", () => { $("#manPrice").dataset.done = ""; });      // typed for the next one
 async function manPrefill() {
   // the line's standard price (Statistics) as suggestion; a price the user typed is kept
   const inp = $("#manPrice"), pid = $("#manColor").value;

@@ -323,6 +323,47 @@ def installs():
                     ok("forgotten without an update: it was off, it does not start", not t.sent, (row(q), why()))
             finally:
                 planned.time = planned.firmware.time = clock
+    # another print while PixxelSpool was off, seen by its id: an update that makes the printer forget it says nothing about the build plate
+    # ... and a printer gone for longer than a restart takes may have printed
+    for what in ("another print before", "gone for 13 minutes"):
+        fresh()
+        for x in (planned.firmware._ended, planned._before):
+            x.clear()
+        t = machine()
+        if what != "another print before":
+            t.raw["print"].update(task_id="0", subtask_id="0")
+        q = plan(now=False)
+        clock = planned.time
+        planned.time = planned.firmware.time = later = Clock()
+        try:
+            go()
+            if what == "another print before":
+                t.raw["print"].update(task_id="4711", subtask_id="4711", subtask_name="Other")
+            later.go(60)
+            go()
+            for _ in range(6):
+                t.raw["print"]["upgrade_state"] = {"dis_state": 2, "progress": "5"}
+                later.go(60)
+                go()
+            if what != "another print before":
+                t.state["status"], t.fresh = "error", False
+                for _ in range(13):
+                    later.go(60)
+                    go()
+                t.state["status"], t.fresh = "connected", True
+                t.raw["print"]["upgrade_state"] = {"dis_state": 0}
+            else:
+                t.raw["print"].update(task_id="0", subtask_id="0", subtask_name="", gcode_file="", gcode_state="IDLE", upgrade_state={"dis_state": 0})
+            later.go(15)
+            go()
+            with db.session(write=True) as c:
+                c.execute("UPDATE queue SET start_at = ? WHERE id = ?", (later.time() - 1, q))
+            for _ in range(3):
+                later.go(15)
+                go()
+            ok(f"update, {what}: nothing starts on that build plate", not t.sent, (row(q), why()))
+        finally:
+            planned.time = planned.firmware.time = clock
 
 
 for f in (lost, holder, error, meanwhile, restarted, between, calib, removed, atonce, installs):

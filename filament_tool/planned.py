@@ -37,6 +37,7 @@ _sent: dict = {}         # printer -> the planned print it was sent last
 _updating: dict = {}     # entry -> when its printer was last seen installing its firmware
 _seen: dict = {}         # entry -> why it did not start yet, since it is due
 _dry_seen: dict = {}     # entry -> why its drying did not begin yet
+_before: dict = {}       # printer -> its last print as it named it while it installed its firmware
 _in_view: dict = {}      # printer -> when it was last seen printing nothing, see _plates()
 _dry_off: dict = {}      # entry -> since when its AMS dries no more although its time is not over
 _stop = threading.Event()
@@ -97,7 +98,7 @@ def _plates(now: float) -> None:
     from .live import printers
     ok = settings.load().get("plate_ok") or {}
     for pid, t in list(printers.items()):
-        if t and firmware.run(pid, t):      # nothing prints while it installs its firmware and restarts: as good as seen
+        if t and _installing(pid):      # nothing prints meanwhile: as good as seen
             if not _unseen(pid, _in_view.get(pid), now):
                 _in_view[pid] = now
             continue
@@ -463,19 +464,29 @@ def _unseen(pid: str, seen, now: float) -> bool:
     return (not m or m.startswith("local:")) and now - (seen or 0) > GAP_S
 
 
+def _installing(pid: str) -> bool:
+    """The printer says right now that it installs its firmware. Not while it is gone to restart: only it knows what happens then."""
+    from .live import printers
+    u = firmware.run(pid, printers.get(pid))
+    return bool(u) and not u.get("restart")
+
+
 def _look(pid: str, rows: list, now: float) -> bool:
     """Is the build plate still as it was said? True when it has to be said again."""
-    from .live import printers
     b = busy(pid) or module(pid)       # with the module on, its mat may lie on it
     seen = min((e["seen"] or 0 for e in rows if e["clear"] is not None), default=now)
-    updating = not b and firmware.run(pid, printers.get(pid)) and not _unseen(pid, seen, now)       # nothing prints meanwhile: as good as seen
+    updating = not b and _installing(pid) and not _unseen(pid, seen, now)       # nothing prints meanwhile: as good as seen
+    if updating:
+        _before[pid] = mark(pid)
     if not b and not updating and not free(pid):     # out of sight
         return False
-    if not b and not mark(pid) and any(e["clear"] for e in rows) and not _unseen(pid, seen, now) and firmware.just(pid):      # its last print is forgotten, nothing was printed
+    was = _before.get(pid)
+    if was and not b and not updating and not mark(pid) and not _unseen(pid, seen, now) and firmware.just(pid):      # it forgot its last print, nothing was printed since
         with db.session(write=True) as conn:
-            printqueue.forgot(conn, pid)
+            printqueue.forgot(conn, pid, was)
+        _before.pop(pid)
         for e in rows:
-            e["clear"] = "" if e["clear"] else e["clear"]
+            e["clear"] = "" if e["clear"] == was else e["clear"]
     lost = b or _unseen(pid, seen, now)
     if not lost and now - seen < 60:
         return False

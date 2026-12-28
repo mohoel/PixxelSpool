@@ -34,6 +34,15 @@ with db.session(write=True) as conn:
 ok("the color that came instead belongs to the order", one("SELECT order_id FROM spools WHERE id = ?", x)[0] == "o1")
 ok("... and is not on its way", not [e for e in settings.load()["shop_list"] if e["id"] == C and e.get("state") == "ordered"], settings.load()["shop_list"])
 
+# months later the same order is corrected: what was bought elsewhere since is not of it
+run("DELETE FROM spools")
+here(A, "2026-06-05", "o1")
+x = here(B, "2026-11-20")
+settings.save({"shop_list": [], "orders": [{"id": "o1", "date": "2026-06-01", "items": [item(A)], "total": 19.99, "subtotal": 19.99, "shipping": 0}]})
+with db.session(write=True) as conn:
+    orderbook.edit_order(conn, "o1", lines=[{"id": A, "qty": 1, "total": 19.99}, {"id": B, "qty": 1, "total": 19.99}])
+ok("a color added months later: a spool from elsewhere stays without this order", one("SELECT order_id FROM spools WHERE id = ?", x)[0] is None)
+
 # a slot kept for a color on its way, an older spool of it lies elsewhere
 slot = one("SELECT id FROM slots WHERE kind = 'cabinet' ORDER BY cabinet, row, pos LIMIT 1")[0]
 kept = lambda: [s["id"] for s in c.get("/api/overview").json()["slots"] if s.get("keep")]
@@ -48,6 +57,15 @@ for came in (False, True):
         run("INSERT INTO spools (product_id, status, in_cabinet, created_at) VALUES (?, 'stored', 0, '2026-12-28 10:00:00')", A)
     settings.save({"shop_list": []})
     ok("it came and has no slot yet: still kept" if came else "the order is taken back: free again, whatever else is there", kept() == ([slot] if came else []), kept())
+run("DELETE FROM spools")
+gone = run("INSERT INTO spools (product_id, status) VALUES (?, 'stored')", B)
+settings.save({"shop_list": [{"id": A, "state": "ordered", "order": "o1", "qty": 1, "since": "2026-12-27 10:00:00"}]})
+with db.session(write=True) as conn:
+    shelves.keep_ordered(conn, {slot: A})
+run("DELETE FROM spools WHERE id = ?", gone)
+new = run("INSERT INTO spools (product_id, status, in_cabinet, created_at) VALUES (?, 'stored', 0, '2026-12-28 10:00:00')", A)
+settings.save({"shop_list": []})
+ok("the new spool gets the number of a deleted one: the slot is still kept", new == gone and kept() == [slot], (new, gone, kept()))
 run("DELETE FROM spools")
 
 # a color twice in a storage with one spool per color, no reserve: one of them goes into a storage that takes several

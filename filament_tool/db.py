@@ -1136,6 +1136,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute(f"CREATE TRIGGER IF NOT EXISTS {name} {ev} ON spools WHEN NEW.in_cabinet = 1 AND NEW.slot_id IS NOT NULL "
                      "BEGIN DELETE FROM slot_keep WHERE EXISTS (SELECT 1 FROM slots s WHERE s.id = NEW.slot_id AND s.kind = 'cabinet' "
                      "AND s.cabinet = slot_keep.cabinet AND s.row = slot_keep.row AND s.pos = slot_keep.pos); END")
+    # the number of a deleted spool goes to the next one: that one is newer than the kept slots all the same (shelves.waits_for_slot)
+    conn.execute("CREATE TRIGGER IF NOT EXISTS keep_from AFTER DELETE ON spools WHEN OLD.id <= (SELECT MAX(spool_id) FROM slot_keep_from) "
+                 "BEGIN UPDATE slot_keep_from SET spool_id = MIN(spool_id, (SELECT COALESCE(MAX(id), 0) FROM spools)); END")
     # a deleted spool takes its messages along: its number goes to a new spool, which would never be told to run low,
     # and the bell would open that one
     conn.execute("CREATE TRIGGER IF NOT EXISTS spool_gone AFTER DELETE ON spools "
