@@ -7,7 +7,7 @@ var Loading = {};
 Loading.POSE = { r: 10, w: 3.25, step: 7.9, axle: 11.6, clear: 20.7, up: 25, away: 38 };
 Loading.pose = (y, side = 0, t = 0, calm = false) => {
   const P = Loading.POSE, s = (a, b) => { const k = Math.max(0, Math.min(1, (y - a) / (b - a))); return k * k * (3 - 2 * k); }, free = s(P.clear, P.up);
-  return { y: P.axle + y + (calm ? 0 : Math.sin(t * 1.5) * 0.4 * s(P.clear + 1, P.up)), x: side * 30 * s(P.up, P.away), yaw: free * (0.8 + (calm ? 0 : Math.sin(t * 0.7) * 0.14)), roll: 0.3 + y * 0.09 };
+  return { y: P.axle + y + (calm ? 0 : Math.sin(t * 0.9) * 0.1 * s(P.clear + 1, P.up)), x: side * 30 * s(P.up, P.away), yaw: free * (0.8 + (calm ? 0 : Math.sin(t * 0.45) * 0.025)), roll: 0.3 + y * 0.09 };
 };
 Loading.scene = (cv) => {
   const gl = cv.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true }); if (!gl) return null;
