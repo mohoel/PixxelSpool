@@ -8,7 +8,7 @@ function mdNotes(md) {
   const out = []; let li = null, inList = false, para = [];
   // a long list (a big release) shows the titles, a tap opens the text
   const long = String(md || "").length > 3000;
-  const item = (t) => { const m = long && t.match(/^\*\*(.+?):?\*\*:?\s*(\S[\s\S]*)$/); return m ? `<li class="fold"><details><summary>${inl(m[1])}</summary>${inl(m[2])}</details></li>` : `<li>${inl(t)}</li>`; };
+  const item = (t) => { const m = long && t.match(/^\*\*(.+?):?\*\*:?\s*(\S[\s\S]*)$/); return m ? `<li class="fold"><details><summary>${inl(m[1])}</summary><div>${inl(m[2][0].toUpperCase() + m[2].slice(1))}</div></details></li>` : `<li>${inl(t)}</li>`; };
   const flush = () => { if (li != null) { out.push(item(li)); li = null; } };
   // lines wrapped in the file belong to one paragraph, only an empty line ends it
   const endPara = () => { if (para.length) { out.push(`<p>${inl(para.join(" "))}</p>`); para = []; } };

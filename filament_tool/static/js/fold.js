@@ -4,11 +4,13 @@
 // each frame), what lies below glides along on its own layer, and the box and the cards around it are cut off at the edge
 // that moves: nothing lies over anything else and no hole opens. Closing keeps the content until it is covered. A fold
 // tapped again mid-way goes on from where the edge is.
+// In a window there are no glass cards to blur: there the height itself goes, the window and what lies below follow it.
 const lastCut = { el: null, d: 0, lost: 0 };
 function slideHeight(el, h0, h1, done, parts = []) {
   el.closest(".printer")?._glide?.end(); el._foldEnd?.(); const at = lastCut.el === el ? lastCut.d : null, held = at ? lastCut.lost : 0; lastCut.el = null;
   const list = parts.filter((x) => x?.animate), open = h1 > h0, d = Math.abs(h1 - h0);
   if (d < 2 || CALM.matches || !el.isConnected) return void done?.();
+  if (el.closest(".dlg")) return slideInside(el, Math.max(h0, h1), at ?? (open ? d : 0), open ? 0 : d, done, open ? [] : list);
   if (!open && !list.length) { done?.(); glideBelow(el, d); return; }      // what was in it is gone already
   const from = at ?? (open ? d : 0), to = open ? 0 : d, how = motion.C[open ? "soft" : "close"], more = { fill: "both", composite: "add" };
   const under = below(el), next = under[0], anims = [], y = (v) => ({ transform: `translateY(${-v}px)` }), [cards, less] = shells(el, d), top = cards[cards.length - 1][0];
@@ -28,6 +30,20 @@ function slideHeight(el, h0, h1, done, parts = []) {
     return cut;
   };
   el._foldEnd = end; if (main) main.onfinish = end; else end();
+}
+// H: its full height, from and to: how much of it is covered
+function slideInside(el, H, from, to, done, fade) {
+  const css = el.style.cssText, how = motion.C[to ? "close" : "soft"], px = (v) => ({ height: `${H - v}px` });
+  el.style.cssText += ";box-sizing:border-box;overflow:clip";
+  const main = el.animate([px(from), px(to)], { ...how, easing: "cubic-bezier(.3, 0, .1, 1)", fill: "both" }), anims = [main, ...fade.map((x) => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: how.duration * .7, easing: "ease-out", fill: "both" }))];
+  const end = () => {
+    if (el._foldEnd !== end) return null; el._foldEnd = null;
+    const cut = from + (to - from) * (main.effect.getComputedTiming().progress ?? 1);
+    done?.(); anims.forEach((x) => x.cancel()); el.style.cssText = css;
+    lastCut.el = el; lastCut.d = cut; lastCut.lost = 0; queueMicrotask(() => { if (lastCut.el === el) lastCut.el = null; });
+    return cut;
+  };
+  el._foldEnd = end; main.onfinish = end;
 }
 // the box and the cards around it that get as much taller, each with the corners it has; and by how much the page scrolls
 // back by itself once the box is shut

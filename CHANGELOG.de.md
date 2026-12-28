@@ -15,7 +15,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, für jeden Zeitraum und Drucker und für dein Lager. Alle bisherigen Drucke zählen mit. Geschätzt aus der Dichte des Materials, mit den Werten aus Bambu Studio. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
 - **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat.
 - **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal, woran es lag: Spaghetti, hat sich gelöst, Warping, mehr unter „Alle Gründe“. Ein Tippen genügt, dazu kommt ein Tipp; hat der Drucker den Grund selbst gemeldet, steht er schon da. „Kein Fehler“ zählt nicht als Fehldruck. In der Karte des Drucks kannst du den Grund später nachtragen oder ändern, auch bei einem fertigen, aber misslungenen Druck, und die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament.
-- **Verkaufspreis.** Tipp auf die Kosten eines Drucks, danach oder schon vor dem Drucken, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde für Verschleiß und deine Arbeit. Mit − und + änderst du ihn, „Immer so rechnen“ macht ihn zur Regel, dann kopieren oder teilen. Für wen der Druck war und ob er bezahlt ist, merkt sich PixxelSpool nie.
+- **Verkaufspreis:** Tipp auf die Kosten eines Drucks, danach oder schon vor dem Drucken, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde für Verschleiß und deine Arbeit. Mit − und + änderst du ihn, „Immer so rechnen“ macht ihn zur Regel, dann kopieren oder teilen. Für wen der Druck war und ob er bezahlt ist, merkt sich PixxelSpool nie.
 - **Rollen einlegen:** Fehlt beim Start eines Drucks ein Filament im AMS, führt dich PixxelSpool Rolle für Rolle durch: wo sie liegt, in welchen Platz sie kommt und welche dafür heraus muss. Du siehst dein AMS in 3D oder ruhiger in 2D und kannst einen anderen Platz wählen. Was der Drucker erkennt, hakt sich selbst ab, bei Rollen ohne Bambu-Tag schickt PixxelSpool ihm das Material. Steckt noch Filament in der Düse, entlädst du es gleich dort, und auch die externe Spule lädst du von hier. Liegt schon alles richtig, zeigt „Im AMS zeigen“ dir, wo.
 - **Rollen für die nächsten Drucke:** Die Druckwarteschlange sagt, welche Rollen für die nächsten Drucke ins AMS müssen, alles in einem Gang: welcher Platz, wo sie liegen und welche Rolle zurück ins Lager kommt. Eingelegte Rollen hakt sie selbst ab. Das Fenster zeigt dein AMS in 3D und führt Rolle für Rolle durch.
 - **Firmware wird installiert:** Installiert ein Drucker gerade seine Firmware, siehst du, wie weit er ist. So lange startet PixxelSpool nichts auf ihm und fragt nach, bevor es seine Steckdose ausschaltet.
@@ -25,47 +25,47 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
-- **Das Protokoll** hält zu jedem Scan fest, welcher Leser es war, was herauskam und welche Farbkennung auf dem Tag steht, nie die Seriennummer. Dazu Aussetzer des NFC-Moduls am kabellosen Leser.
-- **Die Frage, ob du mitgezählt werden möchtest,** kommt jetzt direkt nach „Was ist neu“. Ohne Antwort zählt nichts, und ein Nein bleibt ein Nein.
-- **„Bereitet vor“ statt „Druckt“,** solange der Drucker vor der ersten Schicht noch das Bett vermisst, heizt oder die Düse reinigt, auch in Home Assistant.
+- **Protokoll:** Es hält zu jedem Scan fest, welcher Leser es war, was herauskam und welche Farbkennung auf dem Tag steht, nie die Seriennummer. Dazu Aussetzer des NFC-Moduls am kabellosen Leser.
+- **Mitgezählt werden:** Ob du das möchtest, fragt PixxelSpool jetzt direkt nach „Was ist neu“. Ohne Antwort zählt nichts, und ein Nein bleibt ein Nein.
+- **„Bereitet vor“ statt „Druckt“:** Das steht da, solange der Drucker vor der ersten Schicht noch das Bett vermisst, heizt oder die Düse reinigt, auch in Home Assistant.
 - **Kurze Meldungen auf der Pixeluhr:** „Stromausfall“ oder „Filament leer“ statt eines langen Satzes, der mittendrin aufhört. Der ganze Text steht in der Glocke.
 - **Druck starten ohne Scrollen:** Das Fenster passt jetzt ganz auf einen Laptop. Schlagwörter, Designer und Lizenz stehen unter dem Bild, und „Druck starten“ und „Die Druckplatte ist leer“ bleiben immer im Blick, auch bei vielen Farben.
 - **Gleich fertig:** In der letzten Minute eines Drucks steht jetzt „gleich fertig“ statt „noch 1 min“.
 - **Home Assistant:** Das Bild eines Drucks zeigt die Farben, in denen wirklich gedruckt wird, nicht die aus der Datei.
-- **Schneller da:** Die Seite ist auf langsamen Geräten und bei großem Lager schneller da: Die Startanimation hält sie nicht mehr auf, und der Browser hat weniger zu tun.
-- **Meldungen des Druckers duzen dich jetzt,** wie der Rest von PixxelSpool. Bambu Lab schreibt sie auf Deutsch mit „Sie“.
+- **Schneller da:** Das merkst du auf langsamen Geräten und bei großem Lager. Die Startanimation hält die Seite nicht mehr auf, und der Browser hat weniger zu tun.
+- **Meldungen des Druckers:** Sie duzen dich jetzt, wie der Rest von PixxelSpool. Bambu Lab schreibt sie auf Deutsch mit „Sie“.
 - **Druck nicht fertig:** Die Meldung über einen nicht fertigen Druck fragt jetzt, was los war, statt nach dem Wiegen der Reste. Das Wiegen bleibt: in der Karte des Drucks unter „Mengen ändern“.
 - **PixxelScale am Drucker:** Hängst du eine Rolle an, öffnet sich ihre Karte schon beim Piep, und das Gewicht zählt darin mit. Bisher kam sie erst nach der Messung.
 
 ### Behoben
 - **„Lager einrichten“ war schwarz und zerrissen:** Das Fenster mit dem kurzen Film füllte den ganzen Bildschirm, im Einrichtungsassistenten und beim „?“ im Lager. Es ist wieder ein normales Fenster.
 - **Eine bekannte Farbe galt als unbekannt:** Bambu Lab schreibt dieselbe Farbe auf den Tags manchmal mit einer Null mehr (A01-W02 statt A01-W2, zum Beispiel PLA Matte Elfenbeinweiß). PixxelSpool kennt jetzt beides.
-- **Eine Rolle in unbekannter Farbe ging verloren,** wenn die nächste gescannt wurde, bevor du gesagt hast, welche Farbe es ist. In einer Lieferung wartet sie jetzt unter „noch nicht eingelagert“, sonst sagt es dir eine Meldung.
-- **Ein freigehaltener Platz für eine bestellte Farbe** verfiel, sobald die Rolle erst in die Reserve oder ins AMS kam. Er bleibt jetzt frei, bis die Rolle ihren Platz hat.
+- **Eine Rolle in unbekannter Farbe ging verloren:** Das passierte, wenn die nächste gescannt wurde, bevor du gesagt hast, welche Farbe es ist. In einer Lieferung wartet sie jetzt unter „noch nicht eingelagert“, sonst sagt es dir eine Meldung.
+- **Freigehaltener Platz für eine bestellte Farbe:** Er verfiel, sobald die Rolle erst in die Reserve oder ins AMS kam. Er bleibt jetzt frei, bis die Rolle ihren Platz hat.
 - **Zwei Leser oder Waagen direkt nacheinander gekoppelt:** Das zweite Gerät konnte den schon verbrauchten Code bekommen, dann schlug seine Kopplung fehl (gefunden von coyote1).
-- **Vor dem Druck gewogen, und die Verbindung zum Drucker war beim Start weg:** Hatte er seit dem Einschalten noch nichts gedruckt, ging der Rolle nur ein Teil des Drucks ab.
+- **Vor dem Druck gewogen:** War die Verbindung zum Drucker beim Start weg und hatte er seit dem Einschalten noch nichts gedruckt, ging der Rolle nur ein Teil des Drucks ab.
 - **Home Assistant kannte das Gewicht ungeöffneter Rollen nicht:** Sie stehen dort jetzt mit ihrem vollen Gewicht statt mit „unbekannt“ (aufgefallen durch PixxelVoice von @mohoel).
-- **Falsche Mengen in seltenen Fällen:** nach einem Stromausfall mitten im Druck, wenn vorher eine Rolle gewechselt wurde, bei Dateien mit mehreren Platten, wenn die Verbindung beim Start abriss, und wenn ein Druck früh fehlschlug, nachdem PixxelSpool abrupt aus war.
-- **Ein gelöschter Druck, den du zurückholst,** hat den heutigen Preis seiner Rolle, nicht einen inzwischen gelöschten.
-- **Warteschlange:** Ein Exemplar zählt auch dann, wenn der Drucker erst nach Minuten anfängt.
+- **Falsche Mengen in seltenen Fällen:** Das passierte nach einem Stromausfall mitten im Druck, wenn vorher eine Rolle gewechselt wurde, bei Dateien mit mehreren Platten, wenn die Verbindung beim Start abriss, und wenn ein Druck früh fehlschlug, nachdem PixxelSpool abrupt aus war.
+- **Gelöschten Druck zurückholen:** Er hat dann den heutigen Preis seiner Rolle, nicht einen inzwischen gelöschten.
+- **Mehrere Exemplare in der Warteschlange:** Ein Exemplar zählt auch dann, wenn der Drucker erst nach Minuten anfängt.
 - **Nachbestellt:** Eine Rolle, die Tage nach der Lieferung von woanders kam, zählt nicht mehr zur Bestellung, wenn du deren Anzahl erhöhst.
 - **„Zurück“ und Escape:** Beides beendet jetzt das Wählen eines neuen Platzes und schließt die Treffer der Suche. Am Handy verließ „Zurück“ stattdessen die Seite.
 - **Neue Rolle auf mehreren Geräten:** Die Karte „Neue Rolle“ schließt sich auf deinen anderen Geräten, sobald die Rolle auf einem davon eingelagert ist.
 - **Bestellungen:** Die Statistik zeigt dieselbe Summe wie die Bestellung (beim Runden gingen Cent verloren), Tag und Anzahl lassen sich in einem Schritt berichtigen, und eine dreifach vorgemerkte Farbe zählt herunter, wenn eine Rolle davon zu einer Bestellung kommt.
 - **Aufräumen ohne Reserve:** Lag eine Farbe doppelt im Lager und hast du eine andere Rolle auf ihren Platz gezogen, ließ sich der Plan nicht ausführen.
 - **Kleinigkeiten:** Komma in den Gewichten eigener Marken und in der Scan-Pause, Enter in den Kennwortfeldern, die AMS-Marke verdeckt die Farbnummer nicht mehr, und Druckdateien mit Zeilenumbruch im Namen.
-- **Gramm und Kosten am Handy:** Auf dem Handy brechen Gramm und Kosten eines Filaments in der Karte eines Drucks nicht mehr in zwei Zeilen um.
-- **Kein Ruckeln am Computer:** Am Computer wird die Seite nicht mehr kurz breiter als das Fenster, wenn links eine Karte aufgeht.
+- **Gramm und Kosten am Handy:** In der Karte eines Drucks brechen sie nicht mehr in zwei Zeilen um.
+- **Seite am Computer:** Sie wird nicht mehr kurz breiter als das Fenster, wenn links eine Karte aufgeht.
 - **Escape und Erklärungen:** Escape schließt zuerst eine offene Erklärung (ⓘ) und nicht gleich das ganze Fenster.
 - **Ähnliche Farbe in der Warteschlange:** Die Druckwarteschlange sagt, welche ähnliche Farbe sie nimmt, statt die genaue als fehlend zu melden.
-- **Karte eines Druckers:** Die Karte eines Druckers liegt neben der Leiste links und nicht darüber, auch wenn du sie gleich nach dem Laden der Seite öffnest.
-- **Suche oben:** Die Treffer der Suche oben schließen sich, wenn du daneben tippst.
-- **Sicherung wiederherstellen:** Beim Wiederherstellen einer Sicherung wird nach einem Tippfehler noch einmal nach dem Kennwort gefragt.
+- **Karte eines Druckers:** Sie liegt neben der Leiste links und nicht darüber, auch wenn du sie gleich nach dem Laden der Seite öffnest.
+- **Suche oben:** Die Treffer schließen sich, wenn du daneben tippst.
+- **Sicherung wiederherstellen:** Nach einem Tippfehler wird noch einmal nach dem Kennwort gefragt.
 - **Preis beim Hinzufügen:** Ein eingetippter Preis bleibt nicht mehr für die nächste Farbe stehen.
 - **Leere Zeilen:** Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
 - **Refill im AMS:** PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. Sonst sagt es nur, dass das Refill jetzt als geöffnet und auf einer Spule gilt. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
 - **Erneut drucken:** Wusste PixxelSpool beim letzten Druck einer Datei nicht, welche Rolle eine Farbe war, schlug es für sie die Rolle einer anderen Farbe vor, zum Beispiel Orange für Rot.
-- **Warteschlange:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, wird er nicht mehr in der Farbe der Datei gedruckt. Die Warteschlange sagt es dir, und das Startfenster fragt nach dem gewählten.
+- **Gewähltes Filament nicht eingelegt:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, wird er nicht mehr in der Farbe der Datei gedruckt. Die Warteschlange sagt es dir, und das Startfenster fragt nach dem gewählten.
 
 ## [1.5.0] – 2026-12-27
 
