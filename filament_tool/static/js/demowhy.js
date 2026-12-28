@@ -5,7 +5,7 @@ function openDemoWhy() {
   let w = null;
   const draw = () => {
     w.box.querySelector(".dwbox").innerHTML = whyBox({ id: "demo", over });
-    w.box.querySelector(".demohint").textContent = !over.reason ? ASK : over.reason === "fine" ? L("This print does not count as failed.") : L("The reason is in your statistics now, too. Tap it to choose another one.");
+    w.box.querySelector(".demohint").textContent = !over.reason ? ASK : over.reason === "fine" ? L("This print does not count as failed.") : L("The reason then shows up in your statistics, too. Tap it to choose another one.");
   };
   const end = demoStage({ answer: (p, method, body) => { if (p !== "api/prints/-1" || method !== "PATCH") return undefined; over.reason = body.reason || null; setTimeout(() => w.box.isConnected && draw()); return {}; } }); if (!end) return;
   w = winFrame("orderdlg demowhy", `<div class="dwhead"><img src="static/news/part2.webp" alt=""><span class="grow"><b>${esc(L("Broom holder"))}</b><span class="sub">P2S · ${esc(L("Print cancelled"))}</span></span></div><div class="dwbox"></div><p class="sub demohint" role="status"></p>`, { x: true, name: L("What happened?") });
