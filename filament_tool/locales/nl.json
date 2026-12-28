@@ -5758,6 +5758,8 @@
  "A holder for my headphones, to screw under the desk": "Een houder voor mijn koptelefoon, om onder het bureau te schroeven",
  "“Preparing” before the first layer, and a message when the calibration is finished.": "‘Voorbereiding’ vóór de eerste laag, en een melding als de kalibratie klaar is.",
  "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie.": "Voor een print of voor de volgende in de wachtrij: PixxelSpool zegt welke spoelen erin moeten en waar ze liggen.",
+ "Any brand of filament": "Filament van elk merk",
+ "A spool from another maker is unknown to a Bambu Lab AMS. If you added it in PixxelSpool, the printer gets its material, color and nozzle temperature from there.": "Een AMS van Bambu Lab kent spoelen van andere fabrikanten niet. Heb je ze in PixxelSpool toegevoegd, dan krijgt de printer materiaal, kleur en nozzletemperatuur daarvandaan.",
  "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D.": "Hij leidt je van spoel naar spoel. Zit er een andere in de weg, dan zie je waar die hoort. Liever rustiger? Schakel over naar 2D.",
  "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too.": "Zodra de printer een spoel herkent, is de volgende aan de beurt. Ook de externe spoel doet mee.",
  "Your prints are worth gold.": "Je prints zijn goud waard.",

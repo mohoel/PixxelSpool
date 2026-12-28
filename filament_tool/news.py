@@ -79,9 +79,10 @@ NEWS = [
     {"id": "1.5.1", "version": "1.5.1", "release": True,
      "text": "Ready for the next print.",
      "tiles": [
-         {"icon": "ams", "pic": "load", "title": "Loading spools made easy", "size": "hero", "demo": "load", "go": "view:print", "needs": ["control"],
+         {"icon": "ams", "pic": "load", "title": "Loading spools made easy", "size": "hero", "demo": "load", "needs": ["control"],
           "text": "PixxelSpool shows you what goes where for the next prints.",
           "more": [["All in one go", "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie."],
+                   ["Any brand of filament", "A spool from another maker is unknown to a Bambu Lab AMS. If you added it in PixxelSpool, the printer gets its material, color and nozzle temperature from there."],
                    ["Your AMS in 3D", "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D."],
                    ["It ticks itself off", "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too."]]},
          {"icon": "star", "pic": "medals", "title": "Medals", "size": "big", "go": "view:medals", "needs": ["printer"],

@@ -5758,6 +5758,8 @@
  "A holder for my headphones, to screw under the desk": "Un soporte para mis auriculares, para atornillarlo bajo el escritorio",
  "“Preparing” before the first layer, and a message when the calibration is finished.": "«Preparando» antes de la primera capa y un aviso cuando termina la calibración.",
  "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie.": "Antes de una impresión o para las próximas de la cola: PixxelSpool te dice qué bobinas entran y dónde están.",
+ "Any brand of filament": "Filamento de cualquier marca",
+ "A spool from another maker is unknown to a Bambu Lab AMS. If you added it in PixxelSpool, the printer gets its material, color and nozzle temperature from there.": "Un AMS de Bambu Lab no conoce las bobinas de otros fabricantes. Si las has añadido en PixxelSpool, la impresora recibe de ahí el material, el color y la temperatura de la boquilla.",
  "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D.": "Te lleva de bobina en bobina. Si otra estorba, ves cuál es su sitio. ¿Prefieres algo más tranquilo? Cambia a 2D.",
  "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too.": "En cuanto la impresora reconoce una bobina, toca la siguiente. La bobina externa también cuenta.",
  "Your prints are worth gold.": "Tus impresiones valen oro.",
