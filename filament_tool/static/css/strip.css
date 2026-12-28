@@ -84,7 +84,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
 @media (max-width: 700px) {
   /* the two bars never lie over each other on the way. Smaller: the tabs draw together first, then the printers sink between the round
      buttons. Larger: the printers rise first, --after that the tabs spread out below them */
-  :root body { --after: .12s; --away: cubic-bezier(.3,.1,.1,1); --lift: .36s cubic-bezier(.2,.9,.3,1.08); }
+  :root body { --after: .09s; --away: cubic-bezier(.3,.1,.1,1); --lift: .36s cubic-bezier(.2,.9,.3,1.08); }
   /* from below: --low the edge of the tab bar, --bar the bar, --floor what stands above it (card, toast, delivery bar) */
   :root body { --low: max(12px, calc(var(--sa-bottom) - 8px)); --bar: calc(var(--low) + 70px); --floor: calc(var(--bar) + 64px); }
   :root body.tabmin { --floor: calc(var(--low) + 70px); }

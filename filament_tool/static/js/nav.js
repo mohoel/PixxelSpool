@@ -228,14 +228,19 @@ function tabMin(on) {
   b.toggle("tabmin", on);
   setTimeout(() => moveBarKnob(false), 380);
 }
-{ let lastY = scrollY, acc = 0, fingerY = null, fingerDir = 0;
+{ let lastY = scrollY, acc = 0, fingerY = null, fingerX = 0, fingerDir = 0;
   // on a phone the page only moves up "by itself" when it springs back at its end or Safari's toolbar comes and goes;
   // the bar comes back only when the finger itself pulled the page down (the momentum after it counts too)
-  addEventListener("touchstart", (e) => { fingerY = e.touches[0]?.clientY ?? null; fingerDir = 0; }, { passive: true });
+  addEventListener("touchstart", (e) => { fingerY = e.touches[0]?.clientY ?? null; fingerX = e.touches[0]?.clientX; fingerDir = 0; }, { passive: true });
   addEventListener("touchmove", (e) => {
     const y = e.touches[0]?.clientY; if (y == null || fingerY == null) return;
-    if (Math.abs(y - fingerY) > 6) { fingerDir = y < fingerY ? 1 : -1; fingerY = y; }   // 1: finger pushes up = scrolling down
+    const x = e.touches[0].clientX, aside = Math.abs(x - fingerX) > Math.abs(y - fingerY);
+    if (Math.abs(y - fingerY) <= 6) return;
+    fingerDir = y < fingerY ? 1 : -1; fingerY = y; fingerX = x;   // 1: finger pushes up = scrolling down
+    // back at once with the finger: Safari reports the scrolling up to half a second late, its own bar was long there
+    if (fingerDir < 0 && !aside && !e.defaultPrevented && e.touches.length === 1 && e.target.closest?.("main")) { acc = 0; tabMin(false); }
   }, { passive: true });
+  addEventListener("wheel", () => { fingerDir = 0; }, { passive: true });      // a mouse beside the touch screen
   addEventListener("scroll", () => {
     // iPhone: at the end of the page it overshoots and springs back (and the toolbar changes the height); that
     // spring is no scrolling up, so only the clamped position counts and the last bit at the bottom is ignored
@@ -245,6 +250,7 @@ function tabMin(on) {
     if (y > 60 && y >= max - 80 && d < 0) return;
     if (y < 60) { acc = 0; return tabMin(false); }   // at the top (also after a tap on the status bar) it is always back
     if (d < 0 && fingerDir > 0) return;   // moving up although the finger pushed down: a spring back, not a scroll
+    if (d > 0 && fingerDir < 0) return;   // still on its way from before: the finger already pulls the page down
     acc = Math.sign(d) === Math.sign(acc) ? acc + d : d;   // a little way in one direction, not every twitch
     if (acc > 24) tabMin(true); else if (acc < -24) tabMin(false);
   }, { passive: true });
