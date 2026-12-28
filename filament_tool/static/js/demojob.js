@@ -6,7 +6,7 @@ function openDemoJob() {
   new MutationObserver(() => { const e = world.entries()[0]; q.say(!e ? "" : e.prefer[1] || e.copies > 1 || Object.keys(e.opts).length || e.start_at ? L("Saved. Tap the print again if you change your mind.") : HINT); }).observe(q.box, { childList: true });
   const top = (sel) => () => winTop()?.querySelector(sel);
   (async () => {
-    await finger.wait(1800); await finger.tap(top('.qmain[data-qa="edit"]'));
+    await finger.wait(1800); await finger.tap(top('[data-qa="edit"] .qname'));
     await finger.wait(1900); await finger.tap(top("[data-qswap]"));
     await finger.wait(1700); await finger.tap(top('[data-qpick="-2"]'));
     await finger.wait(2300); await finger.tap(top("[data-dok]"));
