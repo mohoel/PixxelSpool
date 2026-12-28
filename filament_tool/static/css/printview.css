@@ -188,7 +188,7 @@
 .reprint .rpfil.rpmiss { background: color-mix(in srgb, var(--warn) 13%, transparent); }
 .reprint .rphint { flex: 1 0 100%; margin: 0; font-size: 12.5px; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; text-wrap: pretty; }
 .reprint .rphint .small { min-height: 0; padding: 3px 10px; font-size: 12.5px; }
-.reprint .rsec { margin: 12px 0 4px; }
+.reprint .rsec { margin: 12px 0 4px; } .reprint .rpfhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .reprint .check { margin-top: 12px; }
 #printbtns .peek { display: none; }
 /* the four buttons of the print page: two by two and flat while the page is narrow (the queue below needs the room), with

@@ -24,9 +24,10 @@ const ntext = (n) => ["print", "printer"].includes(n.kind) && !nfirst(n) ? L(n.t
 async function loadBell(toastNew = false) {
   try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { if (toastNew) beep("note"); return; }
   if (toastNew) beep(bell.items[0]?.kind === "print" && /^Print finished/.test(bell.items[0].title) ? "done" : "note");
-  // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment)
+  // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment); what the printer asks while
+  // filament is loaded stands in the window that puts in the spools, with its buttons
   const n = bell.items[0], shown = $("#toast");
-  if (toastNew && n && !n.read && spoolPage?.step !== "in" && (shown.hidden || !shown.textContent.startsWith(ntext(n)))) toast(ntext(n));
+  if (toastNew && n && !n.read && spoolPage?.step !== "in" && !n.key.startsWith(`hand:${window.Loading?.on?.now()?.printer}:`) && (shown.hidden || !shown.textContent.startsWith(ntext(n)))) toast(ntext(n));
   drawBell();
 }
 const CALM = { get matches() { return calmOn(); } };

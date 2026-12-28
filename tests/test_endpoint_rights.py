@@ -62,6 +62,7 @@ OWNER = """
 /api/archive/upload POST
 /api/archive/{sha} DELETE PATCH
 /api/archive/{sha}/file GET
+/api/archive/{sha}/load POST
 /api/archive/{sha}/plan GET
 /api/archive/{sha}/print POST
 /api/archive/{sha}/thumb GET

@@ -183,7 +183,9 @@
     "css/phonepages.css"
  ],
  "loading.js": [
-    "js/loadscene.js"
+    "js/loadscene.js",
+    "js/loadflat.js",
+    "js/loading.js"
   ],
   "loading.css": [
     "css/loading.css"

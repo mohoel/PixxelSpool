@@ -18,7 +18,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, dye, logic, marks, planned, prices, printerfiles, printqueue, startcmd, timelapse
+from .. import archive, bambu, db, dye, loadplan, logic, marks, planned, prices, printerfiles, printqueue, queries, startcmd, timelapse
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, check3mf, control, signin
@@ -262,6 +262,52 @@ def archive_plan(sha: str):
                 fils.append(fe)
             plates.append({**p, "filaments": fils})
     return {**m, "plates": plates, "printers": out, "last": last}
+
+
+@router.post("/api/archive/{sha}/load")
+def archive_load(sha: str, payload: dict = Body()):
+    """Which spool of the storage goes into which slot, so that this plate can be printed: {printer, plate, slots: {filament id:
+    gid or ""}, want: {filament id: {product_id, spool_id}}}. See loadplan.plan; sides: {gid: 1 left, 2 right}."""
+    m = _archived(sha)
+    pid, slots, want = payload.get("printer"), payload.get("slots") or {}, payload.get("want") or {}
+    t = printers.get(pid) if isinstance(pid, str) else None
+    pl = next((p for p in m.get("plates") or [] if p["plate"] == payload.get("plate")), None)
+    if t is None or pl is None or not isinstance(slots, dict) or not isinstance(want, dict):
+        raise logic.InventoryError("Invalid request")
+    trays, sides = sorted(ams.view(pid), key=lambda x: not x["name"].startswith("AMS ")), bambu.slot_sides(t.snapshot())
+    side_of = lambda gid: sides.get(gid if gid >= bambu.HT_BASE else gid // 4)
+    cut = startcmd.plate(archive.path(sha), pl["plate"]) if sides else {"dynamic": True}
+    side = {} if cut["dynamic"] else {f["id"]: f["side"] for f in cut["fils"]}
+    model, noz, info = bambu.model_name(t._serial), bambu.slot_nozzles(t.snapshot()), queries.line_info().get("lines") or {}
+
+    def slot(x: dict) -> dict:
+        gid = int(x["entity"].split(":", 1)[1])
+        return {"gid": gid, "side": side_of(gid), "kind": x.get("kind"), "ext": not x["name"].startswith("AMS "), "spool": x.get("spool"), "loaded": x.get("loaded"),
+                "drying": x.get("drying"), "empty": not x.get("spool") and not x.get("tray_uuid") and x.get("occupied") is not True and x.get("type") in (None, "", "Empty"),
+                "against": lambda sp: [] if sp.get("brand") or not info.get(sp["line"]) else ams.line_issues(info[sp["line"]], noz.get(x["name"]) or noz.get("*") or [], model, x["name"], x.get("kind"))}
+
+    picked = {str(k): v for k, v in slots.items() if v not in (None, "")}
+    need = [{**fe, "side": side.get(fe["id"]), **{k: v for k, v in (want.get(str(fe["id"])) or {}).items() if k in ("product_id", "spool_id") and v}}
+            for fe in pl["filaments"] if str(fe["id"]) not in picked]
+    # what lies in the AMS of a printer that prints stays there
+    busy = {p for p, x in list(printers.items()) if p != pid and (bambu.job(x.snapshot())["state"] in bambu.BUSY or control.starting(p))}
+    with db.session() as conn:
+        spools = [dict(r) for r in conn.execute(logic.SPOOL_SELECT + " WHERE s.status != 'empty'")]
+    here = {(x.get("spool") or {}).get("id") for x in trays} - {None}
+    spools = [{**s, "here": s["id"] in here, "away": 1 if s["ams_slot"] else 0} for s in spools if s["id"] in here or not s["ams_slot"] or s["printer_id"] not in busy]
+    try:
+        used = {int(v) for v in picked.values()}
+    except (TypeError, ValueError):
+        raise logic.InventoryError("Invalid request")
+    for x in trays:      # what this print uses already is not carried to another slot
+        if int(x["entity"].split(":", 1)[1]) in used and x.get("spool"):
+            spools = [s for s in spools if s["id"] != x["spool"]["id"]]
+    out = loadplan.plan(need, used, [slot(x) for x in trays], spools)
+    keep = ("id", "product_id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "kind", "look_p", "look_l", "slot_id", "ams_slot", "printer_id", "remain_pct",
+            "weight_g", "net_g", "is_refill", "here")
+    small = lambda sp: sp and {**{k: sp.get(k) for k in keep}, "chip": bool(sp.get("tray_uid")) and not str(sp["tray_uid"]).startswith("NFC-"), "left_g": loadplan.left_g(sp)}
+    return {"steps": [{**s, "spool": small(s["spool"]), "out": small(s["out"]) if s["out"] else s["out"]} for s in out["steps"]], "missing": out["missing"],
+            "sides": {str(g): side_of(g) for g in (int(x["entity"].split(":", 1)[1]) for x in trays) if side_of(g)}}
 
 
 @router.post("/api/archive/{sha}/print")

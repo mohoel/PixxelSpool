@@ -15,7 +15,7 @@ ask = (ROOT / "filament_tool" / "static" / "js" / "dialogs.js").read_text()
 failed = re.search(r"failed: (\(\) => \{.*?\}) \}\);", src)
 CODE = """
 var out = {}, L = (t, ...a) => t.replace("{0}", a[0]), document = {}, overview, looks, print, said, plan, st, pre, closed = false, traySpool, onAms, amsNew, setTimeout = (f) => f();
-var fe = { id: 1, type: "PLA", color: "#00AE42" }, okBtn = { classList: { add() {}, remove() {} } }, w = {}, okv = () => true, o = {}, dlg = {}, body = { querySelector: () => null }, spool;
+var fe = { id: 1, type: "PLA", color: "#00AE42" }, okBtn = { classList: { add() {}, remove() {} } }, w = {}, okv = () => true, o = {}, dlg = {}, body = { querySelector: () => null }, spool, toLoad = () => false, loadAsk = () => {};
 var pl = () => ({ filaments: [fe] }), prn = () => plan.printers.find((x) => !x.why), say = (t) => { said = t; }, rpSoft = (f) => f(), dist = (a, b) => (a === b ? 0 : 50), lineMat = (l) => l;
 var assignTray = async (t, o) => { o.sort([]); await o.done(spool); };
 %s
@@ -35,7 +35,7 @@ var slot = (type) => ({ name: "S1", type, product_id: 77, color: "#111111" });
   st.slots = { 1: 0 }; ready(); looks = 0; o = { before: async () => { st.empty = false; return false; }, failed: %s };
   await submit(); out.failed = [okBtn.disabled, looks];
 })().catch((e) => { out.error = String(e); });
-""" % (cut("    const submit = async", "    wrap.onclick", ask) + cut("  const ready = ()", "  const slotOf = ") + cut("  const slotOf = ", "  // ARC-2:") + cut("  const sameType = ", "  // a line of another brand") + cut("  const wrongMat = ", "  const slotOpts = ")
+""" % (cut("    const submit = async", "    wrap.onclick", ask) + cut("  const unset = ()", "  const slotOf = ") + cut("  const slotOf = ", "  // ARC-2:") + cut("  const sameType = ", "  // a line of another brand") + cut("  const wrongMat = ", "  const slotOpts = ")
        + cut("  const rpAssign = ", "  body.onclick = async"), failed.group(1) if failed else "null")
 node = shutil.which("node")
 if node:

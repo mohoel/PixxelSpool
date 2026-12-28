@@ -20,6 +20,16 @@ out.down = [0, 1, 2, 3].map((i) => { const q = Loading.pose(P.clear * i / 3, 1, 
 out.turns = Loading.pose(P.up).yaw; out.calm = Loading.pose(P.up, 0, 1, true).y - Loading.pose(P.up, 0, 2, true).y;
 // the wait in the air leaves the ones below alone, also turned by the largest angle and at its lowest point
 out.air = Math.min(...Array.from({ length: 60 }, (_, i) => Math.min(...points(0, Loading.pose(P.up, 0, i / 3)).map((p) => p[1])))) - (P.axle + P.r);
+// a holder beside the printer: the spool goes past the post and its head and onto the peg, never through them, nor through the foot
+var H = Loading.HANG, hang = { foot: 99, post: 99, peg: 99, next: 99, left: 99, jump: 0 }, was = null;
+for (let y = 0; y <= P.away; y += 0.1) for (const side of [-1, 0, 1]) for (let t = 0; t < 12; t += 3) { const q = Loading.hang(y, side, t);
+  for (const p of points(0, q)) { hang.foot = Math.min(hang.foot, Math.max(p[1] - 1.1, Math.abs(p[0]) - 5.6, Math.abs(p[2]) - 9.8), Math.max(p[1] - 2.2, Math.abs(p[0]) - 5.6, Math.abs(p[2]) - 10.3, 8.1 - p[2]));
+    hang.post = Math.min(hang.post, Math.max(Math.abs(p[0] + 4.85) - 0.5, p[1] - 12.6, Math.abs(p[2]) - 2.2), Math.max(Math.abs(p[0] + 4.8) - 0.65, Math.hypot(p[1] - 12.1, p[2]) - 3.35));
+    hang.next = Math.min(hang.next, 6.15 + 11 + 2.2 + 0.7 - p[0] + (p[1] > 21.6 ? 99 : 0)); hang.left = Math.min(hang.left, p[0] + 6.15 + 7 + 2.2 + 0.7 + (p[1] > 21.6 ? 99 : 0)); }
+  // the peg reaches from the post to 3.9: where the spool is around it, it has to be in the bore
+  if (q.x - P.w < 3.9 && q.y - P.r < 12.1 + 2.15) hang.peg = Math.min(hang.peg, 2.75 - Math.hypot(q.y - 12.1, 0) - 2.15);
+  if (side === 0 && t === 0) { if (was) hang.jump = Math.max(hang.jump, Math.hypot(q.x - was.x, q.y - was.y)); was = q; } }
+out.hang = hang; out.hung = [Loading.hang(0).x, Loading.hang(0).y - P.axle]; out.over = Math.abs(Loading.hang(P.up, 0, 0).x);
 """
 node = shutil.which("node")
 if node:
@@ -40,5 +50,9 @@ if run:
     ok("straight up and down as long as something is beside it", got.get("down") == [[0, 0]] * 4, got)
     ok("above it turns to show itself", got.get("turns", 0) > 0.5, got)
     ok("it waits above all of them", got.get("air", -9) > 3, got)
+    h = got.get("hang") or {}
+    ok("onto a holder: not through its foot, its post or its peg", min(h.get(k, -9) for k in ("foot", "post")) > 0 and h.get("peg", -9) >= 0, h)
+    ok("nor through what stands beside it", min(h.get("next", -9), h.get("left", -9)) > 1, h)
+    ok("in one movement, and there it hangs", h.get("jump", 9) < 0.4 and got.get("hung") == [0, 0] and got.get("over") < 0.01, (h, got.get("hung"), got.get("over")))
     ok("still when movements are off", got.get("calm") == 0, got)
 done()
