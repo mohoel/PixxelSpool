@@ -19,7 +19,7 @@ Loading.scene = (cv) => {
   layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float k; uniform mat4 vp, m; uniform float grow; out vec3 W, N, O; out float K;
   void main() { vec3 q = vec3(p.x, p.yz * grow); vec4 w = m * vec4(q, 1.); W = w.xyz; N = mat3(m) * n; O = q; K = k; gl_Position = vp * w; }`;
   const FS = `#version 300 es
-  precision highp float; in vec3 W, N, O; in float K; uniform vec3 col, col2, eye, lp, lc; uniform float day, al, mir, dim, fill; uniform vec4 un[${MAX}]; uniform int nu; out vec4 o;
+  precision highp float; in vec3 W, N, O; in float K; uniform vec3 col, col2, eye, lp, lc; uniform mat4 m; uniform sampler2D ink; uniform vec3 inkb, lean; uniform float day, al, mir, dim, fill, heat; uniform vec4 un[${MAX}]; uniform int nu; out vec4 o;
   const vec3 L = normalize(vec3(-.42, .80, .52));
   vec3 env(vec3 r) {      // a softbox above, two strips at the sides
     vec3 c = mix(vec3(.035, .04, .055), vec3(.50, .53, .60), day) + mix(vec3(.12, .14, .19), vec3(.36), day) * smoothstep(-.4, 1., r.y);
@@ -29,22 +29,28 @@ Loading.scene = (cv) => {
   }
   void main() {
     vec3 n = normalize(N), v = normalize(eye - W), b; float rough = .5, spec = .04, R = length(O.yz), A = atan(O.z, O.y); if (dot(n, v) < 0.) n = -n;
-    vec3 fil = mix(col, col2, smoothstep(-.35, .35, sin(A * 1.5 + O.x * .25))), pl = mix(vec3(.40, .41, .44), vec3(.46, .47, .49), day); b = fil;
+    vec3 fil = mix(col, col2, smoothstep(-.35, .35, sin(A * 1.5 + O.x * .25))), pl = mix(mix(vec3(.62, .62, .63), vec3(.80, .795, .785), day), vec3(.055, .056, .06), heat); b = fil;
     if (K < 1.5) {                                                  // the winding: turns of filament beside each other
       float w = fwidth(O.x) * 5.7, f = smoothstep(3., .8, w * 3.14); n = normalize(n + vec3(1., 0., 0.) * sin(O.x * 17.95) * .42 * f); b *= .86 + .14 * cos(O.x * 17.95) * f; spec = .055; rough = .34;
-    } else if (K < 2.5) {                                           // the side of a spool, its windows show how much is on it
-      float t = abs(fract(A / 6.28318 * 6. + .5) - .5) * 6.28318 / 6. * R, e = fwidth(R) + .02, win = smoothstep(.55 - e, .55 + e, t) * smoothstep(5.0 - e, 5.0 + e, R) * smoothstep(8.4 + e, 8.4 - e, R);
-      vec3 in_ = mix(fil * .62 * (.8 + .2 * cos(R * 17.95) * smoothstep(1.2, .3, fwidth(R) * 5.7)), pl * mix(.16, .34, day), smoothstep(fill - e, fill + e, R)); b = mix(pl, in_, win); rough = mix(.42, .6, win); spec = mix(.05, .02, win);
+    } else if (K < 2.5) {                                           // the side of a spool by Bambu Lab: a square grid of round holes, large in the middle and tiny at the edges, four pairs at the rim
+      vec2 fw = fwidth(O.yz), c = (floor(O.yz * 2.) + .5) * .5, d = O.yz - c, q = abs(O.yz), sl; float e = max(length(fw) * .75, .004), rc = length(c), big = smoothstep(4.0, 6.0, rc) * smoothstep(9.5, 7.4, rc), hr = rc < 4.7 || rc > 8.9 || big < .03 ? 0. : .205 * (.24 + .7 * big);
+      q = q.y > q.x ? q : q.yx; if (R > 8.95) { d = q - vec2(1.55, 9.3); hr = R > 9.05 ? .19 : 0.; rc = 9.4; }
+      vec3 vo = transpose(mat3(m)) * v; sl = vo.yz / max(abs(vo.x), .12) * .24;      // how far the eye looks past the edge of a hole
+      float far = smoothstep(.15, .34, e), hole = hr > 0. ? mix(1. - smoothstep(hr - e * .5, hr + e * .5, length(d)), min(1., 12.57 * hr * hr), far) : 0., deep = hr > 0. ? mix(1. - smoothstep(hr - e * .5, hr + e * .5, length(d - sl)), .8, far) : 0.;
+      vec3 in_ = mix(fil * (.62 + .16 * cos(R * 35.9) * smoothstep(1.2, .3, fwidth(R) * 11.4)), pl * mix(.20, .40, day), smoothstep(fill - e, fill + e, rc)), wall = pl * mix(.40, .60, day);
+      float hub = smoothstep(4.30, 4.42, R) * smoothstep(4.62, 4.50, R) * smoothstep(.16, .05, e); n = normalize(n + (mat3(m) * vec3(0., O.yz / R)) * hub * .8);      // the raised ring around the bore
+      b = mix(pl * (R < 4.4 ? 1.05 : 1.), mix(wall, in_, deep), hole); rough = mix(.42, .7, hole); spec = mix(.05, .015, hole);
     } else if (K < 3.5) { b = mix(vec3(.27, .285, .32), vec3(.80, .815, .84), day); rough = .40; spec = .05; }      // the housing
     else if (K < 4.5) b = vec3(0.);
     else if (K > 5.5) { b = pl; rough = .45; }                                                                     // the core and the rim
-    float ao = 1.; for (int i = 0; i < nu; i++) { vec2 d = abs(vec2(W.x - un[i].x, W.z)), e = max(d - vec2(un[i].y - 4.7, 8.9), 0.); if (length(e) < 2.8 && W.y < un[i].z) ao = mix(.22, 1., pow(clamp((W.y - .5) / (un[i].z - .5), 0., 1.), 1.3)); }
+    float ao = 1.; for (int i = 0; i < nu; i++) { vec2 d = abs(vec2(W.x - un[i].x, W.z)), e = max(d - vec2(un[i].y - 4.7, 8.9), 0.); if (length(e) < 3.2 && W.y < un[i].z) ao = mix(.22, 1., pow(clamp((W.y - .5) / (un[i].z - .5), 0., 1.), 1.3)); }
     float dl = max(dot(n, L), 0.), f = pow(1. - max(dot(n, v), 0.), 5.); vec3 r = reflect(-v, n), h = normalize(L + v);
     vec3 amb = mix(mix(vec3(.20, .21, .25), vec3(.66, .69, .78), n.y * .5 + .5), mix(vec3(.70, .70, .715), vec3(.95, .955, .97), n.y * .5 + .5), day);
     vec3 c = b * (amb + dl * mix(1.0, .62, day)) * ao + env(r) * (spec + (1. - spec) * f * (1. - rough) * .9) * mix(1.5, .8, rough) * ao;
     c += pow(max(dot(n, h), 0.), mix(140., 26., rough)) * (1. - rough) * .30 * ao;
     vec3 d = lp - W; c += lc * (b + .05) * (max(dot(n, normalize(d)), 0.) * .8 + .2) * 46. / (14. + dot(d, d));
     if (K > 3.5 && K < 4.5) c = col;                                // a light
+    if (inkb.x > 0. && K > 2.5 && K < 3.5 && O.z > 9. && n.z > .3) c = mix(c, mix(vec3(.80, .82, .87), vec3(.09, .095, .11), day), inkb.z * texture(ink, vec2((O.x - (W.x - lean.x) * lean.y * (O.y - lean.z)) / inkb.x * .5 + .5, 1. - O.y / inkb.y)).r);      // the numbers on its front, set upright: the perspective would make them look italic
     c = mix(c, mix(vec3(.10, .11, .14), vec3(.86, .875, .90), day), dim * mix(.55, .42, day));
     c = c / (1. + max(max(c.r, c.g), c.b) * .16); c = pow(c, vec3(mix(.80, .92, day)));
     float a = al; if (K > 4.5 && K < 5.5) { float g = smoothstep(.7, 2.2, env(r).g); a = (mix(.10, .085, day) + .5 * f + g * mix(.16, .13, day)) * al; c = mix(vec3(.10, .11, .13), vec3(.72, .74, .78), day * .55) * .7 + env(r) * mix(.5, .34, day); }
@@ -102,11 +108,11 @@ Loading.scene = (cv) => {
   function init() {      // also after the browser took the 3D away (phones do that in the background)
     const prog = (v, f, names) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); gl.attachShader(p, h); } gl.linkProgram(p);
       if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) || "WebGL"); return Object.fromEntries([["p", p], ...names.split(" ").map((n) => [n, gl.getUniformLocation(p, n)])]); };
-    G = prog(VS, FS, "vp m grow col col2 eye lp lc day al mir dim fill un nu"); F = prog(FV, FF, "vp un nu day lc lp"); bodies = {};
+    G = prog(VS, FS, "vp m grow col col2 eye lp lc day al mir dim fill un nu heat ink inkb lean"); F = prog(FV, FF, "vp un nu day lc lp"); bodies = {}; for (const u of units) u.tex = u.sig = null;
     const W = P.w;
-    SPOOL = mesh((v, t) => { for (const s of [-1, 1]) { const x = s * W, y = s * (W - 0.42), r = P.r; lathe(v, t, [[x - s * 0.12, r], [x, r - 0.14], [x, 2.9], [x - s * 0.12, 2.75]], 2); lathe(v, t, [[y, r], [x - s * 0.12, r]], 6); lathe(v, t, [[y, EMPTY_R], [y, r]], 6); }
-      lathe(v, t, [[-W + 0.42, EMPTY_R], [W - 0.42, EMPTY_R]], 6); lathe(v, t, [[-W, 2.75], [W, 2.75]], 6); });
-    WIND = mesh((v, t) => lathe(v, t, [[-W + 0.44, 1], [W - 0.44, 1]], 1));
+    SPOOL = mesh((v, t) => { for (const s of [-1, 1]) { const x = s * W, y = s * (W - 0.3), r = P.r; lathe(v, t, [[x - s * 0.12, r], [x, r - 0.14], [x, 2.9], [x - s * 0.12, 2.75]], 2); lathe(v, t, [[y, r], [x - s * 0.12, r]], 6); lathe(v, t, [[y, EMPTY_R], [y, r]], 2); }
+      lathe(v, t, [[-W + 0.3, EMPTY_R], [W - 0.3, EMPTY_R]], 6); lathe(v, t, [[-W, 2.75], [W, 2.75]], 6); });
+    WIND = mesh((v, t) => lathe(v, t, [[-W + 0.32, 1], [W - 0.32, 1]], 1));
     LED = mesh((v, t) => box(v, t, [0, 0, 0], [1.5, 0.17, 0.16], 0.15, 4));
     SHADE = mesh((v, t) => { const q = [[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]].map((p) => v(p, [0, 1, 0], 0)); t(q[0], q[1], q[2], q[0], q[2], q[3]); });
   }
@@ -134,7 +140,14 @@ Loading.scene = (cv) => {
   }
 
   // ------------------------------------------------------------ drawing
-  let onTags = null;
+  let onTags = null, hov = null, picks = false; const NUM = 4.15, print = { nos: 1 };      // the numbers under the lights: not from afar, and not while buttons lie there
+  function inkOf(u) {
+    const n = u.slots.length, sig = u.slots.map((s) => +!!marks[s.gid]).join(""); if (u.tex && u.sig === sig) return u.tex; u.sig = sig;
+    const k = 44, H = tall(u), c = document.createElement("canvas"), x = c.getContext("2d"); c.width = Math.ceil(u.hx * 2 * k); c.height = Math.ceil(H * k); x.fillStyle = "#000"; x.fillRect(0, 0, c.width, c.height);
+    x.textBaseline = "middle"; x.textAlign = "center"; x.font = `600 ${1.95 * k}px ${getComputedStyle(cv).fontFamily}`; if (n > 1) u.slots.forEach((s, i) => { x.fillStyle = marks[s.gid] ? "#fff" : "#adadad"; x.setTransform(0.91, 0, 0, 1, ((i - (n - 1) / 2) * P.step + u.hx) * k, (H - NUM) * k); x.fillText(String(i + 1), 0, 0); });      // narrower: the front leans away from the eye
+    u.tex ||= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, u.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); for (const w of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE);
+    return u.tex;
+  }
   const wake = () => { if (!raf && !dead && !lost) { last = 0; raf = requestAnimationFrame(frame); } };
   function frame(now) {
     raf = 0; if (dead || lost || !cv.isConnected) return; const calm = calmOn(), dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016, T = now / 1000; last = now;
@@ -150,6 +163,7 @@ Loading.scene = (cv) => {
     for (const u of units) { const t = spools.some((s) => byGid[s.gid]?.u === u && s.y > 0.3) ? 1 : lidTo; u.lid ??= t; if (calm) u.lid = t; else glide(u, "lid", t, 5, dt); if (Math.abs(u.lid - t) > 0.002) busy = true; }
     glow.c = glow.c.map((c, i) => c + (glow.to[i] - c) * near(7, dt)); if (glow.c.some((c, i) => Math.abs(c - glow.to[i]) > 0.01)) busy = true;
     day = calm ? dayTo : day + (dayTo - day) * near(8, dt); if (Math.abs(day - dayTo) > 0.004) busy = true; else day = dayTo;
+    const cm = (cv.clientHeight || 1) / (2 * Math.tan(FOV / 2)) / Math.max(20, to.d - 13), nos = picks || cm < 5 ? 0 : 1; print.nos = calm || !units.shown ? nos : print.nos + (nos - print.nos) * near(8, dt); if (Math.abs(print.nos - nos) > 0.004) busy = true; else print.nos = nos; units.shown = true;
     const waits = Object.values(marks).includes("now"); if (waits && !calm) busy = true;
     draw(T, calm); if (busy) raf = requestAnimationFrame(frame); else last = 0;
   }
@@ -165,10 +179,10 @@ Loading.scene = (cv) => {
     const scene = (vp, mir) => {
       gl.useProgram(G.p); gl.uniformMatrix4fv(G.vp, false, vp); gl.uniform3fv(G.eye, mir ? [eye[0], -eye[1], eye[2]] : eye); gl.uniform3fv(G.lp, lp); gl.uniform3fv(G.lc, lc); gl.uniform4fv(G.un, un); gl.uniform1i(G.nu, seen.length);
       for (const [k, v] of [["day", day], ["mir", mir], ["al", 1], ["dim", 0], ["grow", 1], ["fill", FULL_R]]) gl.uniform1f(G[k], v);
-      const solid = () => { for (const u of units) { gl.uniform3f(G.col, 0, 0, 0); put(bodyOf(u).body, move(u.x, 0, 0)); if (bodyOf(u).frame) put(bodyOf(u).frame, lidAt(u));
-        for (const s of u.slots) { const m = marks[s.gid]; gl.uniform3fv(G.col, m === "now" ? [0.10 * pulse, 0.52 * pulse, 1.25 * pulse] : m === "ok" ? [0.15, 0.95, 0.36] : day > 0.5 ? [0.42, 0.44, 0.48] : [0.20, 0.21, 0.24]); put(LED, move(byGid[s.gid].x, tall(u) - 2.4, u.open ? 13.42 : 13.46)); } }
+      const solid = () => { for (const u of units) { gl.uniform3f(G.col, 0, 0, 0); gl.bindTexture(gl.TEXTURE_2D, inkOf(u)); gl.uniform3f(G.inkb, u.hx, tall(u), print.nos); gl.uniform3f(G.lean, cam.x, -(Math.sin(cam.p) + 0.095 * Math.cos(cam.p)) / Math.max(20, cam.d - 13), tall(u) - NUM); put(bodyOf(u).body, move(u.x, 0, 0)); gl.uniform3f(G.inkb, 0, 1, 0); if (bodyOf(u).frame) put(bodyOf(u).frame, lidAt(u));
+        for (const s of u.slots) { const m = marks[s.gid]; gl.uniform3fv(G.col, m === "now" ? [0.10 * pulse, 0.52 * pulse, 1.25 * pulse] : m === "ok" ? [0.15, 0.95, 0.36] : hov === s.gid ? [0.24, 0.50, 1.0] : day > 0.5 ? [0.42, 0.44, 0.48] : [0.20, 0.21, 0.24]); put(LED, move(byGid[s.gid].x, tall(u) - 2.4, u.open ? 13.42 : 13.46)); } }
       for (const s of sorted) { const q = Loading.pose(s.y, s.side, T + s.at, calm), m = mul(move(byGid[s.gid].x + s.ox + q.x, q.y, 0), mul(turnY(q.yaw), turnX(q.roll))), fr = EMPTY_R + 0.05 + (FULL_R - EMPTY_R) * Math.sqrt(s.look.fill);
-        gl.uniform1f(G.al, s.a); gl.uniform1f(G.dim, s.dim); gl.uniform3fv(G.col, s.look.c1); gl.uniform3fv(G.col2, s.look.c2); gl.uniform1f(G.fill, fr); put(SPOOL, m); gl.uniform1f(G.grow, fr); put(WIND, m); gl.uniform1f(G.grow, 1); } gl.uniform1f(G.al, 1); gl.uniform1f(G.dim, 0); };
+        gl.uniform1f(G.al, s.a); gl.uniform1f(G.dim, s.dim); gl.uniform3fv(G.col, s.look.c1); gl.uniform3fv(G.col2, s.look.c2); gl.uniform1f(G.fill, fr); gl.uniform1f(G.heat, s.look.dark ? 1 : 0); put(SPOOL, m); gl.uniform1f(G.grow, fr); put(WIND, m); gl.uniform1f(G.grow, 1); } gl.uniform1f(G.al, 1); gl.uniform1f(G.dim, 0); gl.uniform1f(G.heat, 0); };
       if (mir) { gl.colorMask(false, false, false, false); solid(); gl.colorMask(true, true, true, true); gl.depthFunc(gl.LEQUAL); }      // the reflection is thin: only what is in front may show in it
       solid(); gl.depthFunc(gl.LESS); gl.uniform1f(G.al, 1); gl.uniform1f(G.dim, 0); gl.uniform3f(G.col, 0.5, 0.5, 0.5); gl.depthMask(false);
       for (const u of units) { const l = bodyOf(u).lid; if (l) put(l, lidAt(u)); } gl.depthMask(true);
@@ -182,7 +196,9 @@ Loading.scene = (cv) => {
   const BLUE = [0.05, 0.42, 1.15], GREEN = [0.08, 0.9, 0.3], NONE = [0, 0, 0];
 
   return {
-    pad, wake, at: (gid, what) => { const s = byGid[gid]; return VP && s ? at(what === "unit" ? s.u.x : s.x, tall(s.u) - (what === "unit" ? s.u.open ? 6.9 : 8.1 : what === "top" ? -6 : 4.6), what === "top" ? 0 : 13.3) : null; },
+    pad, wake, at: (gid, what) => { const s = byGid[gid]; if (!VP || !s) return null; if (what === "slot") return at(s.x, tall(s.u) - NUM, 13.3);
+      const q = at(s.u.x, 0.7, 16.5); return { ...q, wide: s.u.hx * 2 * q.cm }; },      // its name floats before the housing
+    hover(g) { if (hov !== g) { hov = g; wake(); } },
     hit(px, py) {      // the slot at a point of the picture: its place in the housing, and the spool over it
       if (VP) for (const [gid, s] of Object.entries(byGid)) { const a = at(s.x, 0.5, 13.5), b = at(s.x, 23, 0); if (py > a.y || py < b.y) continue; const k = (a.y - py) / (a.y - b.y || 1); if (Math.abs(px - a.x - (b.x - a.x) * k) < P.step / 2 * (a.cm + (b.cm - a.cm) * k)) return +gid; }
       return null;
@@ -190,13 +206,13 @@ Loading.scene = (cv) => {
     halo: () => { const s = spools.find((x) => x.to > 15 && !x.gone && x.a > 0.4); if (!s || !VP) return null; const q = Loading.pose(s.y, s.side); return at(byGid[s.gid].x + s.ox + q.x, q.y, 0); },
     set tags(f) { onTags = f; },
     units(list) {      // [{slots: [{gid}], open}] from the left to the right
-      const sig = JSON.stringify(list.map((u) => [u.slots.map((s) => s.gid), u.open])); if (sig === units.sig) return; units = list.map((u) => ({ ...u, hx: half(u.slots.length) })); units.sig = sig; byGid = {};
+      const sig = JSON.stringify(list.map((u) => [u.slots.map((s) => s.gid), u.open])); if (sig === units.sig) return; for (const u of units) if (u.tex) gl.deleteTexture(u.tex); units = list.map((u) => ({ ...u, hx: half(u.slots.length) })); units.sig = sig; byGid = {};
       const wide = units.reduce((n, u) => n + u.hx * 2, 0) + (units.length - 1) * 7; let x = -wide / 2; for (const u of units) { u.x = x + u.hx; x += u.hx * 2 + 7; u.slots.forEach((s, i) => { byGid[s.gid] = { u, x: u.x + (i - (u.slots.length - 1) / 2) * P.step }; }); }
       for (let i = spools.length; i--;) if (!byGid[spools[i].gid]) spools.splice(i, 1); wake();
     },
     // slots: {gid: look}, look: {key, hex, hex2, fill 0..1}; air: {gid, look} the one to be put in; lift: the slot whose spool is to go; marks: {gid: "now" | "ok"}
-    show({ slots, air, lift, mark, eye: e, all, dark, bright, fit: f }) {
-      fit = f || null;       marks = mark || {}; whole = !!all; focus = e ?? focus; lidTo = all ? 0 : 1; dayTo = dark ? 0 : 1; const want = { ...slots };
+    show({ slots, air, lift, mark, eye: e, all, dark, bright, fit: f, picks: p }) {
+      fit = f || null; picks = !!p; marks = mark || {}; whole = !!all; focus = e ?? focus; lidTo = all ? 0 : 1; dayTo = dark ? 0 : 1; const want = { ...slots };
       const look = (l) => ({ ...l, c1: rgb(l.hex), c2: rgb(l.hex2 || l.hex), fill: Math.max(0.02, Math.min(1, l.fill ?? 1)) });
       const go = (s, gid) => { s.ox += byGid[s.gid].x - byGid[gid].x; s.gid = gid; };
       for (const s of spools) { if (s.gone) continue; if (s.y > P.clear && want[s.gid]?.key !== s.key) { const g = Object.keys(want).find((k) => want[k].key === s.key); if (g != null && byGid[g]) go(s, +g); }      // it was put into another slot than planned

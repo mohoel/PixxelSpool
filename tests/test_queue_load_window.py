@@ -11,11 +11,11 @@ CODE = """var out = {}, stock = [{ id: 1 }, { id: 2 }, { id: 3 }], allSpools = (
 var isEmptyTray = (t) => !t.spool && !t.occupied, tray = (p, n, more) => ({ printer: p, entity: "bambu:" + n, name: "AMS 1 · Slot " + (n + 1), kind: "pro", printer_name: p.toUpperCase(), ...more });
 var overview = { ams: [tray("a", 0, { spool: { id: 9 }, occupied: true }), tray("a", 1, {}), tray("b", 0, {}), { printer: "b", entity: "bambu:254", name: "External spool", spool: { id: 8 } }] };
 """ + SRC + """
-loadWin = { pids: ["a", "b"], out: {}, came: {}, put: [{ spool: 1, printer: "a", entity: "bambu:0", out: 9, until: 0 }, { spool: 2, printer: "a", entity: "bambu:1", side: 1, until: 0 }, { spool: 3, printer: "b", entity: "bambu:0", until: 0 }] };
+loadWin = { pids: ["a", "b"], out: {}, came: {}, swap: {}, put: [{ spool: 1, printer: "a", entity: "bambu:0", out: 9, until: 0 }, { spool: 2, printer: "a", entity: "bambu:1", side: 1, until: 0 }, { spool: 3, printer: "b", entity: "bambu:0", until: 0 }] };
 var T = overview.ams, one = () => loadGoes()[0], two = () => loadGoes()[1];
 out.gids = loadGoes().map(loadGid); out.full = loadStage(one()); out.empty = loadStage(two());
 loadWin.put[0].until = Date.now() + 6e5; out.busy = loadStage(one()); loadWin.put[0].until = Date.now() - 1; out.over = loadStage(one());
-loadWin.out[0] = true; out.said = loadStage(one()); delete loadWin.out[0];
+loadWin.out[0] = true; out.said = loadStage(one()); loadWin.swap[1] = Date.now(); out.swap = loadStage(one()); loadWin.swap = {}; delete loadWin.out[0];
 T[1].occupied = true; loadWin.came[1] = Date.now(); out.just = loadStage(two()); loadWin.came[1] = Date.now() - 20000; out.long = loadStage(two()); T[1].reading = true; out.read = loadStage(two()); T[1].reading = T[1].occupied = false;
 stock[0].ams_slot = "AMS 1 · Slot 2"; stock[0].printer_id = "a"; out.other = loadGoes().map((x) => [x.entity, x.in]); delete stock[0].ams_slot;
 out.units = loadUnits().map((u) => [u.p, u.name, u.side, u.slots.map((s) => s.gid)]);
@@ -41,6 +41,7 @@ if run:
     ok("another spool lies there: take it out first", got.get("full") == "out" and got.get("empty") == "in", got)
     ok("not while a print still uses it, but as soon as it is over", got.get("busy") == "busy" and got.get("over") == "out", got)
     ok("said to be out: the next one may go in", got.get("said") == "in", got)
+    ok("swapped in one go: wait until the AMS sees the new one", got.get("swap") == "reading", got)
     ok("something went in: it is read, after a while asked, never while the printer reads", (got.get("just"), got.get("long"), got.get("read")) == ("reading", "ask", "reading"), got)
     ok("put into the slot of another one: that one takes the slot left free", got.get("other") == [["bambu:1", True], ["bambu:0", False], ["bambu:0", False]], got)
     ok("in the picture: the AMS of both printers, named as on the card, no holder nobody needs", got.get("units") == [[0, "A · AMS 1", 1, [0, 1]], [1, "B · AMS 1", 0, [1000]]], got)

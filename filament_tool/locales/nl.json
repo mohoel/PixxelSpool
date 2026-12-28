@@ -5478,5 +5478,7 @@
  "The printer does not recognize this spool. Is it the right one?": "De printer herkent deze spoel niet. Is het de juiste?",
  "Yes, take it over": "Ja, overnemen",
  "It makes room for {0}.": "Hij maakt plaats voor {0}.",
- "The print still needs this slot, until about {0}.": "De print heeft deze plek nog nodig, tot ongeveer {0}."
+ "The print still needs this slot, until about {0}.": "De print heeft deze plek nog nodig, tot ongeveer {0}.",
+ "Swapped": "Gewisseld",
+ "It makes room for {0} from {1}.": "Hij maakt plaats voor {0} van {1}."
 }
