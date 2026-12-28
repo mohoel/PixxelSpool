@@ -119,7 +119,7 @@ function amsItem(t, short = false) {
     <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}${!sp && t.assignable && (!live || sc.on && !sc.spool_new)
       ? `<button class="small assignbtn" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Tell PixxelSpool which of your spools this is"))}">${L("Assign spool")}</button>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
-    ${lanCtl(t.printer) && !busy && (!empty || t.loaded || isExt(t) && t.type && t.type !== "Empty") ? `<button class="slotctl" data-slotctl="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Printer"))}" aria-label="${esc(L("Printer"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>` : ""}
+    ${lanCtl(t.printer) && !busy && (!empty || t.loaded || isExt(t) && t.type && t.type !== "Empty") ? `<button class="slotctl" data-slotctl="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Printer"))}" aria-label="${esc(`${tr(t.name)}${SEP}${L("Printer")}`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>` : ""}
     ${sp && pct === 0 ? `<i class="lbreak"></i><button class="danger small" data-emptyspool="${sp.id}">${L("Empty, remove?")}</button>` : ""}
     ${!sp && t.tray_uuid ? `<i class="lbreak"></i><button class="primary small" data-adopt="${esc(t.entity)}" data-printer="${esc(t.printer || "")}">${t.match?.has_seed ? L("Link") : L("Add to storage")}</button>` : ""}
     </li>`;

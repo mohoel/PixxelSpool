@@ -132,6 +132,8 @@
 .delivbar .dbt.wait .dbsw i { background: color-mix(in srgb, var(--accent) 85%, transparent); }
 .delivbar .dbt.last { opacity: 1; border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
 .delivbar .actions { margin-top: 10px; gap: 8px 16px; }
+.delivbar .actions > .grow:first-child { display: none; } .delivbar .actions > .grow:first-child + button { margin-left: auto; }     /* only buttons: no gap before the first one */
+.delivbar .dbswap b { white-space: nowrap; }
 .delivbar.done { border-color: var(--good); }
 body.hasdeliv main, body.hasdeliv #catalog, body.hasdeliv #shop { padding-bottom: 120px; }
 body.hasdeliv main { padding-bottom: max(120px, calc(var(--barh, 0px) + 16px)); }   /* --barh: see barRoom in app.js */

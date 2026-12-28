@@ -54,6 +54,10 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - Escape schließt zuerst eine offene Erklärung (ⓘ) und nicht gleich das ganze Fenster.
 - Die Druckwarteschlange sagt, welche ähnliche Farbe sie nimmt, statt die genaue als fehlend zu melden.
 - Die Karte eines Druckers liegt neben der Leiste links und nicht darüber, auch wenn du sie gleich nach dem Laden der Seite öffnest.
+- Die Treffer der Suche oben schließen sich, wenn du daneben tippst.
+- Beim Wiederherstellen einer Sicherung wird nach einem Tippfehler noch einmal nach dem Kennwort gefragt.
+- Rollen von Hand hinzufügen: Ein eingetippter Preis bleibt nicht mehr für die nächste Farbe stehen.
+- Rollen, deren Tag nichts zu Düse oder Trocknen sagt, zeigen keine leeren Zeilen mehr.
 
 ## [1.5.0] – 2026-12-27
 

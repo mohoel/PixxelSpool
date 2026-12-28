@@ -100,6 +100,9 @@ $("#results").addEventListener("click", async (e) => {
   if (view !== "storage") showView("storage");
   openSpool(li.dataset.id);
 });
+// a tap elsewhere puts the hits away; what was typed stays, and back in the field they are there again
+document.addEventListener("pointerdown", (e) => { if (!$("#results").hidden && !e.target.closest(".search, #results")) $("#results").hidden = true; });
+$("#q").addEventListener("focus", () => { if ($("#q").value.trim() && $("#results").children.length) $("#results").hidden = false; });
 // short placeholder at rest, the full hint while the field has focus
 $("#q").addEventListener("focus", () => { $("#q").placeholder = T("searchLong"); sizeSearch(); });
 // medium widths: the opened field covers exactly the bar next to it (magnifier up to the end of the tabs)

@@ -33,6 +33,10 @@ def count(table: str) -> int:
 
 
 ok("a download of a sound one", api.get("/api/backup/download").status_code == 200)
+locked = api.post("/api/backup/download", json={"password": "secret1"}).content
+for pw in ("", "secret2"):
+    r = api.post("/api/backup/restore", data=locked, headers={"X-Backup-Password": pw} if pw else {})
+    ok(f"with {'a wrong' if pw else 'no'} password: the page can ask for it (again)", r.status_code == 409 and r.json().get("need_password") is True, (r.status_code, r.text[:200]))
 for tables in (("spools",), ("prints",), ("prints_trash", "queue"), ("spools", "prints", "usage", "events", "notices", "passkeys")):
     damage(*tables)
     got = [api.get("/api/backup/download"), api.post("/api/backup/download", json={"password": "secret1"})]

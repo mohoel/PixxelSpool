@@ -196,8 +196,8 @@ def _restore_upload(path: Path, pw: str):
             return JSONResponse({"error": "This backup is protected with a password.", "need_password": True}, status_code=409)
         try:
             path.write_bytes(auth.decrypt_file(path.read_bytes(), unquote(pw)))
-        except ValueError as e:
-            raise logic.InventoryError(str(e))
+        except ValueError as e:         # wrong: the page asks again
+            return JSONResponse({"error": str(logic.InventoryError(str(e))), "need_password": True}, status_code=409)
         with open(path, "rb") as fh:
             head = fh.read(16)
     if head == b"SQLite format 3\x00":

@@ -60,6 +60,7 @@ $("#manWhere").onclick = (e) => { const b = e.target.closest("[data-mw]"); if (b
 async function manPrefill() {
   // the line's standard price (Statistics) as suggestion; a price the user typed is kept
   const inp = $("#manPrice"), pid = $("#manColor").value;
+  if (inp.dataset.done && inp.dataset.done !== pid) { inp.value = ""; inp.dataset.done = ""; }      // typed for the spool added before: not the price of another color
   if (!pid || (inp.value.trim() && inp.dataset.auto !== inp.value)) return;
   const was = inp.value;
   try { const r = await api(`api/prices/last/${pid}?standard=1`); if (inp.value !== was || $("#manColor").value !== pid) return;      // typed meanwhile, or another color by now
@@ -81,6 +82,7 @@ async function manAdd() {
   try {
     const sp = await api("api/spools/manual", { method: "POST", body: { product_id: $("#manColor").value, reserve: $("#manWhere .on").dataset.mw === "reserve", price,
       from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined, sticker: stick || undefined } });
+    inp.dataset.done = String(pid);
     if (stick && stickLink?.id !== sp.id) linkAwait(sp.id);
     await orSay(refresh()); showView("storage");      // it is stored: a lost answer now must not read "Spool not added"
     showSpool(sp, null, stick ? L("New spool added, the sticker is on it now. Slot: <b>{0}</b>.", esc(sp.slot_id)) : L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));

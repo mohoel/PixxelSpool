@@ -67,4 +67,5 @@
 .advkeeps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .advkeeps li { display: flex; align-items: center; gap: 6px; font-size: 14px; } .advkeeps svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--good); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .advpitchdlg .actions { padding: 12px 24px 0; }
+@media (min-width: 701px) and (max-height: 860px) { .advhero { height: 150px; } .advpitch { padding-top: 16px; } }     /* a small laptop: the buttons stay in sight */
 @media (max-width: 700px) { .advhero { border-radius: 22px; } .advpitch { padding: 18px 0 2px; } .advpitchdlg .actions { padding: 10px 0 0; } }

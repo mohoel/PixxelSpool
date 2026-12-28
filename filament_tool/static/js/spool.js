@@ -123,9 +123,9 @@ function infoRows(s, t) {
   return [
     s.brand ? detRow(L("Brand"), `${esc(s.brand)}${s.sku ? ` · ${esc(s.sku)}` : ""}`) : "",
     t ? detRow(T("variant"), `${esc(t.variant_id)} / ${esc(t.material_id)}`) : "",
-    t ? detRow(T("weight"), `${fmtW(t.weight_g)} · ${esc(t.length_m)} m`) : s.tray_uid && (s.weight_g || s.net_g) ? detRow(T("weight"), `${fmtW(s.weight_g || s.net_g)}`) : "",
-    t ? detRow(T("nozzle"), `${fmtT(t.hotend_min_c, t.hotend_max_c)}${t.bed_temp_c ? ` · ${T("bed")} ${fmtT(t.bed_temp_c)}` : ""}`) : "",
-    t ? detRow(T("drying"), `${fmtT(t.drying_temp_c)}, ${esc(t.drying_time_h)} h`) : s.dry_temp ? detRow(L("Drying"), `${fmtT(s.dry_temp)}${s.dry_hours ? ", " + esc(s.dry_hours) + " h" : ""}`) : "",
+    t?.weight_g ? detRow(T("weight"), `${fmtW(t.weight_g)}${t.length_m ? ` · ${esc(t.length_m)} m` : ""}`) : s.tray_uid && (s.weight_g || s.net_g) ? detRow(T("weight"), `${fmtW(s.weight_g || s.net_g)}`) : "",
+    t?.hotend_max_c ? detRow(T("nozzle"), `${fmtT(t.hotend_min_c, t.hotend_max_c)}${t.bed_temp_c ? ` · ${T("bed")} ${fmtT(t.bed_temp_c)}` : ""}`) : "",
+    t?.drying_temp_c ? detRow(T("drying"), `${fmtT(t.drying_temp_c)}${t.drying_time_h ? `, ${esc(t.drying_time_h)} h` : ""}`) : s.dry_temp ? detRow(L("Drying"), `${fmtT(s.dry_temp)}${s.dry_hours ? ", " + esc(s.dry_hours) + " h" : ""}`) : "",
     detRow(L("This color"), n ? esc(Lp(n, "{0} spool", "{0} spools")) : "", { mark: "chev", attr: 'data-act="color"' }),
     uid ? `<details class="drow dserial"><summary><span class="dlab">${T("serial")}</span>${CHEV}</summary><code>${String(uid).match(/.{1,8}/g).map((g) => `<span>${esc(g)}</span>`).join("")}</code></details>` : "",
   ];

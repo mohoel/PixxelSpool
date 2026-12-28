@@ -61,8 +61,8 @@ $("#bkfile").onchange = async () => {
     const send = (pw) => fetch("api/backup/restore", { method: "POST", body: f,
       headers: { "Content-Type": "application/octet-stream", ...(pw ? { "X-Backup-Password": encodeURIComponent(pw) } : {}) } }).catch(notThere);
     let res = await send(""), data = await res.json().catch(() => ({}));
-    if (data.need_password) {
-      const pw = await ask(L("This backup is protected with a password. Please enter it."), { title: L("Password"), ok: L("Restore"), input: { value: "", type: "password" } });
+    for (let wrong = ""; data.need_password; wrong = res.ok ? "" : failText(res, data)) {      // a typing mistake: asked again, the file stays chosen
+      const pw = await ask(wrong || L("This backup is protected with a password. Please enter it."), { title: L("Password"), ok: L("Restore"), input: { value: "", type: "password" } });
       if (!pw) return;
       res = await send(pw); data = await res.json().catch(() => ({}));
     }

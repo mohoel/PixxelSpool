@@ -54,6 +54,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - Escape closes an open explanation (ⓘ) first, not the whole window.
 - The print queue says which similar color it takes, instead of calling the exact one missing.
 - The card of a printer stands beside the strip at the left, also when it is opened right after the page has loaded.
+- The search results at the top close when you tap somewhere else.
+- Restoring a backup asks for the password again after a typing mistake.
+- Adding spools by hand: a price you typed no longer carries over to the next color.
+- Spools whose tag says nothing about nozzle or drying no longer show empty rows.
 
 ## [1.5.0] – 2026-12-27
 
