@@ -7,7 +7,7 @@ import time
 from helper import Client, begin, clear, done, new_spool, ok, printer, put_in, report, spool, tray, unit, watcher
 
 begin()
-from filament_tool import db, live, loadplan  # noqa: E402
+from filament_tool import db, live, queueload  # noqa: E402
 from filament_tool.api import ams, machines  # noqa: E402
 from filament_tool.main import app  # noqa: E402
 
@@ -49,7 +49,7 @@ def pr(*colors, g: float = 50, copies: int = 1, prefer=None, mat: str = "PLA") -
 
 
 def plan(*es):
-    return loadplan.of_printer("t1", list(es), loadplan._spools(), set())
+    return queueload.of_printer("t1", list(es), queueload._spools(), set())
 
 
 def puts(x) -> dict:
@@ -166,9 +166,9 @@ for n in range(120):
     stock(*C)
     es = [random.sample(sorted(C), random.randint(1, 3)) for _ in range(random.randint(2, 6))]
     entries = [pr(*e) for e in es]
-    P1 = loadplan.Printer("t1")
+    P1 = queueload.Printer("t1")
     items = [{"id": e["id"], "n": 1, "prefer": {}, "sides": {}, "one": e["meta"]["plates"][0]["filaments"], "fils": e["meta"]["plates"][0]["filaments"]} for e in entries]
-    got, least = loadplan._trips(P1, loadplan.State(P1.have, P1.used), items, 0, loadplan._spools(), set()), fewest(tuple(start), es)
+    got, least = queueload._trips(P1, queueload.State(P1.have, P1.used), items, 0, queueload._spools(), set()), fewest(tuple(start), es)
     if got != least:
         bad.append((start, es, got, least))
     x = plan(*entries)
@@ -321,7 +321,7 @@ for _ in range(3):
     new_spool(P["green"])
 two = {**pr("green"), "copies": 2}
 prs = [{"id": i, "name": i, "model": "", "nozzles": [], "online": True, "state": "IDLE", "left_min": 0} for i in ("t1", "t2")]
-got = loadplan.for_queue([two], {"entries": {two["id"]: {"runs": {"t1": (1, 0), "t2": (1, 0)}}}}, prs)
+got = queueload.for_queue([two], {"entries": {two["id"]: {"runs": {"t1": (1, 0), "t2": (1, 0)}}}}, prs)
 ok("two copies on two printers: one of them here", [(x["printer"], x["prints"]) for x in got] == [("t1", 1)], got)
 
 for bad_one in ({"slots": [1, "x", None]}, {"slots": [{"spool": 10 ** 9, "printer": "zz", "entity": "q"}], "in": True}, {}):

@@ -1,4 +1,4 @@
-// Spools to put into the AMS for the next prints of the queue, all in one go (loadplan.py)
+// Spools to put into the AMS for the next prints of the queue, all in one go (queueload.py)
 // The row in the queue card and its window: the AMS as it is to look. What stays is pale, what goes in stands in its color with a
 // ring, below it where it lies. It ticks itself off as soon as the AMS sees a spool. What the window asked for when it was opened
 // stays until it is closed, also when the queue changes meanwhile.

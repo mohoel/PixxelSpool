@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Optional
 
-from .. import archive, bambu, db, loadplan, logic, planned, planned_check, printqueue, push, settings, startcmd
+from .. import archive, bambu, db, queueload, logic, planned, planned_check, printqueue, push, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import control, printfiles, signin
@@ -28,7 +28,7 @@ def _queue_printers() -> list:
 
 
 def view(load: bool = True) -> dict:
-    """The queue as the page shows it. load: also what to put into the AMS for it (loadplan.py)"""
+    """The queue as the page shows it. load: also what to put into the AMS for it (queueload.py)"""
     with db.session() as conn:
         rows = printqueue.rows(conn)
     prs = _queue_printers()
@@ -64,7 +64,7 @@ def view(load: bool = True) -> dict:
             e = next(x for x in rows if x["id"] == v["next"])
             info = pl["entries"][e["id"]]
             v["ready"] = info.get("ready") == pid if info["printer_now"] == pid else pick_slots(e, pid)[0] is not None
-    out, put = [], loadplan.for_queue(rows, pl, prs) if load else []
+    out, put = [], queueload.for_queue(rows, pl, prs) if load else []
     for e in rows:
         m = e.pop("meta") or {}
         e["stuck"] = planned_check.stuck(e)

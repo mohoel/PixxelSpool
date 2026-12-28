@@ -197,7 +197,7 @@ def not_waiting(spool_id: int) -> None:
         recent_plain.update(spool_id=None)
 
 
-# the window with what to put into the AMS (loadplan.py) is open: {(printer, slot): (spool, until)}
+# the window with what to put into the AMS (queueload.py) is open: {(printer, slot): (spool, until)}
 _expected: dict = {}      # window -> {(printer, slot): (spool, until)}
 _had: dict = {}           # printer -> {slot: its spool}, seen last time
 _left: dict = {}          # (printer, slot) -> when a spool was taken out of it

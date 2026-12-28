@@ -191,7 +191,7 @@ function queueFilament(entries) {
       const key = sps.map((s) => s.id).sort().join(","), before = taken.get(key) || 0;
       if (key) taken.set(key, before + need);
       const state = !sps.length ? "none" : unknown || left >= before + need ? "ok" : "low";
-      // not there, but one as close as the printer takes it: it lies in the AMS or is to be loaded (loadplan.py)
+      // not there, but one as close as the printer takes it: it lies in the AMS or is to be loaded (queueload.py)
       const near = state === "none" && !pid && queueNear(e, fe);
       return { fe, prod, state: near ? "near" : state, need, near, name: prod ? `${prod.line} ${cname(prod)}` : fe.type };
     });

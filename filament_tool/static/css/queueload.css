@@ -1,4 +1,4 @@
-/* "Load 2 spools" (js/loadplan.js): the row in the print queue and its window */
+/* "Load 2 spools" (js/queueload.js): the row in the print queue and its window */
 #pqueue .loadrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 12px 0 0; padding: 10px 14px 10px 12px; border: 0; border-radius: 18px; box-shadow: none; text-align: left; color: var(--ink); background: color-mix(in srgb, var(--accent) 11%, var(--card)); transition: transform var(--spring-snap), background .2s; }
 #pqueue .loadrow:active { transform: scale(.985); } @media (hover: hover) { #pqueue .loadrow:hover { background: color-mix(in srgb, var(--accent) 16%, var(--card)); } }
 .loadrow .grow { flex: 1; min-width: 0; } .loadrow b { display: block; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; } .loadrow .sub { display: block; margin-top: 1px; font-size: 14px; } .loadrow > .chev { flex: none; font-size: 22px; line-height: 1; color: var(--quiet); }

@@ -3,7 +3,7 @@ free slots come first, then those of spools needed last or not at all. As many o
 their order stays. When what is loaded is enough for now and waiting saves a trip to the storage, there is nothing to load yet.
 A print with a color that is not in the storage takes no slot, the queue says so itself.
 
-for_queue() goes with the queue (api/queue.view), the page shows it and ticks off what lies in its slot (js/loadplan.js). While
+for_queue() goes with the queue (api/queue.view), the page shows it and ticks off what lies in its slot (js/queueload.js). While
 that window is open the AMS slots wait for their spools (api/machines.expect)."""
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import re
 
 from . import archive, bambu, db, logic, planned_check
 
-log = logging.getLogger("loadplan")
+log = logging.getLogger("queueload")
 MOST = 60       # prints looked at per printer
 # lines that print or look quite different from what their material says: only for a file made for them
 _OTHER = re.compile(r"\b(CF|GF|Aero|Wood|Glow|Support|Translucent|Conductive)\b", re.I)
