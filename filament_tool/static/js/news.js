@@ -425,19 +425,16 @@ const NEWS_PICS = {
     <g class="np-stick"><rect x="494" y="141" width="18" height="18" rx="4" fill="#ffffff30"/><path d="m498 150 4 4 7-8" fill="none" stroke="#5ad08a" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" class="np-is"/></g>
     <g class="np-fly"><path d="M185 60h24l12 12v32a5 5 0 0 1-5 5h-31a5 5 0 0 1-5-5V65a5 5 0 0 1 5-5z" fill="#fff"/><path d="M209 60v12h12" fill="none" stroke="#9fb6c4" stroke-width="2.500"/><path d="M200 78v16m-7-7 7 7 7-7" fill="none" stroke="#1b9fb3" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></g>`,
   // the filament of the spool goes on and on, as a road
-  // three of them, the one in the middle swings (24 pictures side by side)
-  medals: () => `<image href="static/news/medal1.webp" x="112" y="38" width="136" height="136" class="np-pop" style="animation-delay:.25s"/><image href="static/news/medal2.webp" x="392" y="38" width="136" height="136" class="np-pop" style="animation-delay:.4s"/>
-    <g class="np-pop"><svg x="226" y="4" width="188" height="188" viewBox="0 0 220 220" style="overflow:hidden"><image href="static/news/medal-turn.webp" width="5280" height="220" class="np-medal"/></svg></g>`,
   length: () => `<path d="M206 158C300 200 268 60 350 74S392 178 452 146 470 52 536 48" fill="none" stroke="#0003" stroke-width="13" stroke-linecap="round"/><path d="M206 158C300 200 268 60 350 74S392 178 452 146 470 52 536 48" fill="none" stroke="#ff7a3d" stroke-width="7" stroke-linecap="round" pathLength="1" class="np-road"/>${npSpool(182, 100, 72, "#ff7a3d")}<g class="np-pop" style="animation-delay:.5s">${npGlass(300, 14, 128, 44, 22)}<text x="364" y="43" text-anchor="middle" class="np-sum">${(2.4).toLocaleString(LANG)} km</text></g>`,
 };
 // the part of the picture that a tile of the overview shows, and the smaller one in a line of the list (the others show their icon there)
-const NEWS_CROP = { medals: "104 2 432 196", job: "98 4 444 192", why: "98 4 444 192", claude: "324 2 222 190", fwfile: "346 4 200 186", price: "292 16 248 168", reply: "98 4 448 192", quick: "116 2 408 186", clockback: "132 12 376 176", answer: "116 10 408 180", plan: "98 6 428 178", tap: "138 6 372 188", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
+const NEWS_CROP = { job: "98 4 444 192", why: "98 4 444 192", claude: "324 2 222 190", fwfile: "346 4 200 186", price: "292 16 248 168", reply: "98 4 448 192", quick: "116 2 408 186", clockback: "132 12 376 176", answer: "116 10 408 180", plan: "98 6 428 178", tap: "138 6 372 188", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
 const NEWS_MINI = { job: "118 16 152 168", why: "124 74 100 88", price: "112 22 170 156", claude: "396 8 148 172", fwfile: "396 12 144 170", length: "104 20 200 160", quick: "254 6 132 112", clockback: "146 44 150 119", reply: "410 6 132 188", power: "202 26 196 155", rest: "296 2 240 190", learn: "100 2 176 139", cool: "214 26 214 169", hacam: "196 88 268 213", stars: "244 26 168 133", firmware: "306 14 104 82", tap: "150 14 220 175", plan: "120 10 180 143",
   answer: "128 20 220 175", sounds: "116 8 244 194", pixelclock: "146 44 150 119", pixxelscale: "164 2 176 139", film: "228 40 170 135", file: "90 8 240 190", home: "318 34 216 172", layers: "188 2 264 196", options: "384 6 140 111", eye: "180 64 200 159", drop: "106 14 212 168", spool: "164 14 172 172", sensor: "146 20 140 111", push: "372 52 114 102", films: "336 10 200 160", models: "366 32 170 136" };
 const npKey = (t) => t.pic || t.icon;      // which picture and light a topic has
-// five are no drawings: "load" is the AMS of its window (newsload.js), "live3d" is the 3D view itself (viewer3d.js) with a print of its own, "cool" and "layout" have scenes of their own (newscool.js, newslayout.js), "pair" is the card itself (paircard.js)
-const NEWS_FILM = `<div class="npfilm" data-npfilm></div>`, NEWS_COOL = `<div class="nfilm" data-nfilm></div>`, NEWS_LAYOUT = `<div class="nlbox"></div>`, NEWS_PAIR = `<div class="pcbox"></div>`, NEWS_LOAD = `<div class="npfilm" data-npload></div>`;
-const NEWS_OWN = { live3d: NEWS_FILM, cool: NEWS_COOL, layout: NEWS_LAYOUT, pair: NEWS_PAIR, load: NEWS_LOAD };
+// six are no drawings: "load" is the AMS of its window (newsload.js), "medals" has a medal in 3D (newsmedals.js), "live3d" is the 3D view itself (viewer3d.js) with a print of its own, "cool" and "layout" have scenes of their own (newscool.js, newslayout.js), "pair" is the card itself (paircard.js)
+const NEWS_FILM = `<div class="npfilm" data-npfilm></div>`, NEWS_COOL = `<div class="nfilm" data-nfilm></div>`, NEWS_LAYOUT = `<div class="nlbox"></div>`, NEWS_PAIR = `<div class="pcbox"></div>`, NEWS_LOAD = `<div class="npfilm" data-npload></div>`, NEWS_MEDALS = `<div class="npfilm npmedals"></div>`;
+const NEWS_OWN = { live3d: NEWS_FILM, cool: NEWS_COOL, layout: NEWS_LAYOUT, pair: NEWS_PAIR, load: NEWS_LOAD, medals: NEWS_MEDALS };
 // drawn instead where the browser has no WebGL, and "cool" as the small picture in the list
 const NEWS_STILL = {
   load: () => `<path d="M132 104h376a14 14 0 0 1 14 14v46a22 22 0 0 1-22 22H140a22 22 0 0 1-22-22v-46a14 14 0 0 1 14-14z" fill="#262932" stroke="#ffffff30" stroke-width="2"/>${["#4c9dff", "#ff8a56", "#f4f3ef", "#e72d72"].map((c, i) => `<g class="${i ? "np-pop" : ""}" style="animation-delay:${i * .35}s">${npSpool(176 + i * 96, 90, 40, c)}</g><rect x="${152 + i * 96}" y="150" width="48" height="8" rx="4" fill="${i ? "#5ad08a" : "#ffffff40"}"/>`).join("")}<path d="M118 116h404v18H118z" fill="#262932"/>`,
@@ -451,6 +448,7 @@ function newsFilms(root) {
   root.querySelectorAll(".nlbox:empty").forEach((x) => keep(x, newsLayout));
   root.querySelectorAll(".pcbox:empty").forEach((x) => keep(x, pairCard.show));
   root.querySelectorAll("[data-npload]:empty").forEach((x) => keep(x, (x) => newsLoad(x, () => npSvg("", NEWS_STILL.load)), "load"));
+  root.querySelectorAll(".npmedals:empty").forEach((x) => keep(x, newsMedals));
   root.querySelectorAll("[data-npfilm]:empty").forEach((x) => keep(x, (x) => viewer3d(x, { film: true }), "live3d"));
   root.querySelectorAll("[data-nfilm]:empty").forEach((x) => keep(x, newsCool, "cool"));
 }
