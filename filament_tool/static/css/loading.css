@@ -1,0 +1,56 @@
+/* Putting in the spools before a print (loading.js, loadscene.js): the AMS in 3D over the whole window, the step on a card */
+.dlgwrap.loadwrap { padding: 0; background: #12141a; -webkit-backdrop-filter: none; backdrop-filter: none; transition-duration: .3s; }
+.dlg.loaddlg { --ldgood: #1f9d47; --ldstage: radial-gradient(120% 90% at 50% 18%, #fff 0%, #eceef3 50%, #d3d8e1 100%); --ldlight: radial-gradient(closest-side, #fff, rgba(255,255,255,.5) 50%, transparent);
+  position: absolute; inset: 0; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; background: var(--ldstage); transform: none; -webkit-user-select: none; user-select: none; }
+:root[data-theme="dark"] .dlg.loaddlg { --ldgood: #30b454; --ldstage: radial-gradient(120% 90% at 50% 18%, #59627a 0%, #2b303d 46%, #12141a 100%); --ldlight: radial-gradient(closest-side, rgba(190,212,255,.34), rgba(150,185,255,.10) 55%, transparent); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dlg.loaddlg { --ldgood: #30b454; --ldstage: radial-gradient(120% 90% at 50% 18%, #59627a 0%, #2b303d 46%, #12141a 100%); --ldlight: radial-gradient(closest-side, rgba(190,212,255,.34), rgba(150,185,255,.10) 55%, transparent); } }
+.loaddlg canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ldhalo { position: absolute; left: 0; top: 0; width: 640px; height: 640px; margin: -320px 0 0 -320px; border-radius: 50%; background: var(--ldlight); opacity: 0; transition: opacity .6s; } .ldhalo.on { opacity: 1; }
+.loaddlg button { min-height: 0; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; font: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.loaddlg button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.ldtop { position: absolute; left: calc(18px + var(--sa-left, 0px)); top: calc(18px + var(--sa-top, 0px)); }
+.loaddlg button.ldpill { height: 46px; border-radius: 23px; display: flex; align-items: center; gap: 10px; padding: 0 20px 0 15px; font-size: 16px; font-weight: 600; background: var(--srglass); border: .5px solid var(--srhair); -webkit-backdrop-filter: blur(34px) saturate(185%); backdrop-filter: blur(34px) saturate(185%); }
+.ldpill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+/* the names on the housings, and the slots to choose from */
+.ldtags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.ldtags > * { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--quiet); will-change: transform; } .ldtags > span { transition: opacity .4s, color .3s; } .ldtags > .on { color: var(--ink); }
+.ldtags.picks > .ldunit { opacity: 0; } .ldtags > .ldunit { font-size: 14px; font-weight: 500; } .ldtags > .ldunit b { font-weight: 600; color: var(--ink); } .ldtags > .ldunit.short { font-size: 0; } .ldtags > .ldunit.short b { font-size: 13px; }
+.loaddlg button.ldslot { pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; font-weight: 600; color: var(--ink); background: var(--card); box-shadow: 0 0 0 2.5px var(--accent), 0 6px 18px rgba(0,0,0,.28); }
+.loaddlg button.ldslot.on { background: var(--accent-fill); color: var(--on-fill); } .loaddlg button.ldslot.no { opacity: .55; box-shadow: none; color: var(--quiet); cursor: not-allowed; } .ldtags > span.hov { color: var(--ink); } .ldtags > span.hov[data-gid]::after { content: ""; position: absolute; inset: -5px -10px; border-radius: 99px; border: 2px solid var(--accent); }
+.ldpick { width: fit-content; margin: 14px auto 0; } .ldpick > div { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 7px 0; } .ldpick small { flex: 0 0 84px; text-align: left; font-size: 15px; font-weight: 600; } .loaddlg .ldpick button.ldslot { width: 48px; height: 48px; box-shadow: none; } .loaddlg .ldpick button.ldslot:not(.on) { background: var(--srfill); }
+
+.ldcard { position: absolute; z-index: 1; left: 50%; bottom: calc(26px + var(--sa-bottom, 0px)); width: min(470px, calc(100% - 28px)); max-height: calc(100% - 100px - var(--sa-top, 0px) - var(--sa-bottom, 0px)); box-sizing: border-box; translate: -50% 0; border-radius: 34px; padding: 20px 24px 22px; text-align: center; overflow: hidden auto; scrollbar-width: none; }
+.ldbody { transition: opacity .13s; } .ldbody.swap { opacity: 0; }
+.lddots { display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; } .lddots:not(:empty) { margin: 4px 0 16px; }
+.lddot { position: relative; width: 26px; height: 26px; border-radius: 50%; opacity: .5; transition: opacity .4s, transform .5s cubic-bezier(.3, 1.5, .5, 1); } .lddot .swatch { width: 26px; height: 26px; display: block; box-sizing: border-box; }
+.lddot::before { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; transform: scale(.7); transition: opacity .3s, transform .45s cubic-bezier(.3, 1.4, .5, 1); } .lddot.now, .lddot.ok { opacity: 1; } .lddot.now::before { opacity: 1; transform: none; }
+.lddot.miss .swatch { outline: 2px dashed var(--quiet); outline-offset: 2px; }
+.ldtick, .ldarrow { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4; }
+.lddot .ldtick { position: absolute; right: -6px; bottom: -5px; width: 17px; height: 17px; box-sizing: border-box; padding: 3px; border-radius: 50%; background: var(--ldgood); color: #fff; stroke-width: 4; transform: scale(0); transition: transform .5s cubic-bezier(.3, 1.7, .5, 1); } .lddot.ok .ldtick { transform: none; }
+
+.ldover { font-size: 14px; font-weight: 600; color: var(--quiet); }
+.loaddlg h2 { margin: 3px 0 12px; color: var(--ink); font-size: 28px; line-height: 1.14; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; overflow-wrap: anywhere; }
+.ldway { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 12px; font-size: 17px; font-weight: 600; } .ldway span { padding: 7px 14px; border-radius: 99px; background: var(--srfill); } .ldway .to { background: color-mix(in srgb, var(--accent) 16%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--ink)); } .ldarrow { width: 18px; height: 18px; color: var(--quiet); flex: none; }
+.loaddlg p.sub { margin: 12px auto 0; font-size: 15px; line-height: 1.4; color: var(--quiet); max-width: 38ch; text-wrap: balance; }
+.loaddlg p.ldwarn { margin: 12px auto 0; font-size: 15px; line-height: 1.4; font-weight: 600; max-width: 38ch; text-wrap: balance; } .ldwarn .icon { color: var(--warn); }
+.loaddlg button.ldgo { display: block; width: 100%; min-height: 54px; margin-top: 18px; padding: 8px 18px; border-radius: 27px; background: var(--accent-fill); color: var(--on-fill); font-size: 18px; font-weight: 600; transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), filter .2s, opacity .2s; } .loaddlg button.ldgo:hover { filter: brightness(1.08); } .loaddlg button.ldgo:active { transform: scale(.97); } .loaddlg button.ldgo:disabled { opacity: .4; cursor: default; filter: none; transform: none; }
+.loaddlg button.ldlink { min-height: 44px; margin: 6px 0 -12px; padding: 0 16px; font-size: 16px; font-weight: 500; color: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
+.ldread { min-height: 54px; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 16px; font-weight: 600; }
+.ldspin { width: 20px; height: 20px; flex: none; box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--srfill); border-top-color: var(--accent); animation: ldspin .8s linear infinite; } @keyframes ldspin { to { transform: rotate(1turn); } }
+.ldread.done .ldtick { width: 28px; height: 28px; box-sizing: border-box; padding: 5px; border-radius: 50%; background: var(--ldgood); color: #fff; stroke-width: 3.4; animation: ldpop .55s cubic-bezier(.3, 1.7, .5, 1); } @keyframes ldpop { from { transform: scale(0); } }
+.ldfigs { display: flex; margin: 16px 0 4px; } .ldfigs div { flex: 1; min-width: 0; padding: 0 4px; } .ldfigs div + div { border-left: .5px solid var(--srhair); } .ldfigs b { display: block; font-size: 21px; letter-spacing: -.01em; font-variant-numeric: tabular-nums; } .ldfigs small { color: var(--quiet); font-size: 13px; }
+.ldleft p { margin: 12px 0 0; font-size: 14px; line-height: 1.4; } .ldleft p > span { display: block; }
+.loaddlg label.ldempty { justify-content: center; min-height: 44px; margin: 10px 0 -8px; font-size: 16px; cursor: pointer; }
+.ldmiss { list-style: none; margin: 14px 0 0; padding: 0; text-align: left; } .ldmiss li { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-weight: 600; } .ldmiss li + li { border-top: .5px solid var(--srhair); } .ldmiss small { display: block; font-size: 14px; font-weight: 400; color: var(--quiet); }
+
+/* no 3D on this device */
+.loaddlg.flat .ldtags { display: none; }
+.ldflat { position: absolute; inset: calc(76px + var(--sa-top, 0px)) 12px 350px; display: flex; flex-wrap: wrap; gap: 20px; align-content: center; justify-content: center; overflow: auto; } .ldrow { padding: 14px 18px; border-radius: 24px; background: var(--card); text-align: center; } .ldrow small { display: block; margin-bottom: 10px; font-size: 14px; color: var(--quiet); } .ldrow > div { display: flex; gap: 14px; }
+.loaddlg .ldcell { display: block; padding: 4px; border-radius: 30px; } .ldcell .swatch { display: block; width: 44px; height: 44px; box-sizing: border-box; } .ldcell i { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: var(--quiet); } .ldcell.now { box-shadow: 0 0 0 2.5px var(--accent); } .ldcell.ok { box-shadow: 0 0 0 2.5px var(--ldgood); }
+
+@media (max-width: 600px) { .ldcard { bottom: calc(14px + var(--sa-bottom, 0px)); padding: 18px 18px 20px; border-radius: 30px; } .loaddlg h2 { font-size: 25px; } .ldway { font-size: 16px; gap: 8px; } }
+/* a phone on its side: the card stands beside the picture */
+@media (max-height: 520px) and (min-width: 600px) { .ldcard { left: auto; right: calc(14px + var(--sa-right, 0px)); bottom: 14px; translate: none; width: min(370px, 46%); max-height: calc(100% - 28px); padding: 16px 20px 18px; border-radius: 28px; } .loaddlg h2 { font-size: 22px; margin-bottom: 8px; } .loaddlg button.ldgo { min-height: 46px; margin-top: 12px; } .lddots:not(:empty) { margin-bottom: 10px; } }
+@media (prefers-reduced-transparency: reduce) { .loaddlg .srglass, .loaddlg button.ldpill { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }

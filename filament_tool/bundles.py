@@ -1,5 +1,5 @@
-"""The interface is written in many small files (static/js, static/film, static/css) and sent as app.js, film.js
-and style.css.
+"""The interface is written in many small files (static/js, static/film, static/css) and sent as app.js, film.js,
+style.css and, only when its window opens, loading.js and loading.css (putting in the spools).
 
 static/bundles.json lists the files in their order. They are only put one after the other: all of them share one scope, and
 in the styles a later rule wins over an earlier one.
@@ -47,7 +47,8 @@ def load(name: str) -> tuple:
 class Static(StaticFiles):
     """The folder static/, with the bundles in it as if they were files."""
 
-    KINDS = {"app.js": "text/javascript", "film.js": "text/javascript", "style.css": "text/css"}
+    KINDS = {"app.js": "text/javascript", "film.js": "text/javascript", "loading.js": "text/javascript",
+             "style.css": "text/css", "loading.css": "text/css"}
 
     def lookup_path(self, path: str):
         return super().lookup_path("bundles.json" if path in self.KINDS else path)

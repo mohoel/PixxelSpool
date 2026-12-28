@@ -1,7 +1,7 @@
 // Spools to put into the AMS for the next prints of the queue, all in one go (queueload.py)
-// The row in the queue card and its window: the AMS as it is to look. What stays is pale, what goes in stands in its color with a
-// ring, below it where it lies. It ticks itself off as soon as the AMS sees a spool. What the window asked for when it was opened
-// stays until it is closed, also when the queue changes meanwhile.
+// The row in the queue card and its window: first all of them to fetch, then the AMS in 3D, one spool after the other (the look and
+// the picture are those of js/loadscene.js and css/loading.css, loaded with the first opening). It ticks itself off as soon as the
+// AMS sees a spool. What the window asked for when it was opened stays until it is closed, also when the queue changes meanwhile.
 const loadSpool = (id) => allSpools().find((s) => s.id === id);
 const loadColor = (o) => { const cs = colsOf(o).map(cssCol); return cs.length ? `linear-gradient(90deg, ${cs.join(", ")})` : srBg(o) || "#c9c9c4"; };
 const loadFor = (n) => Lp(n, "For the next print", "For the next {0} prints");
@@ -14,27 +14,14 @@ function loadRow() {
 }
 let loadWin = null;
 const loadMe = Math.random().toString(36).slice(2);      // this page: closing its window leaves that of another device alone
-function openLoad() {
-  const ls = queueData?.load || []; if (!ls.length || loadWin) return;
-  const c = loadWin = { prints: ls.reduce((n, l) => n + l.prints, 0), said: null, busy: false, was: null,
-    put: ls.flatMap((l) => l.put.map((x) => ({ ...x, printer: l.printer, from: loadSpool(x.spool)?.slot_id || "", until: x.printing && l.until ? (queueData.at || Date.now()) + l.until * 6e4 : 0 }))) };
-  const w = c.win = winFrame("loaddlg", '<div class="ldbody"></div>', { x: true, back: true, name: loadTitle(c.put.length) });
-  c.outs = [...new Set(c.put.map((x) => x.out).filter(Boolean))];
-  loadDraw(); loadTell();
-  c.tick = setInterval(loadTell, 60000);       // the slots go on waiting while it is open
-  w.gone = () => 0;
-  w.then(() => { clearInterval(c.tick); loadWin = null; api("api/queue/load", { method: "POST", body: { slots: [], win: loadMe } }).catch(() => 0); loadQueue(); });
-  w.box.onclick = (e) => {
-    const slot = e.target.closest("[data-ldslot]"), back = e.target.closest("[data-ldback]");
-    if (slot) return loadSay([+slot.dataset.ldslot]);
-    if (back) { back.disabled = true; back.classList.add("on"); return orSay(api(`api/spools/${back.dataset.ldback}/return`, { method: "POST" }).then(refresh)); }
-    if (e.target.closest("[data-ldgo]")) { const open = loadOpen(); return open.length ? loadSay(open.map((x) => x.spool)) : w.close(); }
-  };
-}
 const loadIn = (x) => { const s = loadSpool(x.spool); return !!s?.ams_slot && (s.printer_id || "p1") === x.printer; };
-const loadOpen = () => loadWin.put.filter((x) => !loadIn(x));
 const loadBody = (xs) => xs.map(({ printer, entity, spool }) => ({ printer, entity, spool }));
 const loadTell = () => api("api/queue/load", { method: "POST", body: { slots: loadBody(loadGoes().filter((x) => !x.in)), win: loadMe } }).catch(() => 0);
+const loadTrays = () => { const ps = loadWin.pids; return (overview?.ams || []).filter((t) => ps.includes(t.printer) && /^bambu:\d+$/.test(t.entity)).sort((a, b) => ps.indexOf(a.printer) - ps.indexOf(b.printer)); };
+const loadGid = (x) => loadWin.pids.indexOf(x.printer) * 1000 + +String(x.entity).split(":")[1];      // the picture numbers the slots of all printers
+const loadTray = (x) => loadTrays().find((t) => t.printer === x.printer && t.entity === x.entity);
+const loadName = (s) => (s ? `${s.line} ${cname(s)}` : "");
+const loadNb = (s) => unbroken(s).replace(/ /g, "\u00a0");
 // where each one goes: one that went into another slot than planned stands there, the one planned for that slot takes its place
 function loadGoes() {
   const ts = overview?.ams || [], out = loadWin.put.map((x) => {
@@ -45,54 +32,149 @@ function loadGoes() {
   }
   return out;
 }
+// what is to be done for this one: the slot still prints ("busy"), another spool is to go ("out"), it goes "in", the printer reads it, or does not know it ("ask")
+function loadStage(x) {
+  const c = loadWin, t = loadTray(x), g = loadGid(x); if (!t || isEmptyTray(t)) return "in";
+  if (x.until > Date.now() && t.active !== false && t.spool?.id === x.out) return "busy";
+  if (c.out[g]) return "in";
+  return t.spool || !c.came[g] ? t.reading ? "reading" : "out" : t.reading || Date.now() - c.came[g] < 12000 ? "reading" : "ask";
+}
+async function openLoad() {
+  if (loadWin || !queueData?.load?.length || !await loadPart("loading") || loadWin) return;
+  const ls = queueData?.load || []; if (!ls.length) return;
+  const c = loadWin = { prints: ls.reduce((n, l) => n + l.prints, 0), pids: ls.map((l) => l.printer), out: {}, came: {}, later: [], tall: [0, 0], back: new Set(), at: null, flash: null, note: "", shown: "",
+    put: ls.flatMap((l) => l.put.map((x) => ({ ...x, printer: l.printer, until: x.printing && l.until ? (queueData.at || Date.now()) + l.until * 6e4 : 0 }))) };
+  c.begun = c.put.length < 2; c.done = new Set(loadGoes().filter((x) => x.in).map((x) => x.spool));
+  const name = L("Put in the spools"), w = c.win = winFrame("loaddlg loadqueue", `<div class="ldhalo" aria-hidden="true"></div><canvas aria-hidden="true"></canvas><div class="ldtags" aria-hidden="true"></div>
+    <div class="ldtop"><button type="button" class="ldpill srglass" data-ox aria-label="${esc(L("Close"))}">${icoSvg("x")}<span>${esc(name)}</span></button></div>
+    <div class="ldcard srglass"><div class="lddots"></div><div class="ldbody" aria-live="polite"></div></div>`, { layer: "loadwrap", back: true, name });
+  const cv = w.box.querySelector("canvas"), card = w.box.querySelector(".ldcard");
+  c.outs = [...new Set(c.put.map((x) => x.out).filter(Boolean))];
+  try { c.scene = Loading.scene(cv); } catch (e) { console.warn(e); }
+  if (c.scene) { c.scene.tags = loadPlace; c.scene.day(!isDark(), true); } else { w.box.classList.add("flat"); cv.remove(); }
+  const sized = new ResizeObserver(loadRoom), theme = new MutationObserver(() => c.scene?.day(!isDark())), seen = () => { if (!document.hidden) { c.scene?.wake(); loadDraw(); } };
+  sized.observe(w.box); sized.observe(card); theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] }); document.addEventListener("visibilitychange", seen);
+  loadDraw(); loadTell();
+  c.tick = [setInterval(loadTell, 60000), setInterval(loadDraw, 4000)];       // the slots go on waiting while it is open, and a print that ends frees one
+  w.gone = () => c.scene?.stop();
+  w.then(() => { c.tick.forEach(clearInterval); clearTimeout(c.next); sized.disconnect(); theme.disconnect(); document.removeEventListener("visibilitychange", seen); loadWin = null;
+    api("api/queue/load", { method: "POST", body: { slots: [], win: loadMe } }).catch(() => 0); loadQueue(); });
+  // the slot of another one tapped in the picture: that one comes first
+  const under = (e) => { if (!c.scene || !c.begun || !c.at || c.flash || e.target.closest(".ldcard, .ldtop")) return null; const r = w.box.getBoundingClientRect(), g = c.scene.hit(e.clientX - r.left, e.clientY - r.top); return g == null ? null : loadGoes().find((x) => !x.in && loadGid(x) === g && x.spool !== c.at) || null; };
+  w.box.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") w.box.style.cursor = under(e) ? "pointer" : ""; });
+  w.box.addEventListener("click", (e) => {
+    const x = under(e); if (x) { c.at = c.pick = x.spool; c.note = ""; return loadDraw(); }
+    const back = e.target.closest("[data-ldback]"), b = e.target.closest("[data-ld]");
+    if (back) { back.disabled = true; back.classList.add("on"); return orSay(api(`api/spools/${back.dataset.ldback}/return`, { method: "POST" }).then(refresh)); }
+    if (!b || b.disabled) return; const now = loadGoes().find((y) => y.spool === c.at), t = now && loadTray(now);
+    if (b.dataset.ld === "close") return w.close();
+    if (b.dataset.ld === "in") return loadSay([c.at]);
+    if (b.dataset.ld === "go") c.begun = true;
+    if (b.dataset.ld === "later") { c.later = [...c.later.filter((id) => id !== c.at), c.at]; c.at = c.pick = null; c.note = ""; }
+    if (b.dataset.ld === "out" && t) { if (!isExt(t) && t.occupied === true) c.note = L("The AMS still sees a spool there. Pull it all the way out."); else { c.out[loadGid(t)] = true; c.note = ""; } }
+    loadDraw();
+  });
+}
 async function loadSay(ids) {
   const c = loadWin; if (!c || c.busy) return;
-  c.busy = true; loadDraw();
+  c.busy = true; c.win.box.querySelectorAll("[data-ld]").forEach((b) => { b.disabled = true; });
   try {
     const all = loadGoes().filter((x) => !x.in), d = await api("api/queue/load", { method: "POST", body: { slots: loadBody(all.filter((x) => ids.includes(x.spool))), in: true, win: loadMe } });
     await refresh(); if (loadWin !== c) return;
-    c.said = d.waiting.length ? d.waiting : null;
+    const miss = d.waiting.length && loadGoes().find((x) => !x.in && d.waiting.includes(x.spool)); c.note = miss ? loadMiss(miss) : ""; if (miss) beep(false);
     loadTell();
   } catch (e) { toast(tr(e.message)); }
-  finally { if (loadWin === c) { c.busy = false; loadDraw(); const m = c.win.box.querySelector(".ldmiss"); if (m && !calmOn()) m.animate([0, -5, 5, -3, 3, 0].map((x) => ({ translate: `${x}px 0` })), 340); } }
+  finally { if (loadWin === c) { c.busy = false; c.win.box.querySelectorAll("[data-ld]").forEach((b) => { b.disabled = false; }); loadDraw(); } }
 }
 // said to be in, but it is not: what the AMS says about that slot
 function loadMiss(x) {
-  const t = (overview?.ams || []).find((y) => y.printer === x.printer && y.entity === x.entity), o = t && srRoll(t), at = t && traySlot(t.name, t.printer);
+  const t = loadTray(x), o = t && srRoll(t), at = t && traySlot(t.name, t.printer);
   if (!t || t.spool?.id === x.spool) return L("Not detected yet: {0}", cname(loadSpool(x.spool)));
   return o ? L("{0} holds another spool: {1}", at, t.spool ? cname(t.spool) : t.match ? cname(t.match) : t.type || "?") : L("The printer says {0} is still empty.", at);
 }
-function loadSlot(t, x, kind, many, all) {
-  const s = x && loadSpool(x.spool), o = s || srRoll(t), rest = s || t.spool ? restOf(s || t.spool) : null, pct = !o ? 0 : rest ? rest.pct ?? 100 : t.remain >= 0 ? t.remain : 100;
-  const now = x && !x.in && x.until > Date.now() && t.active !== false && srRoll(t) && t.spool?.id === x.out, no = kind === "lite" ? pageNo(t) : "";
-  const name = !o ? L("free") : s || t.spool ? cname(s || t.spool) : t.match ? cname(t.match) : t.type || "?", solo = !many;
-  const bar = `<span class="ldbar">${s ? `<i class="t" style="background:${loadColor(o)}"></i>` : ""}${o ? `<i style="height:${Math.max(5, Math.round(pct))}%;background:${loadColor(o)}"></i>` : ""}${no ? `<em${o && pct > 45 && (all || x && !now) ? ` style="${textOnSp(o.hex ? o : { hex: String(o.color || "#888888").slice(0, 7) })}"` : ""}>${no}</em>` : ""}${
-    now ? `<span class="ldclock">${icoSvg("clock")}${esc(fmtTime(new Date(x.until)))}</span>` : ""}</span>${x?.in ? `<svg class="ldok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10"/><path d="M5.5 10.2l3 3.2 6-6.4"/></svg>` : ""}`;
-  const text = `<span class="ldtext"><b>${esc(solo && s ? `${s.line} ${name}` : name)}</b>${x && !x.in && x.from ? `<span class="ldfrom">${esc(L("from {0}", x.from))}</span>` : ""}</span>`;
-  const cls = `ldslot${x ? x.in ? " in" : now ? " busy" : " open" : ""}`, say = `${traySlot(t.name, t.printer)}: ${name}${x && !x.in && x.from ? `, ${L("from {0}", x.from)}` : ""}`;
-  return x && !x.in ? `<button type="button" class="${cls}" data-ldslot="${x.spool}" data-k="${esc(t.printer + t.entity)}" aria-label="${esc(`${say}. ${L("Loaded")}`)}"><span class="ldwrap">${bar}</span>${text}</button>`
-    : `<div class="${cls}" data-k="${esc(t.printer + t.entity)}"><span class="ldwrap">${bar}</span>${text}</div>`;
+
+// ------------------------------------------------------------ the picture
+function loadUnits() {      // printer by printer, the ones at the left nozzle to the left; a holder beside the printer only when it is needed
+  const c = loadWin, goes = loadGoes(), by = new Map();
+  for (const t of loadTrays()) if (!isExt(t) || goes.some((x) => loadGid(x) === loadGid(t))) { const k = `${t.printer} ${isExt(t) ? t.name : unitOf(t)}`; by.set(k, [...(by.get(k) || []), t]); }
+  return [...by.values()].map((ts) => { const t = ts[0], ext = isExt(t), gids = ts.map(loadGid);
+    return { p: c.pids.indexOf(t.printer), ext, open: ext || t.kind === "lite", side: goes.find((x) => gids.includes(loadGid(x)) && x.side)?.side || 0, slots: gids.map((gid) => ({ gid })),
+      name: [c.pids.length > 1 ? t.printer_name : "", ext ? traySlot(t.name, t.printer) : traySlot(t.name, t.printer).split(" · ")[0]].filter(Boolean).join(" · ") }; })
+    .sort((a, b) => a.p - b.p || (a.side || 1.5) - (b.side || 1.5) || a.ext - b.ext);
 }
-function loadDraw() {
+const loadLook = (s, t) => s ? { key: "s" + s.id, hex: colsOf(s)[0] || s.hex, hex2: colsOf(s)[1], fill: (restOf(s)?.pct ?? 100) / 100 } : { key: `t${t.printer}${t.entity}${t.color}${t.tray_uuid || ""}`, hex: (t.color || "").slice(0, 7), fill: t.remain >= 0 ? t.remain / 100 : 1 };
+function loadPlace() {      // the names and numbers on the housings follow the picture
+  const c = loadWin; if (!c?.scene) return;
+  for (const e of c.win.box.querySelector(".ldtags").children) {
+    const u = e.dataset.unit, q = c.scene.at(u ?? e.dataset.gid, u ? "unit" : "slot"); if (!q) continue;
+    const of = c.units.find((x) => x.slots.some((y) => y.gid === +(u ?? e.dataset.gid))), n = u && of, small = of && c.scene.at(of.slots[0].gid, "unit").cm < (of.open ? 7.2 : 5.6);      // no room for numbers and name: the name alone
+    if (n) e.classList.toggle("short", q.cm * (n.slots.length * 7.9 + 3) < e.scrollWidth * (e.classList.contains("short") ? 2 : 1) + 6); else e.style.opacity = small ? 0 : 1;
+    e.style.transform = `translate(${q.x.toFixed(1)}px,${(n && small ? q.y - (n.open ? 1.3 : 2.1) * q.cm : q.y).toFixed(1)}px) translate(-50%,-50%) rotate(${q.slope.toFixed(4)}rad) scale(${n && small ? 0.86 : 1})`;
+  }
+  const h = c.scene.halo(), el = c.win.box.querySelector(".ldhalo"); el.classList.toggle("on", !!h); if (h) el.style.transform = `translate(${h.x.toFixed(1)}px,${h.y.toFixed(1)}px) scale(${Math.min(1.3, h.cm / 9.5).toFixed(3)})`;
+}
+// the picture fills what the card leaves free: beside it when the window is low. While the steps change it stays where it is, the highest card counts
+function loadRoom() {
+  const c = loadWin; if (!c?.scene) return;
+  const W = c.win.box.clientWidth, H = c.win.box.clientHeight, r = c.win.box.querySelector(".ldcard").getBoundingClientRect(), b = c.win.box.getBoundingClientRect(), step = !!c.at && c.begun, k = `${W}x${H}${step}`;
+  c.tall = [k, Math.max(c.tall[0] === k ? c.tall[1] : 0, Math.min(H * 0.62, H - (r.top - b.top)))];
+  Object.assign(c.scene.pad, r.left - b.left > W * 0.4 ? { l: 0, r: W - (r.left - b.left), t: 48, b: 8 } : { l: 0, r: 0, t: 80, b: c.tall[1] + 6 }); c.scene.wake();
+}
+function loadScene(goes, x, what) {
+  const c = loadWin, slots = {}, mark = {}, box = c.win.box, all = !x || !c.begun, no = (u, i) => (u.slots.length > 1 ? i + 1 : "");
+  c.units = loadUnits();
+  for (const t of loadTrays()) { const g = loadGid(t); if (!isEmptyTray(t) && !c.out[g]) slots[g] = loadLook(t.spool, t); }
+  for (const y of goes) { const g = loadGid(y); if (y.in) mark[g] = "ok"; else if (!c.begun || y.spool === x?.spool) mark[g] = "now"; }
+  const g = x && loadGid(x), s = x && loadSpool(x.spool), there = x && loadTray(x), nozzle = (u) => (u.side ? ` · ${esc(L(u.side === 1 ? "left nozzle" : "right nozzle"))}` : "");
+  if (!all && !x.in && s && ["reading", "ask"].includes(what)) slots[g] = loadLook(s);
+  if (!c.scene) {      // without 3D: the slots as a row of circles
+    let el = box.querySelector(".ldflat"); if (!el) { el = document.createElement("div"); el.className = "ldflat"; box.querySelector(".ldtags").before(el); }
+    return patchHtml(el, c.units.map((u) => `<div class="ldrow"><small>${esc(u.name)}${nozzle(u)}</small><div>${u.slots.map((y, i) => `<span class="ldcell ${mark[y.gid] || ""}">${slots[y.gid] ? sw(slots[y.gid].hex) : '<span class="swatch none"></span>'}<i>${no(u, i)}</i></span>`).join("")}</div></div>`).join(""));
+  }
+  c.scene.units(c.units);
+  patchHtml(box.querySelector(".ldtags"), c.units.map((u) => `${u.slots.map((y, i) => (no(u, i) ? `<span data-k="${y.gid}" data-gid="${y.gid}"${mark[y.gid] ? ' class="on"' : ""}>${no(u, i)}</span>` : "")).join("")}<span class="ldunit" data-k="u${u.slots[0].gid}" data-unit="${u.slots[0].gid}"><b>${esc(u.name)}</b>${nozzle(u)}</span>`).join(""));
+  c.scene.show({ slots, air: !all && what === "in" && there && s ? { gid: g, look: loadLook(s) } : null, lift: !all && what === "out" ? g : null, mark, eye: x ? g : undefined, all, dark: isDark() });
+  loadPlace();
+}
+
+// ------------------------------------------------------------ the card
+const loadWay = (a, b, first) => `<div class="ldway">${a ? `<span${first ? ' class="to"' : ""}>${esc(loadNb(a))}</span>` : ""}${a && b ? '<svg class="ldarrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' : ""}${b ? `<span${first ? "" : ' class="to"'}>${esc(loadNb(b))}</span>` : ""}</div>`;
+const LOAD_TICK = '<svg class="ldtick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7.5"/></svg>';
+function loadCard(goes, open, x, what) {
+  const c = loadWin, go = (act, label) => `<button type="button" class="ldgo" data-ld="${act}">${esc(label)}</button>`, at = (y) => { const t = loadTray(y); return t ? traySlot(t.name, t.printer) : tr(y.slot); }, of = (y) => (c.pids.length > 1 ? loadTray(y)?.printer_name || "" : "");
+  const shelf = (s) => (!s?.slot_id ? "" : c.win.box.clientWidth < 430 && LANG !== "de" ? unbroken(s.slot_id) : L("Slot {0}", unbroken(s.slot_id))), when = (y) => fmtTime(new Date(y.until));
+  if (!open.length && !c.flash) {
+    const back = c.outs.map(loadSpool).filter((s) => s && !s.ams_slot && !usedUp(s) && (s.needs_return || c.back.has(s.id))); c.back = new Set(back.map((s) => s.id));
+    return `<h2>${esc(L("All loaded"))}</h2><p class="sub">${esc(loadFor(c.prints))}</p>${back.length ? `<div class="ldlist">${back.map((s) => `<button type="button" class="ldback${s.needs_return ? "" : " on"}" data-ldback="${s.id}"${s.needs_return ? "" : " disabled"}>${sw(s)}<span class="grow">${s.slot_id ? L("{0} goes back to {1}", esc(cname(s)), `<b>${esc(unbroken(s.slot_id))}</b>`) : esc(L("{0} goes back into the storage", cname(s)))}</span><i class="ldcheck" aria-hidden="true">${icoSvg("tick")}</i></button>`).join("")}</div>` : ""}${go("close", L("Done"))}`;
+  }
+  if (!c.begun) return `<h2>${esc(loadTitle(open.length))}</h2><p class="sub">${esc(loadFor(c.prints))}</p><ul class="ldlist">${open.map((y) => { const s = loadSpool(y.spool), from = shelf(s); return `<li>${sw(s)}<span class="grow"><b>${esc(loadName(s))}</b><small>${esc(`${from ? from + " → " : ""}${[of(y), at(y)].filter(Boolean).join(" · ")}`)}</small></span></li>`; }).join("")}</ul>${go("go", L("Let's go"))}`;
+  const s = loadSpool(x.spool), t = loadTray(x), over = goes.length > 1 ? `<div class="ldover">${esc([L("Spool {0} of {1}", goes.filter((y) => y.in && y.spool !== x.spool).length + 1, goes.length), of(x)].filter(Boolean).join(" · "))}</div>` : "", head = `${over}<h2>${esc(loadName(s))}</h2>`;
+  if (c.flash) return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread done">${LOAD_TICK}<span>${esc(L("Recognized"))}</span></div>`;
+  const later = open.some((y) => y.spool !== x.spool && loadStage(y) !== "busy") ? `<button type="button" class="ldlink" data-ld="later">${esc(L("Later"))}</button>` : "", say = (text) => `<p class="sub" role="status">${esc(c.note || text)}</p>`;
+  if (what === "busy") return `${head}${loadWay(shelf(s), at(x))}<p class="sub">${esc(L("The print still needs this slot, until about {0}.", when(x)))}</p>${go("close", L("Close"))}`;
+  if (what === "out") { const o = t.spool || t.match, n = loadName(o); return `${over}<h2>${esc(o ? L("Take out {0}", n.length < 24 ? loadNb(n) : n) : L("Take out the spool"))}</h2>${loadWay(at(x), shelf(t.spool), true)}${say(L("It makes room for {0}.", loadName(s)))}${go("out", L("It is out"))}${later}`; }
+  if (what === "reading") return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread" role="status"><i class="ldspin"></i><span>${esc(L("The printer is reading the spool …"))}</span></div>`;
+  if (what === "ask") return `${head}${loadWay("", at(x))}${say(L("The printer does not recognize this spool. Is it the right one?"))}${go("in", L("Yes, take it over"))}${later}`;
+  return `${head}${loadWay(shelf(s), at(x))}${say(t && isExt(t) ? L("The holder has no sensor: tap when it hangs there.") : L("It ticks itself off as soon as the printer recognizes it."))}${go("in", L("It is in"))}${later}`;
+}
+async function loadDraw() {
   const c = loadWin; if (!c?.win.box.isConnected) return;
-  const goes = loadGoes(), open = goes.filter((x) => !x.in), ps = [...new Set(goes.map((x) => x.printer))], trays = (overview?.ams || []);
-  const units = ps.flatMap((pid) => {
-    const mine = trays.filter((t) => t.printer === pid), key = (t) => (isExt(t) ? t.name : unitOf(t)), many = new Set(mine.filter((t) => !isExt(t)).map(unitOf)).size > 1;
-    return [...new Set(mine.filter((t) => goes.some((x) => x.printer === pid && (x.entity === t.entity || x.was === t.entity))).map(key))].map((u) => {
-      const ts = mine.filter((t) => key(t) === u), ext = isExt(ts[0]), kind = ext ? "ext" : ts[0].kind || "ams", own = goes.find((x) => ts.some((t) => t.entity === x.entity && x.printer === pid));
-      const name = [ps.length > 1 ? ts[0].printer_name || mine[0].printer_name : "", ext ? traySlot(u, pid) : many ? tr(u) : PAGE_KIND[kind] || tr(u), !ext && own?.side ? L(own.side === 1 ? "left nozzle" : "right nozzle") : ""].filter(Boolean).join(" · ");
-      const at = (t) => loadSlot(t, goes.find((x) => x.printer === pid && x.entity === t.entity), kind, ts.length > 1, !open.length), list = kind === "lite" && ts.length === 4 ? [0, 3, 1, 2].map((i) => ts[i]) : ts;
-      return `<section class="ldunit${ts.length === 1 ? " one" : ""}${kind === "lite" && ts.length === 4 ? " lite" : ""}" data-k="${esc(pid + u)}"><h4>${esc(name)}</h4><div class="ldbars">${list.map(at).join("")}</div></section>`;
-    });
-  });
-  const back = c.outs.map(loadSpool).filter((s) => s && !s.ams_slot && !usedUp(s) && (s.needs_return || c.back?.has(s.id)));
-  c.back = new Set(back.map((s) => s.id));
-  if (c.said) c.said = c.said.filter((id) => open.some((x) => x.spool === id));
-  const miss = (c.said || []).map((id) => loadMiss(open.find((x) => x.spool === id)));
-  const title = !open.length ? L("All loaded") : open.length < goes.length ? Lp(open.length, "{0} more spool to load", "{0} more spools to load") : loadTitle(open.length);
-  patchHtml(c.win.box.querySelector(".ldbody"), `<h3 aria-live="polite">${esc(title)}</h3><p class="sub">${esc(loadFor(c.prints))}</p>
-    <div class="ldunits${open.length ? "" : " all"}">${units.join("")}</div>
-    ${back.map((s) => `<button type="button" class="ldback${s.needs_return ? "" : " on"}" data-k="b${s.id}" data-ldback="${s.id}"${s.needs_return ? "" : " disabled"}>${sw(s)}<span class="grow">${s.slot_id ? L("{0} goes back to {1}", esc(cname(s)), `<b>${esc(s.slot_id)}</b>`) : esc(L("{0} goes back into the storage", cname(s)))}</span><i class="ldcheck" aria-hidden="true">${icoSvg("tick")}</i></button>`).join("")}
-    ${miss.length ? `<p class="ldmiss" role="status">${miss.map(esc).join("<br>")}</p>` : ""}
-    <div class="ldfoot"><button type="button" class="primary ldgo" data-ldgo${c.busy ? " disabled" : ""}>${esc(open.length ? L("Loaded") : L("Done"))}</button></div>`);
+  for (const t of loadTrays()) { const g = loadGid(t); if (isEmptyTray(t)) { c.came[g] = 0; delete c.out[g]; } else if (c.came[g] === 0) c.came[g] = Date.now(); }
+  const goes = loadGoes().filter((x) => loadSpool(x.spool)), open = goes.filter((x) => !x.in), news = goes.filter((x) => x.in && !c.done.has(x.spool));
+  for (const x of news) c.done.add(x.spool); if (news.length) beep("place");
+  if (!c.flash && c.begun && news.some((x) => x.spool === c.at)) { c.flash = c.at; c.note = ""; c.next = setTimeout(() => { c.flash = c.at = c.pick = null; loadDraw(); }, 1500); }      // said for a moment, then the next one
+  if (!c.flash) {      // the one in question stays; those whose slot still prints come last
+    const last = (x) => (loadStage(x) === "busy" ? 1000 : 0) + c.later.indexOf(x.spool) + 1, next = open.slice().sort((a, b) => last(a) - last(b))[0], was = open.find((x) => x.spool === c.at);
+    const at = (was && (c.pick === was.spool || loadStage(was) !== "busy") ? was : next)?.spool ?? null; if (at !== c.at) c.note = ""; c.at = at;
+  }
+  const x = goes.find((y) => y.spool === c.at), what = x && !x.in ? loadStage(x) : "", now = `${c.at} ${what}`; if (now !== c.now) { if (c.now && c.now.split(" ")[1] !== "ask") c.note = ""; c.now = now; }
+  loadScene(goes, x, what);
+  const box = c.win.box, card = box.querySelector(".ldcard"), body = box.querySelector(".ldbody"), h = loadCard(goes, open, x, what);
+  patchHtml(box.querySelector(".lddots"), c.begun && goes.length > 1 ? goes.map((y) => `<span class="lddot${y.in ? " ok" : y.spool === c.at ? " now" : ""}" data-k="${y.spool}" title="${esc(loadName(loadSpool(y.spool)))}">${sw(loadSpool(y.spool))}${LOAD_TICK}</span>`).join("") : "");
+  if (h === c.shown) return;
+  // in one movement: the old text goes, the card finds its new height, the new text comes
+  const old = c.shown, from = card.offsetHeight, had = body.contains(document.activeElement); c.shown = h;
+  if (old && !calmOn()) { body.classList.add("swap"); await new Promise((r) => setTimeout(r, 130)); if (loadWin !== c || c.shown !== h) return; }
+  body.innerHTML = h; body.classList.remove("swap"); card.scrollTop = 0; const to = card.offsetHeight; if (old && !calmOn() && Math.abs(to - from) > 2) motion.run(card, [{ height: `${from}px` }, { height: `${to}px` }], motion.S.open);
+  loadRoom(); if (had || !old) body.querySelector(".ldgo")?.focus({ preventScroll: true, focusVisible: false });
 }

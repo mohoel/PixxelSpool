@@ -50,6 +50,17 @@ function drawPrintBtns() {
     };
   });
 }
+// a window with a bundle of its own (slicer.js and slicer.css, loading.js and loading.css): loaded when it is opened for the first time
+const partLoads = {};
+async function loadPart(name) {
+  const v = document.querySelector('script[src*="static/app.js"]')?.src.split("?")[1] || "";
+  partLoads[name] ||= new Promise((ok, no) => {
+    const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: `static/${name}.css?${v}` }), js = Object.assign(document.createElement("script"), { src: `static/${name}.js?${v}` });
+    css.onload = () => document.head.append(js); js.onload = ok; css.onerror = js.onerror = () => { delete partLoads[name]; no(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?"))); };
+    document.head.append(css);
+  });
+  try { await partLoads[name]; return true; } catch (e) { toast(e.message); return false; }
+}
 function drawProject() {
   $("#projclear").closest(".actions").hidden = !project.length;   // nothing to clear
   if (!products) return;
