@@ -79,14 +79,18 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   #strip :is(.srtool, .srprinter):not([aria-expanded="true"]):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } #strip .srprinter:hover .srring { transform: scale(1.06); }
 }
 
+@property --fade { syntax: "<length>"; inherits: false; initial-value: 66px; }
 /* ---- phones: every printer and the reader, always, also when the bar shrinks between the two round buttons */
 @media (max-width: 700px) {
+  /* the two bars never lie over each other on the way. Smaller: the tabs draw together first, then the printers sink between the round
+     buttons. Larger: the printers rise first, --after that the tabs spread out below them */
+  :root body { --after: .12s; --away: cubic-bezier(.3,.1,.1,1); --lift: .36s cubic-bezier(.2,.9,.3,1.08); }
   /* from below: --low the edge of the tab bar, --bar the bar, --floor what stands above it (card, toast, delivery bar) */
   :root body { --low: max(12px, calc(var(--sa-bottom) - 8px)); --bar: calc(var(--low) + 70px); --floor: calc(var(--bar) + 64px); }
   :root body.tabmin { --floor: calc(var(--low) + 70px); }
   .bellbody { max-height: min(70vh, 520px, calc(100dvh - var(--headh, 64px) - var(--bar) - 64px)); }      /* it ends above the bar instead of behind it */
   #stripbar { position: fixed; z-index: 24; box-sizing: border-box; left: 12px; right: 12px; bottom: var(--bar); height: 56px; border-radius: 99px; touch-action: pan-x; overflow: clip;
-    transition: left var(--spring-fly), right var(--spring-fly), bottom var(--spring-fly), height var(--spring-fly), opacity .2s, visibility .2s, transform var(--spring-fly); }
+    transition: left var(--spring-fly) var(--after), right var(--spring-fly) var(--after), bottom var(--lift), height var(--lift), opacity .2s, visibility .2s, transform var(--spring-fly); }
   #stripbar .srmark { left: 0; top: 5px; bottom: 5px; width: 46px; border-radius: 99px; transition: transform var(--spring-fly), width var(--spring-fly), opacity .22s; }
   #stripbar .srlist { position: relative; display: flex; align-items: stretch; gap: 2px; height: 100%; padding: 5px; box-sizing: border-box; border-radius: 99px; overflow-x: auto; overscroll-behavior: contain; }
   #stripbar .srprinter { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-start; padding: 0 4px; border-radius: 99px; text-align: left; min-width: 46px; transition: transform var(--spring-snap); }
@@ -110,15 +114,15 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   /* four and more: the rings only, the row scrolls */
   #stripbar.crowd .srprinter { flex: 1 0 46px; justify-content: center; } #stripbar.crowd .srtext { display: none; }
   #stripbar.crowd .srreader { position: sticky; right: 0; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
-  body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; }
+  body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; transition: left .22s var(--away), right .22s var(--away), bottom var(--lift) .13s, height var(--lift) .13s, opacity .2s, visibility .2s, transform var(--spring-fly); }
   body.tabmin #stripbar:not(.solo) .srtext { max-width: 0; margin-left: 0; opacity: 0; } body.tabmin #stripbar.solo .srdots { display: none; }
   /* a field of the page has the keyboard: Safari lifts the bars above it, there they covered the little that is left of the page (winKeys in js/dialogs.js) */
   :root body.keysup { --floor: 76px; } body.keysup :is(#tabbar, #stripfloor) { visibility: hidden; opacity: 0; } body.keysup::after { display: none; }
   body:is(.navopen, .selecting, .arranging, .handmove, .picking, .delivwait, .wizopen, .locked, .keysup) #stripbar { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px) scale(.96); }
   /* the page fades out below the two bars, no text shines through between them */
-  body::after { content: ""; position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: calc(var(--bar) + 84px); pointer-events: none; transition: height var(--spring-fly);
-    background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) 88px, var(--bg) 140px); }
+  body::after { content: ""; position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: calc(var(--bar) + 84px); pointer-events: none; --fade: 66px; transition: height var(--spring-fly), --fade var(--spring-fly);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) calc(100% - var(--low) - var(--fade)), var(--bg) calc(100% - var(--low) - 14px)); }      /* solid before it ends, else the page is cut off hard at #stripfloor */
   /* Safari carries the color of what stands at the edge on under its address bar: only of a real element, at least 10 px high */
   #stripfloor { position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: 12px; background-color: var(--bg); } body:is(.arranging, .wizopen) #stripfloor { display: none; }
-  body.tabmin::after { height: calc(var(--low) + 96px); } body:is(.arranging, .wizopen)::after { display: none; }
+  body.tabmin::after { height: calc(var(--low) + 96px); --fade: 30px; } body:is(.arranging, .wizopen)::after { display: none; }
 }

@@ -13,14 +13,14 @@
   /* the tabs keep their width while the capsule shrinks (they were squeezed together before): their width comes
      from the screen, not from the capsule. 104px = margins 24 + "More" and gap 70 + padding 8 + border 2 */
   #tabbar .tabcap { flex: none; width: calc(100% - 70px); display: flex; align-items: stretch; padding: 4px; border-radius: 99px; overflow: hidden;
-    transition: width .46s cubic-bezier(.3,1.15,.5,1); }
+    transition: width .4s cubic-bezier(.3,1.15,.5,1) var(--after); }
   #tabbar .tabcap > button { flex: 0 0 calc((100vw - 104px) / var(--tabn, 3)); flex-basis: calc((100cqw - 80px) / var(--tabn, 3)); min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     margin: 0; padding: 0 2px; border: 0; border-radius: 99px; background: none; box-shadow: none; position: relative; z-index: 1; overflow: hidden;
     color: var(--ink); font-size: 10.5px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em;
-    transition: color .25s, opacity .22s .16s, transform .46s cubic-bezier(.3,1.15,.5,1); }   /* fade in once the active tab glided past */
-  #tabbar .tabcap > button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .18s .12s; }
+    transition: color .25s, opacity .22s .24s, transform .4s cubic-bezier(.3,1.15,.5,1) var(--after); }   /* fade in once the active tab glided past */
+  #tabbar .tabcap > button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity .18s .22s; }
   @media (max-width: 374px) { #tabbar .tabcap > button span { letter-spacing: -.035em; } }      /* "Imprimante" on a narrow phone */
-  #tabbar .tabcap > button .ico { transition: transform .46s cubic-bezier(.3,1.15,.5,1); }
+  #tabbar .tabcap > button .ico { transition: transform .4s cubic-bezier(.3,1.15,.5,1) var(--after); }
   #tabbar .tabcap > button.on { color: var(--accent-ink); }
   #tabbar .tabcap > button:active { transform: scale(.94); }
   #tabbar .ico { width: 24px; height: 24px; }
@@ -42,6 +42,7 @@
   body:not(.navopen, .cardopen) .tabbar { transition: z-index 0s .2s; } body.navopen .tabbar { z-index: 31; }      /* stays above the dimming while that clears up */
   body.navopen #tabbar .tabcap { opacity: .55; pointer-events: none; }
   /* shrunk while scrolling down: only the active tab, without its label */
+  body.tabmin #tabbar :is(.tabcap, .tabcap > button.on, .tabcap > button .ico) { transition-duration: .22s; transition-timing-function: var(--away); transition-delay: 0s; }
   body.tabmin #tabbar .tabcap { width: 62px; }
   body.tabmin #tabbar .tabcap > button:not(.on) { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .14s, visibility 0s linear .14s; }   /* hidden: no focus, not read out */
   body.tabmin #tabbar .tabcap > button.on { transform: translateX(var(--tabminx, 0px)); }   /* glides to the middle of the small capsule */
