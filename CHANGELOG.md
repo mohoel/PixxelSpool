@@ -54,7 +54,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Orders:** the statistics show the same sum as the order (cents were lost to rounding), the day and the number can be corrected in one go, and a color you noted three times counts down when one of them joins an order.
 - **Tidying up without a reserve:** with a color twice in the storage, dragging another spool onto its slot led to a plan that could not be carried out.
 - **Small things:** Decimal commas in the weights of your own brands and in the scan pause, Enter in the password fields, the AMS mark no longer covers the color number, and print files with a line break in their name.
-- **Bars on the iPhone:** While scrolling, the menu bar and the bar with your printers no longer slide over each other, and header and bars no longer jump when you change direction.
+- **Bars on the iPhone:** While scrolling, the menu bar and the bar with your printers no longer slide over each other, and header and bars no longer jump when you change direction. Scroll up and the bar is back at once.
 - **Grams and costs on phones:** In a print’s card they no longer break into two lines.
 - **Page on a computer:** It no longer becomes wider than the window for a moment when a card opens at the left.
 - **Escape and explanations:** Escape closes an open explanation (ⓘ) first, not the whole window.

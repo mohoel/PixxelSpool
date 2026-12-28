@@ -54,7 +54,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Bestellungen:** Die Statistik zeigt dieselbe Summe wie die Bestellung (beim Runden gingen Cent verloren), Tag und Anzahl lassen sich in einem Schritt berichtigen, und eine dreifach vorgemerkte Farbe zählt herunter, wenn eine Rolle davon zu einer Bestellung kommt.
 - **Aufräumen ohne Reserve:** Lag eine Farbe doppelt im Lager und hast du eine andere Rolle auf ihren Platz gezogen, ließ sich der Plan nicht ausführen.
 - **Kleinigkeiten:** Komma in den Gewichten eigener Marken und in der Scan-Pause, Enter in den Kennwortfeldern, die AMS-Marke verdeckt die Farbnummer nicht mehr, und Druckdateien mit Zeilenumbruch im Namen.
-- **Leisten am iPhone:** Beim Scrollen schieben sich die Menüleiste und die Leiste mit den Druckern nicht mehr übereinander, und Kopfzeile und Leisten springen nicht mehr, wenn du die Richtung wechselst.
+- **Leisten am iPhone:** Beim Scrollen schieben sich die Menüleiste und die Leiste mit den Druckern nicht mehr übereinander, und Kopfzeile und Leisten springen nicht mehr, wenn du die Richtung wechselst. Scrollst du hoch, ist die Leiste sofort wieder da.
 - **Gramm und Kosten am Handy:** In der Karte eines Drucks brechen sie nicht mehr in zwei Zeilen um.
 - **Seite am Computer:** Sie wird nicht mehr kurz breiter als das Fenster, wenn links eine Karte aufgeht.
 - **Escape und Erklärungen:** Escape schließt zuerst eine offene Erklärung (ⓘ) und nicht gleich das ganze Fenster.

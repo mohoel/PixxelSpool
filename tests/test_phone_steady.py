@@ -91,6 +91,29 @@ if got is not None:
 css = (STATIC / "css" / "strip.css").read_text(encoding="utf-8")
 ok("the bars take turns", "--after:" in css and re.search(r"body\.tabmin #stripbar \{[^}]*bottom var\(--lift\) \.1\ds", css) and "var(--after)" in (STATIC / "css" / "phonebar.css").read_text(encoding="utf-8"))
 
+# scrolling up brings the bar back at once: with the finger, and also when the page is caught while it still rolls (Safari sends no touches
+# then). It once asked for the finger of the swipe before and stayed small all the way up
+got = js("tabmin", """
+var on = {}, addEventListener = (n, f) => { on[n] = f; }, small = false, tabMin = (x) => { small = x; }, tabbarOn = () => true, moveBarKnob = () => {}, clock = 0, performance = { now: () => clock }, window = {};
+var scrollY = 0, innerHeight = 800, document = { documentElement: { scrollHeight: 3000 } }, main = { closest: (q) => q === "main" }, sheet = { closest: () => null };
+var to = (y) => { scrollY = y; clock += 16; on.scroll(); }, finger = (n, x, y, target) => { clock += 16; on[n]({ touches: [{ clientX: x, clientY: y }], target }); };
+""" + part("js/nav.js", "{ let lastY = scrollY", "// also planned moves in the sort mode") + """
+finger("touchstart", 100, 600, main); finger("touchmove", 100, 500, main); to(500); to(560); out.down = small;
+to(556); to(550); out.caught = small;                                            // no touch at all: the page was caught
+to(600); to(700); finger("touchstart", 100, 500, main); finger("touchmove", 100, 508, main); out.finger = small;
+to(740); out.late = small; clock += 500; to(800); to(860); out.again = small;     // a report from before does not shrink it, scrolling on does
+finger("touchstart", 100, 500, main); finger("touchmove", 160, 508, main); out.aside = small;
+finger("touchstart", 100, 500, sheet); finger("touchmove", 100, 540, sheet); out.sheet = small;
+to(2200); to(2260); to(2200); to(2150); out.spring = small;
+""")
+if got is not None:
+    ok("scrolling down makes it small", got.get("down") is True, got)
+    ok("caught while it rolls and pulled down: back after a few pixels", got.get("caught") is False, got)
+    ok("the finger alone brings it back", got.get("finger") is False and got.get("late") is False, got)
+    ok("scrolling on makes it small again", got.get("again") is True, got)
+    ok("a swipe to the side or in a window does not", got.get("aside") is True and got.get("sheet") is True, got)
+    ok("nor the spring at the end of the page", got.get("spring") is True, got)
+
 # start at a set time: a note makes the window higher, that lifted the wheels under the finger
 got = js("plan", """
 var timers = [], setTimeout = (f) => timers.push(f), clearTimeout = (n) => { timers[n - 1] = null; }, turned = 0, box = { offsetHeight: 0, marginTop: "0px" }, shown = "", L = (t) => t, esc = (t) => t, PLAN_ICO = {};
