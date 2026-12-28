@@ -16,6 +16,7 @@ import urllib.request
 from typing import Optional
 
 from . import db
+from .informal import du
 
 log = logging.getLogger(__name__)
 
@@ -200,9 +201,15 @@ _KEEP = re.compile(r"fire|flame|extinguish|smoke|overheat|filament cutter|foreig
                    r"drying|loading/unloading process", re.I)
 
 
+def _say(texts: dict, sec: str, ecode: str, lang: str) -> str:
+    text = texts[sec].get(ecode, "")
+    return du(text) if lang == "de" else text       # Bambu Lab says "Sie", PixxelSpool never does
+
+
 def text_of(ecode: str, dev: str, lang: str) -> str:
     """The text of one code in this language ("" while the list is still loading)."""
-    return _texts(dev, LANGS.get(lang, "en"))["hms" if len(ecode) == 16 else "err"].get(ecode, "")
+    lang = LANGS.get(lang, "en")
+    return _say(_texts(dev, lang), "hms" if len(ecode) == 16 else "err", ecode, lang)
 
 
 def for_tool(ecode: str, dev: str) -> bool:
@@ -322,7 +329,7 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
         if ecode in seen or _tool_msg(en, "hms", ecode):
             continue
         seen.add(ecode)
-        text, level = t["hms"].get(ecode, ""), LEVEL.get(code >> 16, "bad")
+        text, level = _say(t, "hms", ecode, lang), LEVEL.get(code >> 16, "bad")
         # #110: no text and only "common"/"info": the printer itself does not show these (e.g. network codes)
         out.append({"code": "_".join(ecode[i:i + 4] for i in range(0, 16, 4)), "ecode": ecode,
                     "text": text, "level": "info" if by_hand(ecode) else level, "area": AREA.get(ecode[:2], ""),
@@ -337,7 +344,7 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
         if _tool_msg(en, "err", ecode):
             pass
         elif not any(e["ecode"].startswith(ecode[:4]) and e["ecode"].endswith(ecode[4:]) for e in out):
-            out.append({"code": f"{ecode[:4]}_{ecode[4:]}", "ecode": ecode, "text": t["err"].get(ecode, ""),
+            out.append({"code": f"{ecode[:4]}_{ecode[4:]}", "ecode": ecode, "text": _say(t, "err", ecode, lang),
                         "level": "info" if by_hand(ecode) else "bad", "area": AREA.get(ecode[:2], ""), "quiet": False,
                         "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
     out = _once(out)
