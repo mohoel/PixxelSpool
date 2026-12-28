@@ -135,10 +135,10 @@ function loadPlace() {      // the signs with the names float before the housing
 function loadRoom() {
   const c = loadWin; if (!c) return;
   const W = c.win.box.clientWidth, H = c.win.box.clientHeight, card = c.win.box.querySelector(".ldcard"), r = card.getBoundingClientRect(), b = c.win.box.getBoundingClientRect(), k = `${W}x${H}${!!c.step}`;
-  c.tall = [k, Math.max(c.tall[0] === k ? c.tall[1] : 0, Math.min(H * 0.62, b.bottom - r.bottom + (c.high && card.getAnimations().length ? c.high : r.height)))];      // while it finds its new height, that one counts
-  const beside = r.left - b.left > W * 0.4, top = 76 + (W <= 700 && document.body.classList.contains("demoing") ? 34 : 0);      // in a preview its sign stands above the title (demos.css)
+  const beside = r.left - b.left > W * 0.4, top = 76 + demoTop();
+  c.tall = [k, Math.max(c.tall[0] === k ? c.tall[1] : 0, Math.min(c.step ? H - top - 90 : H * 0.62, b.bottom - r.bottom + (c.high && card.getAnimations().length ? c.high : r.height)))];      // while it finds its new height, that one counts
   Object.assign(c.flat.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 76, b: 14 } : { l: 0, r: 0, t: top, b: c.tall[1] + 16 }); c.flat.fit(); if (!c.scene) return;
-  Object.assign(c.scene.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 48, b: 26 } : { l: 0, r: 0, t: 72, b: c.tall[1] + 28 }); c.scene.wake();
+  Object.assign(c.scene.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 48, b: 26 } : { l: 0, r: 0, t: top - 4, b: c.tall[1] + 28 }); c.scene.wake();
 }
 function loadScene(goes, x, what) {
   const c = loadWin, slots = {}, mark = {}, box = c.win.box, all = !x || !c.begun, no = (u, i) => (u.slots.length > 1 ? i + 1 : "");

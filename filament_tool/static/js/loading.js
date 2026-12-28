@@ -132,8 +132,8 @@
     // the picture fills what the card leaves free: beside it when the window is low
     const room = () => { const W = w.box.clientWidth, H = w.box.clientHeight, r = card.getBoundingClientRect(), b = w.box.getBoundingClientRect(), beside = r.left - b.left > W * 0.4;
       tall = [W + H, Math.max(tall[0] === W + H && at ? tall[1] : 0, H - (r.top - b.top))];      // of all steps the highest card counts: the picture stays where it is while they change
-      Object.assign(flat.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 76, b: 14 } : { l: 0, r: 0, t: 76, b: (picking && W < 600 ? H - (r.top - b.top) : tall[1]) + 16 }); flat.fit(); if (!scene) return;
-      Object.assign(scene.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 48, b: 26 } : { l: 0, r: 0, t: 72, b: tall[1] + 28 }); scene.wake(); };
+      Object.assign(flat.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 76, b: 14 } : { l: 0, r: 0, t: 76 + demoTop(), b: (picking && W < 600 ? H - (r.top - b.top) : tall[1]) + 16 }); flat.fit(); if (!scene) return;
+      Object.assign(scene.pad, beside ? { l: 0, r: W - (r.left - b.left), t: 48, b: 26 } : { l: 0, r: 0, t: 72 + demoTop(), b: tall[1] + 28 }); scene.wake(); };
 
     // ------------------------------------------------------------ the card
     const way = (a, b, first) => `<div class="ldway"><span${first ? ' class="to"' : ""}>${esc(whole(a))}</span>${ARROW}<span${first ? "" : ' class="to"'}>${esc(whole(b))}</span></div>`;

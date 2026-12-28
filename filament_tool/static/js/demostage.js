@@ -145,3 +145,5 @@ function demoQueue(world, { hint = "", added, closed } = {}) {
   say(hint); loadQueue();
   return { win, box, say };
 }
+// on a phone the sign of an example stands above the title of "Put in the spools" (demos.css): that much less room below it
+const demoTop = () => (innerWidth <= 700 && document.body.classList.contains("demoing") ? 34 : 0);

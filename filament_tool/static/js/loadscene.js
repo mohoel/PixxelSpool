@@ -143,7 +143,7 @@ Loading.scene = (cv) => {
   }
   // where the eye goes: the unit in question with its neighbors, or all that this print uses
   function goal() {
-    const w = cv.clientWidth || 1, h = cv.clientHeight || 1, fw = Math.max(0.3, (w - pad.l - pad.r) / w), fh = Math.max(0.3, (h - pad.t - pad.b) / h), k = 1 / (2 * Math.tan(FOV / 2)), a = w / h, u = !whole && byGid[focus]?.u;
+    const w = cv.clientWidth || 1, h = cv.clientHeight || 1, fw = Math.max(0.3, (w - pad.l - pad.r) / w), fh = Math.max(0.16, (h - pad.t - pad.b) / h), k = 1 / (2 * Math.tan(FOV / 2)), a = w / h, u = !whole && byGid[focus]?.u;
     if (!u) { const use = units.filter((x) => x.slots.some((s) => marks[s.gid])), l = !use.length || units.at(-1).x + units.at(-1).hx - units[0].x + units[0].hx < 100 ? units : use; if (!l.length) return cam;
       const x0 = Math.min(...l.map((x) => x.x - x.hx)), x1 = Math.max(...l.map((x) => x.x + x.hx)); return { x: (x0 + x1) / 2, y: 10.5, d: Math.max((x1 - x0 + 8) / (a * fw), 34 / fh) * k + 12, p: 0.34, w: 0 }; }
     if (fit) { const l = units.filter((x) => x.slots.some((s) => fit.includes(s.gid))), x0 = l[0].x - l[0].hx, x1 = l.at(-1).x + l.at(-1).hx; if (l.length > 1) return { x: (x0 + x1) / 2, y: 20.4, d: Math.max((x1 - x0 + 5) / (a * fw), 49.5 / fh) * k + 10, p: 0.32, w: 0 }; }

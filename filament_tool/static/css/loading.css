@@ -82,6 +82,14 @@
 @media (prefers-reduced-motion: reduce) { .ldbar.in .ldtube i { animation: none; opacity: .7; } }
 
 @media (max-width: 600px) { .ldcard { bottom: calc(14px + var(--sa-bottom, 0px)); padding: 18px 18px 20px; border-radius: 30px; } .loaddlg h2 { font-size: 25px; } .ldway { font-size: 16px; gap: 8px; } }
+/* low and narrow (the outer screen of an iPhone Duo, an iPhone SE in Safari): a flat card, so that the AMS has room above it */
+@media (max-height: 640px) and (max-width: 599px) {
+  .ldcard { padding: 15px 18px 16px; border-radius: 28px; } .loaddlg h2 { font-size: 22px; margin: 2px 0 8px; } .ldway { font-size: 15px; } .ldway span { padding: 5px 12px; } .loaddlg :is(p.sub, p.ldwarn) { margin-top: 8px; font-size: 14px; line-height: 1.35; }
+  .lddot, .lddot .swatch { width: 20px; height: 20px; } .lddots { gap: 12px; } .lddots:not(:empty) { margin: 2px 0 8px; } .lddot .ldtick { width: 15px; height: 15px; }
+  .lddots:not(:empty):has(+ .ldbody .ldover) { float: left; margin: 2px 12px 8px 4px; } .lddots:not(:empty) + .ldbody .ldover { min-height: 24px; line-height: 24px; text-align: right; } .loaddlg h2 { clear: both; }
+  .loaddlg button.ldgo, .ldread { min-height: 46px; margin-top: 12px; } .loaddlg button.ldgo { font-size: 17px; } .loaddlg button.ldlink { min-height: 40px; margin: 3px 0 -10px; }
+  .loaddlg button.ldgo:has(+ .ldlink[data-ld="later"]) { display: inline-block; width: calc(100% - 104px); vertical-align: middle; } .loaddlg .ldgo + .ldlink[data-ld="later"] { width: 100px; min-height: 46px; margin: 12px 0 0 4px; padding: 0 4px; vertical-align: middle; }
+}
 /* a phone on its side: the card stands beside the picture */
 @media (max-height: 520px) and (min-width: 600px) { .ldmode { right: calc(min(370px, 46%) + 28px + var(--sa-right, 0px)); } .ldtop { max-width: calc(54% - 184px); } .ldcard { left: auto; right: calc(14px + var(--sa-right, 0px)); bottom: 14px; translate: none; width: min(370px, 46%); max-height: calc(100% - 28px); padding: 16px 20px 18px; border-radius: 28px; } .loaddlg h2 { font-size: 22px; margin-bottom: 8px; } .loaddlg button.ldgo { min-height: 46px; margin-top: 12px; } .lddots:not(:empty) { margin-bottom: 10px; } }
 @media (prefers-reduced-transparency: reduce) { .loaddlg .srglass, .loaddlg button.ldpill { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; } }
