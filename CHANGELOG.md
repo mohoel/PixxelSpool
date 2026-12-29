@@ -8,7 +8,7 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [1.5.1] – unreleased
+## [1.5.1] – 2026-12-29
 
 ### Added
 - **Medals:** 49 of them for what you print, your prints so far included. 16 are secret until you have them. They are at the top of the statistics. The bell tells you about each new one, your phone too if you like (Options, off at first).

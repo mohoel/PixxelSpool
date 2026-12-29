@@ -8,7 +8,7 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [1.5.1] – unveröffentlicht
+## [1.5.1] – 2026-12-29
 
 ### Neu
 - **Medaillen:** 49 Stück für das, was du druckst, auch für deine bisherigen Drucke. 16 sind geheim, bis du sie hast. Du findest sie oben in der Statistik. Jede neue meldet die Glocke, auf Wunsch auch dein Handy (Optionen, ab Werk aus).
