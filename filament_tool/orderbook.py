@@ -6,7 +6,8 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import billing, brands, claims, creditbook, db, settings, shoplist, spareparts, suppliers
+from . import actions, billing, brands, claims, creditbook, db, settings, shoplist, spareparts, suppliers
+from .logic import InventoryError
 
 
 def is_day(v) -> bool:
@@ -809,14 +810,44 @@ def deleted(conn: sqlite3.Connection, rows: list, replace: Optional[bool] = None
         not_come(conn, again)
 
 
-def came_in(oid: str, pid: int, parcel: str) -> None:
+def came_in(oid: str, pid: int, parcel: str, n: int = 1) -> None:
     """A spool was scanned out of this parcel (delivery scan): of a color split over parcels it is this one's, whichever was shipped first."""
     with settings._lock:
         lst = [dict(e) for e in settings.load().get("shop_list") or []]
         e = next((e for e in lst if e.get("id") == pid and (e.get("order") or "") == oid and parcel in shoplist.split_of(e)), None)
         if e and len(shoplist.split_of(e)) + (sum(shoplist.split_of(e).values()) < int(e.get("qty") or 1)) > 1:
-            e["came"] = {**(e.get("came") or {}), parcel: int((e.get("came") or {}).get(parcel) or 0) + 1}
+            e["came"] = {**(e.get("came") or {}), parcel: max(0, int((e.get("came") or {}).get(parcel) or 0) + n)}
             settings.save({"shop_list": lst})
+
+
+def unpack(conn: sqlite3.Connection, oid: str, items: list, parcel: str = "", reserve: bool = False) -> tuple:
+    """Spools of an order that are here, ticked off without a scan: [{"id": color, "qty"}]. Stored like ones added by hand, so a
+    later scan links the tag to them; never more than the order still waits for. Returns (spools, why the others have no place)."""
+    out = []
+    for x in items:
+        pid = int(x["id"])
+        for _ in range(max(1, min(99, int(x.get("qty") or 1)))):
+            if not next_order(conn, pid, oid):
+                break
+            try:
+                out.append(actions.add_manual(conn, pid, reserve, None, True, oid))
+            except InventoryError as e:
+                return out, str(e)
+            if parcel:
+                came_in(oid, pid, parcel)
+    return out, ""
+
+
+def unpack_undo(conn: sqlite3.Connection, oid: str, ids: list, parcel: str = "") -> int:
+    """Ticked off by mistake: as if they never came. Only those still without a tag and never opened."""
+    rows = [dict(r) for i in ids for r in conn.execute(
+        "SELECT * FROM spools WHERE id = ? AND order_id = ? AND tray_uid IS NULL AND opened_at IS NULL AND ams_slot IS NULL AND status = 'stored'", (int(i), oid))]
+    for r in rows:
+        actions.delete_spool(conn, r["id"])
+        if parcel:
+            came_in(oid, r["product_id"], parcel, -1)
+    not_come(conn, rows)
+    return len(rows)
 
 
 @settings.changes

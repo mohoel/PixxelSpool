@@ -422,6 +422,18 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
     return {"done": done, "skipped": skipped}
 
 
+def add_several(conn: sqlite3.Connection, product_id: int, n: int, *args) -> list:
+    """Several spools of one color added by hand. Once the order named has all of its own, the others came with none."""
+    from . import orderbook
+    reserve, price, from_order, order = args
+    out = []
+    for _ in range(n):
+        if out and from_order and not orderbook.next_order(conn, product_id, order):
+            from_order, order = False, None
+        out.append(add_manual(conn, product_id, reserve, price, from_order, order))
+    return out
+
+
 def add_manual(conn: sqlite3.Connection, product_id: int, reserve: bool = False, price: Optional[float] = None,
                from_order: Optional[bool] = None, order: Optional[str] = None) -> dict:
     """Add a spool without scanning (e.g. still sealed in foil). When it is scanned later, handle_scan links

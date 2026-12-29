@@ -244,6 +244,23 @@ def order_parcel(oid: str, payload: dict = Body({})):
     return {"ok": True}
 
 
+@router.post("/api/orders/{oid}/unpack")
+def order_unpack(oid: str, payload: dict = Body({})):
+    """Spools that are here, ticked off by hand while unpacking: {"items": [{"id": color, "qty"}], "parcel", "reserve"};
+    "undo": the numbers of spools ticked off by mistake. Returns {"spools", "msg": why some of them have no place}."""
+    oid, parcel = oid[:20], str(payload.get("parcel") or "")[:40]
+    with db.session(write=True) as conn:
+        if payload.get("undo"):
+            out = {"undone": orderbook.unpack_undo(conn, oid, list(payload["undo"])[:200], parcel)}
+        else:
+            sp, msg = orderbook.unpack(conn, oid, list(payload.get("items") or [])[:200], parcel, bool(payload.get("reserve")))
+            if msg and not sp:
+                raise logic.InventoryError(msg)
+            out = {"spools": sp, "msg": msg}
+    broadcast({"type": "changed"})
+    return out
+
+
 @router.post("/api/orders/{oid}/arrived")
 def order_arrived(oid: str, payload: dict = Body({})):
     try:

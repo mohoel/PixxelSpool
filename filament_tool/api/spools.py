@@ -505,14 +505,15 @@ def spools_bulk_undo(payload: dict = Body()):
 
 @router.post("/api/spools/manual")
 def add_manual(request: Request, payload: dict = Body()):
-    """A spool added by hand. "sticker": {"uid", "from"}: the sticker of a used-up spool (from) is on this one now."""
+    """A spool added by hand; "count": several of this color ("all": their numbers and slots). "sticker": {"uid", "from"}: the sticker of a used-up spool (from) is on this one now."""
     st = payload.get("sticker") if isinstance(payload.get("sticker"), dict) else None
     uid = str(st.get("uid") or "").upper() if st else ""
     with db.session(write=True) as conn:
         link = scanning.free_sticker(conn, int(st["from"]), uid) if st else ""
-        fo = payload.get("from_order")
-        sp = actions.add_manual(conn, int(payload["product_id"]), bool(payload.get("reserve")), brands._price(payload.get("price")),
-                                fo if isinstance(fo, bool) else None, order_arg(payload))
+        fo, n = payload.get("from_order"), 1 if st else max(1, min(50, int(payload.get("count") or 1)))
+        new = actions.add_several(conn, int(payload["product_id"]), n, bool(payload.get("reserve")), brands._price(payload.get("price")),
+                                  fo if isinstance(fo, bool) else None, order_arg(payload))
+        sp = {**new[0], "all": [{"id": x["id"], "slot_id": x["slot_id"]} for x in new]}
         if st:
             sp = scanning.link_plain(conn, sp["id"], {"uid": uid, "tray_uid": "NFC-" + uid})
             if link:        # until its own is written, a phone finds the new spool by the old link (stickers.went_to)

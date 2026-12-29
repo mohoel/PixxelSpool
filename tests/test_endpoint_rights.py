@@ -154,6 +154,7 @@ OWNER = """
 /api/orders/{oid}/invoice DELETE GET POST
 /api/orders/{oid}/lines GET
 /api/orders/{oid}/parcel POST
+/api/orders/{oid}/unpack POST
 /api/overview GET
 /api/parcels POST
 /api/parts GET POST

@@ -161,6 +161,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       </div>
       <div class="optcard">
         <div class="optrow"><span>Where<small class="ohint">Automatic: a fixed slot if the color isn't in the storage yet, otherwise the reserve</small></span><div class="seg on-always" id="manWhere"><button type="button" data-mw="auto" class="on">Automatic</button><button type="button" data-mw="reserve">Reserve</button></div></div>
+        <div class="optrow" id="manCount"><span>Number of spools</span><span class="cestep mancnt"><button type="button" data-mn="-1" aria-label="Fewer">−</button><input type="text" id="manN" inputmode="numeric" maxlength="2" value="1" aria-label="Number of spools"><button type="button" data-mn="1" aria-label="More">+</button></span></div>
         <label class="optrow"><span>Price (optional)</span><span class="inline"><input type="text" id="manPrice" inputmode="decimal" data-money placeholder="e.g. 15.99"> <span class="cursym">€</span></span></label>
       </div>
       <div class="actions"><button class="primary" id="manAdd">Add</button></div>

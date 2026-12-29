@@ -50,6 +50,7 @@ async function manOpen(s, stick) {
 }
 function manFor() {       // opened in any other way: a spool without a sticker, as ever
   manStick = manNext; manNext = null;
+  $("#manCount").hidden = !!manStick; $("#manN").value = 1;
   $("#manhint").hidden = !!manStick; $("#manstick").hidden = !manStick;
   $("#manstick").textContent = manStick ? L("The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.", manStick.from) : "";
 }
@@ -60,6 +61,7 @@ $("#manBrand").onchange = (e) => {
 $("#manLine").onchange = fillManColors;
 $("#mandots").onclick = (e) => { const b = e.target.closest("[data-mc]"); if (b) { $("#manColor").value = b.dataset.mc; drawMan(); manPrefill(); } };
 $("#manWhere").onclick = (e) => { const b = e.target.closest("[data-mw]"); if (b) document.querySelectorAll("#manWhere button").forEach((x) => x.classList.toggle("on", x === b)); };
+$("#manCount").onclick = (e) => { const b = e.target.closest("[data-mn]"); if (b) $("#manN").value = Math.max(1, Math.min(50, (parseInt($("#manN").value, 10) || 1) + +b.dataset.mn)); };
 $("#manPrice").addEventListener("input", () => { $("#manPrice").dataset.done = ""; });      // typed for the next one
 async function manPrefill() {
   // the line's standard price (Statistics) as suggestion; a price the user typed is kept
@@ -85,10 +87,11 @@ async function manAdd() {
   }
   try {
     const sp = await api("api/spools/manual", { method: "POST", body: { product_id: $("#manColor").value, reserve: $("#manWhere .on").dataset.mw === "reserve", price,
-      from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined, sticker: stick || undefined } });
-    inp.dataset.done = String(pid);
+      from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined, count: stick ? undefined : Math.max(1, Math.min(50, parseInt($("#manN").value, 10) || 1)), sticker: stick || undefined } });
+    const at = [...new Set((sp.all || []).map((x) => x.slot_id))].join(", ");
+    inp.dataset.done = String(pid); $("#manN").value = 1;
     if (stick && stickLink?.id !== sp.id) linkAwait(sp.id);
     await orSay(refresh()); showView("storage");      // it is stored: a lost answer now must not read "Spool not added"
-    showSpool(sp, null, stick ? L("New spool added, the sticker is on it now. Slot: <b>{0}</b>.", esc(sp.slot_id)) : L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
+    showSpool(sp, null, stick ? L("New spool added, the sticker is on it now. Slot: <b>{0}</b>.", esc(sp.slot_id)) : sp.all?.length > 1 ? L("{0} spools added, on {1}. Just scan them later and their tags will be linked.", sp.all.length, `<b>${esc(at)}</b>`) : L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
   } catch (e) { noPlace(e.raw || e.message, L("Spool not added")); }
 }

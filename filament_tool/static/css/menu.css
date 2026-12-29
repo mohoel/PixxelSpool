@@ -98,13 +98,14 @@ ul.shop li.fliplift { position: relative; z-index: 2; border-radius: 10px; backg
 .ceicon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ceicon:disabled { opacity: .35; cursor: default; }
 .cegrid label { font-weight: 500; }
+#manCount .cestep { width: 132px; flex: none; }
 .cestep { display: flex; align-items: stretch; height: 40px; border-radius: 12px; overflow: hidden;
   background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge); }
-:is(.cegrid, .cedside) .cestep input { flex: 1; min-width: 0; width: 0; height: 40px; padding: 0; text-align: center; font-weight: 600;
+:is(.cegrid, .cedside, #manCount) .cestep input { flex: 1; min-width: 0; width: 0; height: 40px; padding: 0; text-align: center; font-weight: 600;
   border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-:is(.cegrid, .cedside) .cestep button { flex: none; width: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+:is(.cegrid, .cedside, #manCount) .cestep button { flex: none; width: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none;
   font-size: 19px; font-weight: 400; color: var(--ink); display: grid; place-items: center; }
-:is(.cegrid, .cedside) .cestep button:hover { background: var(--lg-track); filter: none; }
+:is(.cegrid, .cedside, #manCount) .cestep button:hover { background: var(--lg-track); filter: none; }
 .cestep:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
 .cestep:has(input.missing) { box-shadow: inset 0 0 0 1px var(--bad), 0 0 0 3px color-mix(in srgb, var(--bad) 18%, transparent); }
 .cegrid .seg.ceseg { display: flex; width: 100%; align-self: stretch; height: 40px; box-sizing: border-box; }
