@@ -11,133 +11,77 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [1.5.1] – unreleased
 
 ### Added
-- **Medals:** 49 of them for what you print, from the Eiffel Tower in filament to the first spaghetti. Your prints so far count too. Tap one and turn it: its name and the day you earned it are on the back. 16 are secret until you have them. They are at the top of the statistics; the bell tells you about each new one, your phone too if you like (Options, off at first).
-- **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, for any time and printer and for your storage. All prints so far count. Estimated from the density of the material, with the values of Bambu Studio. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
+- **Medals:** 49 of them for what you print, your prints so far included. 16 are secret until you have them. They are at the top of the statistics. The bell tells you about each new one, your phone too if you like (Options, off at first).
+- **Put in the spools:** when a filament is missing in the AMS at the start of a print, PixxelSpool leads you from spool to spool: where it lies, which slot it goes into and which one has to come out for it, in 3D or 2D. What the printer recognizes ticks itself off. For spools of other brands it gets material, color and nozzle temperature from PixxelSpool.
+- **Spools for the next prints:** the queue says which spools to put into the AMS for the next prints, all in one go.
+- **Edit jobs:** tap a print in the queue and change its filament, printer, start time, number of copies or print settings. It also says where its filament lies now.
+- **What happened?** After a print that was not finished, the printer’s card asks once for the reason and gives you a piece of advice. You can add it later in the print’s card. The statistics show what goes wrong most often and with which filament. A print from the queue goes back into it with one tap.
+- **Selling price:** tap the costs of a print, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour. You can change, copy and share the price.
+- **Text for Claude:** under Colors › ••• you put together a finished text for Claude, for a 3D model in your colors or a question about your filament. PixxelSpool sends nothing itself. Idea by @mohoel.
+- **Updating the firmware:** the window of a printer explains how. In LAN-only mode PixxelSpool copies the file from Bambu Lab onto the printer for you. While it is being installed you see how far it is, and PixxelSpool starts nothing on that printer.
+- **Desiccant in the AMS:** PixxelSpool reminds you to change it, for each AMS every few weeks. You set it right at the AMS (the sliders next to its name). Wish of @mohoel.
+- **Restoring deleted spools:** possible for 30 days, with their history, weighings and prints, either right away with “Undo” or later under Storage › Deleted.
+- **Orders:** you can record and add more now.
+  - Any color of the catalog, the same color with a spool and as a refill, and free spools.
+  - Orders from Bambu Lab without filament, also without an invoice.
+  - A spool’s card says which order it came with, and you can assign it later.
+  - When you delete a spool that came with an order, PixxelSpool asks whether another one is coming.
+- **Unpacking without a reader:** in a delivery, tap a color when its spool is here, or “Everything is here”. When you add spools by hand, you can add several at once, too.
+- **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, estimated from the density of the material. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
 - **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed.
-- **What happened?** After a print that was not finished, the printer’s card asks once what went wrong: spaghetti, came loose, warping, and more under “All reasons”. One tap answers it, with one piece of advice; if the printer reported the reason itself, it is already there. “Nothing wrong” does not count as a failed print. You can add or change the reason later in the print’s card, also for a finished print that came out badly, and the statistics show what goes wrong most often and with which filament.
-- **Selling price:** Tap the costs of a print, afterwards or before printing it, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour for wear and your work. Change it with − and +, make it your rule with “Always use this”, and copy or share it. PixxelSpool never keeps for whom it was or whether it was paid.
-- **Put in the spools:** when a filament is missing in the AMS at the start of a print, PixxelSpool leads you from spool to spool: where it lies, which slot it goes into and which one has to come out for it. You see your AMS in 3D or, calmer, in 2D, and can choose another slot. What the printer recognizes ticks itself off. If the color does not matter, just put in another spool of the same material: PixxelSpool asks whether to print with it. Or choose one from the AMS or the storage with “Another spool”. A Bambu Lab AMS does not know filament of other brands: if you added the spool in PixxelSpool, the printer gets its material, color and nozzle temperature from there. If filament is still in the nozzle, you unload it right there, and you load the external spool from here as well. When everything is in place already, “Show in the AMS” shows you where.
-- **Spools for the next prints:** The print queue says which spools to put into the AMS for the next prints, all in one go: which slot, where they lie and which spool goes back. It ticks them off by itself. The window shows your AMS in 3D and leads from spool to spool.
-- **Firmware being installed:** A printer that installs its firmware shows how far it is. Until it is done PixxelSpool starts nothing on it and asks before it switches its plug off.
-- **Updating the firmware:** The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. In LAN-only mode you give PixxelSpool the file from Bambu Lab: it copies it over the network onto the printer’s SD card or USB stick, and deletes it again after the update if you like. The notice about it opens this window.
-- **Text for Claude:** Under Colors › ••• say what you want, tick which data goes along, and copy a finished text to paste into Claude, for a 3D model in your colors or a question about your filament. The text also tells Claude what PixxelSpool is, how the file has to be made and how it gets back into PixxelSpool. PixxelSpool sends nothing itself. Idea by @mohoel.
-- **Edit jobs:** tap a print in the print queue and change it: another filament from the AMS or your storage, the printer, the start time, the number of copies, timelapse, bed leveling and flow dynamics. The picture shows the new colors where that is possible. Each print in the queue now also says where its filament lies.
-- **Add spools to an order:** “Record an order” and “Edit order” take any color of the catalog now, also when it was not on your shopping list, and one color twice, for example with spool and as a refill. “Add free spool” is for what the shop gave you: it costs nothing and does not count for the volume discount.
 
 ### Changed
-- **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
-- **Log:** It says of every scan which reader it was, what came out and the color code on the tag, never its serial number, and when the NFC module of a wireless reader drops out.
+- **Starting a print without scrolling:** the window now fits on a laptop, and the buttons always stay in sight, also on a phone held sideways.
+- **Opened spools first:** with several spools of a color, PixxelSpool now always names the one that is open already, also from the reserve.
+- **Scanning a spool:** you always see now what came out of a scan.
+  - While a window is open, PixxelSpool says which spool it is, with “Show”.
+  - The reader’s error sound comes with the reason on the screen.
+  - At the PixxelScale the card opens with the beep, not only after the measurement.
+  - “Store automatically” is on from the start for deliveries.
+- **Clearer messages:** they say what is going on right now.
+  - “Preparing” instead of “Printing” before the first layer, “almost done” in the last minute.
+  - “Power failure” on the pixel clock instead of a long sentence.
+  - What is done disappears from the bell by itself.
+- **Refills:** PixxelSpool only asks for an empty spool when there are some in stock. It now also asks when you take out a refill without an AMS.
+- **Search:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.
 - **Being counted:** PixxelSpool now asks right after “What's new” whether you want that. Without an answer nothing is counted, and a no stays a no.
-- **“Preparing” instead of “Printing”:** It says so while the printer still measures its bed, heats or cleans the nozzle before the first layer, in Home Assistant too.
-- **Short messages on the pixel clock:** “Power failure” or “Filament empty” instead of a long sentence that stops halfway. The whole text is in the bell.
-- **Starting a print without scrolling:** the window now fits on a laptop. Tags, designer and license are below the picture, and “Start print” and “The build plate is empty” always stay in sight, also with many colors.
-- **Almost done:** The last minute of a print now says “almost done” instead of “1 min left”.
-- **Home Assistant:** the picture of a print shows the colors it is really printed in, not those of the file.
-- **Faster to open:** You notice it on slow devices and with a large storage. The opening animation no longer holds the page up, and the browser has less to do.
-- **Print not finished:** The message about a print that was not finished now asks what happened instead of asking you to weigh the leftovers. Weighing is still there: in the print’s card under “Change amounts”.
-- **Messages of the printer in German:** They now say “du” like the rest of PixxelSpool. Bambu Lab writes them with “Sie”.
-- **PixxelScale at a printer:** hang a spool on it and its card opens right with the beep, its weight counting along in it. Until now it only came after the measurement.
+- **Faster:** you notice it on slow devices and with a large storage.
 
 ### Fixed
-- **Choosing the plug of a printer switched it:** a tap on the choice under Options › Home Assistant switched the plug assigned to a printer that was not printing off, and with it the printer. Without a plug yet, only “No plug for this printer” came up, and the choice closed again. Now you only choose there.
-- **“Setting up storage” was black and torn apart:** the window with the short film filled the whole screen, in the setup wizard and at the “?” of the storage. It is a normal window again.
-- **A known color was asked about as unknown:** Bambu Lab writes the same color on its tags sometimes with a zero more (A01-W02 instead of A01-W2, PLA Matte Ivory White for example). PixxelSpool now knows both.
-- **A spool of an unknown color got lost:** This happened when the next one was scanned before you had said what it is. In a delivery it now waits under "not stored yet", otherwise a message says so.
-- **Slot kept free for an ordered color:** It was given up as soon as the spool went into the reserve or the AMS first. It now stays free until the spool has its slot.
-- **Two readers or scales paired right after each other:** the second one could be given the code that was just used up, and its pairing failed (found by coyote1).
-- **Weighed before the print:** If the printer was out of reach when it began and had printed nothing since it was switched on, only a part of the print came off the spool.
-- **Home Assistant did not know how much is on an unopened spool:** it now shows the full weight instead of “unknown” (noticed thanks to PixxelVoice by @mohoel).
-- **Wrong amounts in rare cases:** This happened when the power was gone in the middle of a print and a spool had been changed before, when a file has several plates and the connection was lost at the start, and when a print failed shortly after PixxelSpool had been cut off.
-- **Bringing back a removed print:** It then has today’s price of its spool, not one you deleted meanwhile.
-- **Several copies in the queue:** a copy counts, too, when the printer only begins after minutes.
-- **More ordered:** a spool that came from elsewhere days after the delivery no longer counts for the order when you raise its number.
-- **“Back” and Escape:** both now end choosing a new slot, and they close the hits of the search. On the phone “Back” left the page instead.
-- **New spool on several devices:** The card “New spool” closes on your other devices as soon as the spool is stored on one of them.
-- **Orders:** the statistics show the same sum as the order (cents were lost to rounding), the day and the number can be corrected in one go, and a color you noted three times counts down when one of them joins an order.
-- **Tidying up without a reserve:** with a color twice in the storage, dragging another spool onto its slot led to a plan that could not be carried out.
-- **Small things:** Decimal commas in the weights of your own brands and in the scan pause, Enter in the password fields, the AMS mark no longer covers the color number, and print files with a line break in their name.
-- **Bars on the iPhone:** While scrolling, the menu bar and the bar with your printers no longer slide over each other, and header and bars no longer jump when you change direction. Scroll up and the bar is back at once.
-- **Grams and costs on phones:** In a print’s card they no longer break into two lines.
-- **Page on a computer:** It no longer becomes wider than the window for a moment when a card opens at the left.
-- **Escape and explanations:** Escape closes an open explanation (ⓘ) first, not the whole window.
-- **Similar color in the queue:** The print queue says which similar color it takes, instead of calling the exact one missing.
-- **Card of a printer:** It stands beside the strip at the left, also when it is opened right after the page has loaded.
-- **Search at the top:** The results close when you tap somewhere else.
-- **Restoring a backup:** After a typing mistake it asks for the password again.
-- **Price when adding spools:** A price you typed no longer carries over to the next color.
-- **Empty rows:** Spools whose tag says nothing about nozzle or drying no longer show empty rows.
-- **A refill in the AMS:** PixxelSpool only asks whether you took an empty spool when it has some to count down. Without one it only tells you that the refill now counts as opened and on a spool. If the refill was already in use before, “No” is the answer it suggests.
-- **Print again:** when PixxelSpool did not know which spool one color of a file was printed with last time, it suggested the spool of another color for it, for example orange for red.
-- **Chosen filament not loaded:** when the filament you chose for a print is not loaded, it is no longer printed in the color of the file. The queue says so, and the start window asks for the one you chose.
-- **Two colors, one filament:** if you replace two colors of a file with the same filament, both are now printed with it. The second one could come out in the color of the file.
-- **One color with spool and as a refill in one order:** when it is stored, as many spools count as refills as were ordered. Before, all of them were stored with a spool. A free spool and a bought one no longer swap when you add the invoice.
-- **Order recorded after its spools were put away:** it stayed “underway” for good. Correct its day under “Edit”, or record it with its invoice: the spools that came since then now count for it and get their price.
-- **Invoice in “Record an order”:** a refill or a free spool of the same color is a line of its own, no longer added to the bought one.
-- **PLA Translucent Purple and ASA Gray:** They were shown as no longer available. Bambu Lab still sells them.
-- **Spool stored by mistake and deleted the same day:** it is on its way again with its order and gets its price when you scan it once more.
-- **Unpacking a delivery:** one spool too many in the parcel no longer counts for another open order without a word, PixxelSpool asks. If the second parcel of an order comes first, that one is shown as arrived. Reloading the page no longer claims that a spool was just scanned.
-- **Same color with spool and as a refill:** if you scan the refill first and correct it, the next one comes in with a spool.
-- **Suggested slot taken meanwhile:** PixxelSpool suggests the next free one instead of failing again and again.
-- **“Linked with your stock”:** “No, it's a new spool” is there for spools in the storage as well, not only for those in the reserve.
-- **Stock check without a reader:** two spools that lie the wrong way round can be swapped right there.
-- **Refill without an AMS:** when you take it out, PixxelSpool asks for the empty spool as it does with an AMS, and it can be weighed.
-- **Colors in stock:** The statistics and the page “Colors” show the same number.
-- **From the statistics to the prints:** a tap on a reason for failed prints or on a project shows the prints of the chosen period and printer, not all of them. Tap the period above the list to see the rest.
-- **Changing the amounts of a print:** used-up spools can be chosen, a deleted spool keeps its name, and “From .gcode.3mf” only counts the part a cancelled print got to.
-- **Price of a used-up spool:** Tapping “Enter price” at a print now opens the field.
-- **Export of the prints:** a new last column says what failed and why, as the statistics count it.
-- **Import from Spoolman:** spools without a price of their own take the price of their filament. Files that Excel saved again are read as well, and an export of PixxelSpool itself is no longer taken for one from Spoolman.
-- **Backup unpacked and packed again on a Mac:** It can be restored. If you choose only the database during the setup, PixxelSpool says that just the spools are in it, instead of leaving an empty page.
-- **Queue on a new computer:** an entry whose print file is missing keeps its name and says what to do.
-- **Medals:** the message after the first count gives the same number as the page.
-- **Printer with a new name:** its earlier prints go along, the history and the statistics no longer show it as two. For the name alone it does not have to be switched on any more.
-- **Print planned for a time:** the time stays in the queue when the printer is switched off in the meantime.
-- **First spool of another brand:** “Add spool manually” leads to your own brands, also when a brand has no colors yet.
-- **Limits under Alerts:** a number like 2.5 is rounded instead of falling back to the default, and an emptied field shows again what counts.
-- **Queue and another color:** when a similar color lies in the slot, the queue, “Edit job” and “Load spools” say so, for example “Gold instead of Sunflower Yellow”, and count what is on that spool.
-- **“Start next print” with too little filament:** the button at the printer and in Home Assistant no longer starts a print the spool is clearly not enough for. “Start” in the queue still does, after asking.
-- **Queue while a print runs:** what the running print still needs is taken off, so “May not be enough” no longer disappears in the meantime.
-- **Emptying the archive:** It keeps the print files that wait in the queue, and removing a single one says that it still waits there.
-- **Printer without an AMS:** a print with several filaments says that only one is possible there, instead of sending you to the AMS.
-- **File with several plates:** while the print file cannot be read, the amounts of another plate no longer stand in.
-- **Projects:** “kunde müller” no longer becomes a second project beside “Kunde Müller”.
-- **Putting in spools with several printers:** the window names the printer the spool goes into. If it lands in the AMS of another one, the window says so instead of waiting without a word.
-- **Recording an order:** it asks for the day of the order right away, so an order added later counts for the right month. And an order from Bambu Lab without filament, a nozzle or a build plate, can be typed in without its invoice.
-- **Deleted spools:** they can be restored for 30 days, with their history, weighings and prints, either right away with “Undo” or later under Storage › Deleted.
-- **A spool that has to be replaced:** when you delete one that came with an order, PixxelSpool asks whether another one is coming. The order then waits for it again.
-- **The order of a spool:** its card says which one it came with, and it can be assigned later, for example after a wrong “No” when it was stored.
-- **Unpacking without a reader:** in a delivery, tap a color when its spool is here, or “Everything is here” for all at once. If you scan the spools later, PixxelSpool knows them.
-- **Several spools at once:** when you add spools by hand, you can say how many.
-- **Shopping list:** the same color with a spool and as a refill, next to each other, each with its own number. Buying an order again keeps both as well.
-- **Replacement color:** the queue and the window that starts a print now choose by the same rule: the most similar color first, then the line.
-- **What happened?:** a print from the queue that went wrong can be put back into the queue with one tap, with everything chosen for it.
-- **Failed prints:** a print cancelled before anything was printed no longer counts as a failed one. It stays in the history.
-- **Medal "First spaghetti":** it now needs a print that really went wrong. Cancelling one yourself is not enough.
-- **Damaged database:** after a power cut, for example, PixxelSpool now offers the newest healthy backup with its date, also when it could not start any more. Nothing is restored without your yes.
-- **Desiccant in the AMS:** PixxelSpool reminds you to change it, for each AMS every few weeks. You set it right at the AMS (the sliders next to its name) or under Options › Storage › Cans and boxes. When it is due, the bell and “Today” say so. Wish of @mohoel.
-- **Dry the filament:** where a spool takes up moisture only half as fast, its card now names twice the days left.
-- **Planned prints:** two on one printer that overlap are now named, while you choose the time, in the queue and before you start a print by hand.
-- **Drying before a planned print:** moved to another time and then taken back, the AMS now stops drying for it.
-- **Spare parts:** a nozzle you take off and mount again keeps its print hours, and what was printed before on the day you mount one no longer counts.
-- **Spool ran out:** the filament check no longer takes it for full, the queue says that the print is paused, and without a connection it no longer says that nothing is printing.
-- **Vacuum bag:** a spool that was in the AMS no longer counts as vacuum-sealed afterwards. Enter the bag again once it is back in one.
-- **Automatic spool change:** the history names the slot each part was printed from.
-- **Small texts:** slots, spare spools without a slot, ounces and ordered colors below your minimum stock are named correctly.
-- **Opened spools first:** with several spools of a color, PixxelSpool now always names the one that is open already, also from the reserve: as the spare during a print, when a spool is empty and the next one moves up, and when you plan a project or check a file.
-- **AMS and external spool in one print:** the queue no longer starts a print by itself when one nozzle would have to change between the two, it can't do that alone. It says so, and so does the window when you start it. If the same color lies in the AMS as well, it takes that one.
-- **Filament Track Switch taken off:** PixxelSpool notices it now. Each AMS and external spool belongs to its nozzle again, and a file that needs the switch no longer starts without it.
-- **Filament Track Switch connected:** loading a spool from the AMS now names the nozzle the file was sliced for.
-- **More colors than slots:** the queue and the window before a print now say how many colors it needs and how many slots there are, for each nozzle on printers with two, and what helps.
-- **Spool scanned while a window was open:** Its card opened behind the window, only the beep was heard. PixxelSpool now says which spool it is, with “Show”. “Put in the spools” tells you right away whether it is the right one and for which slot.
-- **Tag not readable:** The reader’s error sound now comes with the reason on the screen.
-- **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
-- **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
-- **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.
-- **Project taken off a print:** the next print of the same file no longer lands in it again.
-- **Medals:** a print you rename or put on another spool counts right away, not only with the next print.
-- **Files that leave the nozzle to the printer:** on printers with two nozzles they no longer wait in the queue because of the wrong nozzle.
-- **Changing the currency:** The costs of removed prints and of deleted spools are converted too.
-- **Printing on a low screen:** On a phone held sideways and on an unfolded iPhone Duo the buttons stand in one row, so that you see the filaments.
+- **Choosing the plug of a printer switched it:** a tap on the choice under Options › Home Assistant could switch the plug off, and the printer with it. Now you only choose there.
+- **Damaged database:** after a power cut, for example, PixxelSpool now offers the newest healthy backup, also when it could not start any more. Nothing is restored without your yes.
+- **The right color, the right filament:** some prints could start with the wrong spool.
+  - When the filament you chose is not loaded, the print no longer uses the color of the file.
+  - Two colors replaced with the same filament are both printed with it.
+  - “Print again” no longer suggests the spool of another color.
+  - When a print needs more colors than there are slots, PixxelSpool tells you beforehand.
+- **Print queue:** it counts and starts more reliably.
+  - It no longer starts a print the filament is clearly not enough for, and takes off what the running print still needs.
+  - When a similar color lies in the slot it says so, for example “Gold instead of Sunflower Yellow”.
+  - It tells you when two planned prints overlap. A set start time stays, also when the printer is off in the meantime.
+  - Emptying the archive no longer deletes files that still wait there.
+- **Two nozzles and the Filament Track Switch:** PixxelSpool notices when the switch is taken off, and starts no file that needs it. It also no longer starts a print by itself when one nozzle would have to change between the AMS and the external spool.
+- **Recognizing and storing spools:** nothing gets lost while scanning.
+  - Colors that Bambu Lab writes differently on its tags are recognized, PLA Matte Ivory White for example.
+  - A spool of an unknown color waits until you say what it is.
+  - A slot kept free stays free until the ordered spool lies there. When a suggested one is taken meanwhile, the next free one follows.
+- **Deliveries and orders:** spools end up with the right order and get their price.
+  - A refill, a spool and a free spool of the same color are no longer mixed up.
+  - An order you record after storing its spools no longer stays “underway”.
+  - One spool too many in the parcel no longer counts for another order without a word.
+  - PLA Translucent Purple and ASA Gray were shown as no longer available.
+- **Amounts and costs:** in rare cases too much or too little came off a spool, after a power cut in the middle of a print or with files that have several plates, for example. Changing the currency now converts removed prints and deleted spools too.
+- **Statistics and history:** the numbers now agree everywhere.
+  - A renamed printer no longer shows up twice.
+  - A print cancelled before anything was printed does not count as a failed one.
+  - A tap on a reason or a project only shows the prints of the chosen period.
+- **Two readers or scales paired right after each other:** pairing the second one could fail (found by coyote1).
+- **Home Assistant:** unopened spools now have their full weight there instead of “unknown” (noticed thanks to PixxelVoice by @mohoel). The picture of a print shows the colors it is really printed in.
+- **Drying and wear:** the days left, vacuum bags and the print hours of a nozzle you mount again are right now. When you take back a planned print, the AMS stops drying for it.
+- **Backup and import:** a backup packed again on a Mac can be restored. When importing from Spoolman, spools without a price of their own take the one of their filament, and files saved by Excel are read.
+- **On the phone:** the bars no longer jump while you scroll on an iPhone, and “Back” no longer leaves the page while you choose a slot.
+- **“Setting up storage” was black and torn apart:** it is a normal window again.
+- **Many small things:** about 40 smaller fixes come on top, with Escape, input fields, prices, projects and single texts, for example.
 
 ## [1.5.0] – 2026-12-27
 
