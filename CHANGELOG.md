@@ -57,6 +57,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
   - Two colors replaced with the same filament are both printed with it.
   - “Print again” no longer suggests the spool of another color, nor asks about one that cannot be it.
   - When a print needs more colors than there are slots, PixxelSpool tells you beforehand.
+  - Putting in a spool at an H2C no longer says “Unload first” while the printer is still reading it.
 - **Print queue:** it counts and starts more reliably.
   - It no longer starts a print the filament is clearly not enough for, and takes off what the running print still needs.
   - When a similar color lies in the slot it says so, for example “Gold instead of Sunflower Yellow”.

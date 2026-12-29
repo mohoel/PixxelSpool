@@ -57,6 +57,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
   - Ersetzt du zwei Farben durch dasselbe Filament, werden beide damit gedruckt.
   - „Erneut drucken“ schlägt nicht mehr die Rolle einer anderen Farbe vor und fragt nicht nach einer, die nicht passen kann.
   - Braucht ein Druck mehr Farben, als Plätze da sind, sagt dir PixxelSpool das vorher.
+  - Legst du am H2C eine Rolle ein, steht nicht mehr „Erst entladen“ da, während der Drucker sie noch liest.
 - **Warteschlange:** Sie rechnet und startet zuverlässiger.
   - Sie startet nichts mehr, wofür das Filament klar nicht reicht, und zieht ab, was der laufende Druck noch braucht.
   - Liegt eine ähnliche Farbe im Platz, steht das dort, zum Beispiel „Gold statt Sonnenblumen-Gelb“.

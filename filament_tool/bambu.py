@@ -578,6 +578,22 @@ def _own_power(unit: dict) -> bool:
         return False
 
 
+NEW_FOR = 90      # seconds: an H2C reads the tag of a new spool in about 11 and then measures for 20 more what is left on it
+
+
+def just_in(p: dict, had, new: dict, now: float) -> dict:
+    """{slot number: since when} of the spools put into an AMS a moment ago, whose filament cannot be in a nozzle yet. While an
+    H2C measures how much is left on such a spool it names its slot like one that is loaded. had: the presence bits
+    before (None: first report), new: what this gave last time. Loading filament or a print ends it."""
+    if feeding(p) or str(p.get("gcode_state") or "").lower() in BUSY:
+        return {}
+    bits = (p.get("ams") or {}).get("tray_exist_bits")
+    out = {g: at for g, at in new.items() if _bit(bits, g) and now - at < NEW_FOR}
+    if had not in (None, ""):
+        out.update({g: now for g in range(16) if _bit(bits, g) and not _bit(had, g)})
+    return out
+
+
 def _loaded(p: dict) -> set:
     """Global slot numbers (as strings) whose filament sits in a nozzle now. H2 series: per extruder "snow" =
     (unit << 8) | slot, 0xFFFF none; others: ams.tray_now (255 none)."""
@@ -592,7 +608,7 @@ def _loaded(p: dict) -> set:
         now = str((p.get("ams") or {}).get("tray_now") or "255")
         if now not in ("254", "255"):
             out.add(now)
-    return out
+    return out - {str(g) for g in (p.get("ams") or {}).get("new_slots") or ()}
 
 
 def in_nozzle(p: dict) -> dict:
@@ -602,6 +618,8 @@ def in_nozzle(p: dict) -> dict:
         us = _split_slot(int(_f(e.get("snow"), 0xFFFF)))
         if us and us[0] < 254:
             out[str(_gid(*us))] = int(_f(e.get("id"), 0))
+    for g in (p.get("ams") or {}).get("new_slots") or ():
+        out.pop(str(g), None)
     return out
 
 
@@ -725,7 +743,7 @@ def _active(p: dict) -> set:
         us = _split_slot(int(v))
         if us and us[0] not in (254, 255):
             out.add(str(_gid(*us)))
-    return out
+    return out - {str(g) for g in (p.get("ams") or {}).get("new_slots") or ()}
 
 
 FEED_STEPS = {2: "The nozzle heats up", 3: "The filament is cut", 4: "The filament is pulled back", 5: "The filament is pushed in", 6: "The filament is pushed in",
@@ -1660,6 +1678,7 @@ class BambuThread(threading.Thread):
         self._mqtt = None        # active client while connected
         self._serial = ""
         self._bits = None        # AMS presence/reading bits of the last report
+        self._new: dict = {}     # AMS slot -> when a spool was put in there, just_in()
         self._soon: list = []    # times at which to ask for the full state again (after a spool change)
         self._replies: dict = {}  # COD-5: the printer's answers to commands of ours: sequence_id -> (result, reason, data)
         self._ktab = None         # flow dynamics profiles: ((cali_version, nozzle diameter), rows), k_table()
@@ -2396,6 +2415,9 @@ class BambuThread(threading.Thread):
             slots, plate, path = kept_print(self.pid, job(self.raw)) if not self._jstate and pr.get("gcode_state") else ([], 0, "")
             if slots and not _mapping(pr):
                 pr["ams_mapping"] = slots       # _map_at stays 0: the next print does not take them over
+            if isinstance(pr.get("ams"), dict):
+                self._new = just_in(pr, self._bits and self._bits[0], self._new, self._heard)
+                pr["ams"]["new_slots"] = sorted(self._new)
             ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
             if (left := self._calib_left()) is not None:
                 jb["remaining_min"] = left
