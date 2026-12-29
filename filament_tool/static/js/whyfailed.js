@@ -22,10 +22,11 @@ const whyTip = (o) => (o.nth > 2 ? { loose: L("Give the part a brim in Bambu Stu
   ugly: L("Dry the filament. Damp filament strings and turns rough."), empty: L("Weigh the new spool briefly. Then you know beforehand whether it will do."),
   fine: L("Does not count as a failed print.") })[o.reason] || "";
 const whyNote = (o) => [o.by_printer ? L("Noticed by the printer") : "", o.nth > 2 && o.line ? L("{0} times now with {1}", o.nth, o.line) : ""].filter(Boolean).join(" · ");
-// a recorded print that went wrong: one that was not finished, unless nothing was wrong, or a finished one with a reason
-const whyBad = (p) => p.state === "failed" ? p.reason !== "fine" : !!p.reason;
+// a recorded print that went wrong: one that was not finished, unless nothing was wrong or printed yet, or a finished one with a reason
+const whyNil = (p) => p.state === "failed" && !p.reason && p.reached != null && p.reached < 1;
+const whyBad = (p) => p.state === "failed" ? p.reason !== "fine" && !whyNil(p) : !!p.reason;
 // what the lists say of it
-const whyState = (p) => whyBad(p) ? `<span class="badc">${esc(p.reason ? whyName(p.reason) : L("not successful"))}</span>` : p.reason ? `<span>${esc(whyName(p.reason))}</span>` : p.skipped ? `<span class="warnc">${esc(skipTxt(p))}</span>` : "";
+const whyState = (p) => whyBad(p) ? `<span class="badc">${esc(p.reason ? whyName(p.reason) : L("not successful"))}</span>` : p.reason ? `<span>${esc(whyName(p.reason))}</span>` : whyNil(p) ? `<span>${esc(L("Cancelled"))}</span>` : p.skipped ? `<span class="warnc">${esc(skipTxt(p))}</span>` : "";
 // answered by the user: the card calms down
 const whyDone = (p) => !!p.over?.reason && !p.over.by_printer;
 
@@ -37,7 +38,8 @@ function whyBox(p) {
     <div class="whyrow" role="group" aria-labelledby="whyq-${esc(p.id)}">${["spaghetti", "loose", "warp", "fine"].map((k) => `<button type="button" data-why="${k}" data-whyof="${o.id}"><span class="whyic">${WHY_ICO[k]}</span><small lang="${esc(LANG)}">${esc(whyName(k))}</small></button>`).join("")}</div>`;
   const told = () => { const note = whyNote(o), tip = whyTip(o);
     return `<button type="button" class="whyline" data-whyall="${o.id}" title="${esc(L("Choose the reason"))}"><span class="whyic${o.reason === "fine" ? "" : " on"}">${WHY_ICO[o.reason] || WHY_ICO.other}</span><span class="grow"><b>${esc(whyName(o.reason))}</b>${note ? `<span class="sub">${esc(note)}</span>` : ""}${tip ? `<span class="whytip">${esc(tip)}</span>` : ""}</span><span class="chev" aria-hidden="true">›</span></button>
-      ${o.archive && lanCtl(p.id) && o.reason !== "fine" ? `<button type="button" class="primary whyagain" data-whyagain="${esc(o.archive)}" data-plate="${o.plate || ""}" data-prn="${esc(srName(p))}">${esc(L("Print again"))}</button>` : ""}`; };
+      ${o.archive && lanCtl(p.id) && o.reason !== "fine" ? `<button type="button" class="primary whyagain" data-whyagain="${esc(o.archive)}" data-plate="${o.plate || ""}" data-prn="${esc(srName(p))}">${esc(L("Print again"))}</button>` : ""}
+      ${o.archive && o.queued ? `<button type="button" class="whyqueue" data-whyqueue="${esc(o.archive)}" data-plate="${o.plate || ""}" data-pid="${esc(p.id)}"${o.queued === "again" ? " disabled" : ""}>${esc(o.queued === "again" ? L("Waits in the queue again") : L("Queue again"))}</button>` : ""}`; };
   return `<div class="scline stop"><i style="width:${Math.max(0, Math.min(100, o.reached || 0))}%"></i></div><div class="scend"><span>${esc(L("at {0} %", Math.round(o.reached || 0)))}</span><span>${[o.grams ? gkg(o.grams) : "", o.grams && o.cost != null ? money(o.cost) : ""].filter(Boolean).map(esc).join(" · ")}</span></div>
     <div class="why">${o.reason ? told() : ask4()}</div>`;
 }
@@ -51,6 +53,13 @@ async function whySave(id, reason) {
   loadPrinter(); printsChanged(); if (printSheet?.p.id === id) reloadPrint();
   return true;
 }
+// the copy from the queue that went wrong waits there again, with the spools and settings chosen for it
+async function whyQueue(b) {
+  b.disabled = true;
+  try { await api("api/queue/again", { method: "POST", body: { printer: b.dataset.pid, sha: b.dataset.whyqueue, plate: +b.dataset.plate } }); } catch (e) { b.disabled = false; toast(tr(e.message)); return; }
+  for (const p of printerData?.printers || []) if (p.id === b.dataset.pid && p.over) p.over.queued = "again";
+  toast(L("Added to the queue")); strip.draw(); drawPrinter(); loadQueue();
+}
 // all reasons to choose from: for a finished print the ones that fit it, "Nothing wrong" stands for it as it is
 async function whyPick(p) {
   const over = p.state === "finish", all = over ? ["ugly", "warp", "loose", "spaghetti", "clog", "stuck", "other", "fine"] : ["spaghetti", "loose", "warp", "clog", "stuck", "ugly", "empty", "power", "other", "fine"], now = p.reason || (over ? "fine" : "");
@@ -59,9 +68,10 @@ async function whyPick(p) {
   return whySave(p.id, over && k === "fine" ? "" : k);
 }
 document.addEventListener("click", (e) => {
-  const one = e.target.closest?.("[data-why]"), all = e.target.closest?.("[data-whyall]"), again = e.target.closest?.("[data-whyagain]"); if (!one && !all && !again) return;
+  const one = e.target.closest?.("[data-why]"), all = e.target.closest?.("[data-whyall]"), again = e.target.closest?.("[data-whyagain]"), queue = e.target.closest?.("[data-whyqueue]"); if (!one && !all && !again && !queue) return;
   e.preventDefault();
   if (one) return void whySave(+one.dataset.whyof, one.dataset.why);
+  if (queue) return void whyQueue(queue);
   if (again) return void printAgain(again.dataset.whyagain, { printer: again.dataset.prn, plate: +again.dataset.plate || undefined });
   const o = whyHolders(+all.dataset.whyall)[0]; if (o) whyPick({ state: "failed", ...o });
 });

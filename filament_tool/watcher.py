@@ -1031,7 +1031,8 @@ class Watcher(threading.Thread):
                 if new:         # all of it at once: a second try finds the print booked already
                     r = conn.execute("SELECT id, grams, ts FROM prints WHERE task = ?", (key,)).fetchone()
                     if state == "failed":
-                        conn.execute("UPDATE prints SET reached = ? WHERE id = ?", (round(progress or 0), r["id"]))
+                        # 0: nothing printed yet, however far the preparing had got (_laid)
+                        conn.execute("UPDATE prints SET reached = ? WHERE id = ?", (round(progress or 0) if self._laid(at, progress or 0) >= 1 else 0, r["id"]))
                     if used:
                         energy.book(conn, r["id"], used)
                     if skipped:

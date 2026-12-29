@@ -200,6 +200,7 @@ OWNER = """
 /api/push/test POST
 /api/push/unsubscribe POST
 /api/queue GET POST
+/api/queue/again POST
 /api/queue/for/{spool_id} GET
 /api/queue/load POST
 /api/queue/order PUT

@@ -73,6 +73,9 @@ ok("stopped for no fault is no misprint", has("spag") is None)
 add(T0 + timedelta(minutes=51), name="b")
 ok("and does not end the row", has("row") == "2026-11-19 12:51:00", has("row"))
 add(T0 + timedelta(minutes=52), name="c", state="failed", reached=40)
+ok("cancelled, no reason said: no spaghetti", has("spag") is None)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE prints SET reason = 'loose' WHERE name = 'c'")
 ok("the first misprint", has("spag") == "2026-11-19 12:52:00")
 add(T0 + timedelta(minutes=53), name="c")
 ok("the next try worked", has("come") == "2026-11-19 12:53:00")
@@ -253,7 +256,7 @@ bell = [x for x in notices.listing()["items"] if x["kind"] == "medal"]
 ok("one message for all of it", len(bell) == 1 and bell[0]["key"] == "medals" and bell[0]["args"][0] >= 2 and bell[0]["link"] == "view:medals", bell)
 ok("not twice", milestones.look() is False and len([x for x in notices.listing()["items"] if x["kind"] == "medal"]) == 1)
 c.get("/api/milestones")
-add(datetime.now() - timedelta(days=39), state="failed", reached=30, name="x")
+add(datetime.now() - timedelta(days=39), state="failed", reached=30, reason="spaghetti", name="x")
 c.get("/api/milestones")            # the page looked first
 ok("a new one is told although the page saw it before", milestones.look() is True)
 bell = [x for x in notices.listing()["items"] if x["kind"] == "medal"]
@@ -266,7 +269,7 @@ ok("it stays when the print is deleted", {"eiffel", "boat", "spag"} <= have, hav
 ok("and is not told again", milestones.look() is False)
 clear()
 ok("a new storage hears nothing", milestones.look() is False and not notices.listing()["items"])
-add(date.today().isoformat() + " 00:00:01", state="failed", reached=50)
+add(date.today().isoformat() + " 00:00:01", state="failed", reached=50, reason="clog")
 ok("its first medal by name", milestones.look() and notices.listing()["items"][0]["key"] == "medal:spag", notices.listing()["items"][:1])
 
 # --- the ones of every year

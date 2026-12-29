@@ -661,7 +661,9 @@ def _over(pid: str, seen: dict, task: str) -> Optional[dict]:
         r = conn.execute("SELECT * FROM prints WHERE id = ?", (seen["print"],)).fetchone()
         if not r or r["state"] != "failed" or (r["reached"] or 0) < 1:      # removed, or nothing was printed yet
             return None
-        return {"id": r["id"], "grams": r["grams"], "cost": r["cost"], **stats._archived(dict(r)), **misprints.about(conn, r)}
+        file = stats._archived(dict(r))
+        was = printqueue.came_from(conn, pid, file["archive"], file["plate"]) if file["archive"] else None
+        return {"id": r["id"], "grams": r["grams"], "cost": r["cost"], **file, "queued": was and ("again" if was["again"] else "yes"), **misprints.about(conn, r)}
 
 
 def _job_booked(task: str) -> tuple:

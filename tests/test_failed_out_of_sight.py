@@ -1,10 +1,12 @@
 """The next copy of a file fails while the printer cannot be reached: PixxelSpool only sees "finished" (the copy before) and then
 "failed". Before its first layer the copy waits again, what the copy before reached does not count for it."""
-from helper import begin, clear, done, notes, ok, print_file, printer, prints, report, tray, unit, watcher
+from helper import Client, begin, clear, done, notes, ok, print_file, printer, prints, report, tray, unit, watcher
 from filament_tool import archive, db, printqueue
 from filament_tool.api import control
+from filament_tool.main import app
 
 begin(archive=True, update_check=False)
+web = Client(app)
 sha = archive.keep(print_file().getvalue(), "Flowerpot.gcode.3mf")
 AMS = unit(tray(0), {"id": "1"}, {"id": "2"}, {"id": "3"}, bits="1")
 POT = dict(subtask_id="0", task_id="0", subtask_name="Flowerpot", gcode_file="Flowerpot.3mf", mapping=[0], ams=AMS)
@@ -42,4 +44,18 @@ for name, percent, left in (("before the first layer", 0, 1), ("half way", 50, 2
     w.check()
     ok(f"failed {name}, unseen: the queue", queue() == [(3, left)] and not control.sent_entry, (queue(), control.sent_entry))
     ok("... told", sum("failed" in t for t, _ in notes()) == 1, notes())
+    if left == 2:       # it goes into the queue once more, with one tap, once
+        ask = {"printer": "p1", "sha": sha, "plate": 1}
+        with db.session(write=True) as c:
+            c.execute("UPDATE queue SET done = 3")
+            c.execute("DELETE FROM queue")
+            ok("where it came from", printqueue.came_from(c, "p1", sha, 1)["again"] is False and printqueue.came_from(c, "p1", sha, 2) is None and printqueue.came_from(c, "p2", sha, 1) is None)
+        r = [web.request("POST", "/api/queue/again", ask) for _ in range(2)]
+        ok("queued again, one copy", [x.status_code for x in r] == [200, 200] and queue() == [(3, 2)], (queue(), r[0].text))
+        with db.session() as c:
+            ok("known as waiting", printqueue.came_from(c, "p1", sha, 1)["again"] is True)
+        ok("another file is refused", web.request("POST", "/api/queue/again", {**ask, "plate": 2}).status_code == 409)
+    else:
+        with db.session() as c:
+            ok("it waits already: nothing to offer", printqueue.came_from(c, "p1", sha, 1) is None)
 done()

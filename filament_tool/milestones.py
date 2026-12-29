@@ -178,16 +178,16 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
         for sid in {x.get("spool_id") for x in detail} & used_last.keys():
             was = _when(used_last[sid])
             rested, used_last[sid] = max(rested, (d - was).days if was else 0), max(ts, used_last[sid])
+        if r["state"] == "failed" and r["reached"] is not None and r["reached"] < 1 and r["reason"] != "fine":
+            got("fehl", ts)
         if misprints.bad(r):
             row = 0
-            got("spag", ts)
+            if r["reason"]:         # something went wrong: a print cancelled by hand has no reason, or "Nothing wrong"
+                got("spag", ts)
             if key:
                 lost.add(key)
-            if r["state"] == "failed" and r["reached"] is not None:
-                if r["reached"] >= 95:
-                    got("drama", ts, pct=round(r["reached"]))
-                elif r["reached"] < 1:
-                    got("fehl", ts)
+            if r["state"] == "failed" and (r["reached"] or 0) >= 95:
+                got("drama", ts, pct=round(r["reached"]))
             continue
         if r["state"] == "failed":        # stopped for no fault: neither good nor bad
             continue

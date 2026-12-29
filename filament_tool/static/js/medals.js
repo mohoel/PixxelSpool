@@ -36,7 +36,7 @@
     night: [() => L("Night shift"), () => L("Ten prints that finished between midnight and five in the morning."), () => L("10 at night")],
     boat: [() => L("Maiden voyage"), () => L("The first Benchy has been launched."), () => "Benchy"],
     double: [() => L("Double shift"), () => L("Two printers finished a print on the same day."), () => L("2 printers")],
-    spag: [() => L("First spaghetti"), () => L("The first failed print. Noodles instead of a model. It happens to everyone, so there is a medal for it, too."), () => L("Enjoy your meal")],
+    spag: [() => L("First spaghetti"), () => L("The first print that really went wrong. Noodles instead of a model. It happens to everyone, so there is a medal for it, too."), () => L("Enjoy your meal")],
     come: [() => L("Comeback"), () => L("A print went wrong, the next try worked."), () => L("Second try")],
     rain: [() => L("Rainbow"), (v, m) => { const left = m.got ? [] : (v.missing || []).map((f) => L(FAM[f])), said = left.join(", "); return L("Printed with red, orange, yellow, green, blue and purple.") + (left.length && left.length < 6 ? " " + L("Still missing: {0}.", said) : ""); }, () => L("6 colors")],
     fav: [() => L("Favorite piece"), () => L("The same model printed five times."), () => L("5 times the same")],
@@ -61,7 +61,7 @@
     hamster: [() => L("Hoarder"), (v) => L("{0} new spools on a single day. They were on sale.", num(v.n || 10)), (v) => L("{0} spools", num(v.n || 10))],
     h42: [() => L("Forty-two"), () => L("A print that takes exactly 42 minutes. You know the answer. The question was the model."), () => L("42 minutes")],
     silv: [() => L("Between the years"), () => L("Started in the old year, finished in the new one. One print, two years."), (v) => (v.years || []).join(" – ")],
-    fehl: [() => L("False start"), () => L("A print that failed before it had done one percent. That was quick."), () => pctText(0)],
+    fehl: [() => L("False start"), () => L("A print that was over before it had done one percent. That was quick."), () => pctText(0)],
   };
   const pctText = (v) => `${num(v)}${LANG === "en" ? "" : "\u00a0"}%`;
   const kind = (m) => m.id.split("-")[0];

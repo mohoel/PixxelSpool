@@ -161,4 +161,16 @@ ok("the list counts like the statistics", (h["ok"], h["failed"], h["count"]) == 
 with db.session(write=True) as c:
     c.execute("DELETE FROM prints WHERE id = ?", (ids[12],))
     ok("a spool deleted since: its filament is still known", misprints.line_of('[{"product_id": %d, "grams": 5}]' % b, misprints._lines(c)) == "PETG HF")
+# ------------------------------------------------------------ cancelled before anything was printed: in the history, but no failed print
+clear()
+new_spool()
+p, w = run(1, end="FAILED", mc_percent=0, layer_num=0)
+with db.session(write=True) as c:
+    c.execute("UPDATE prints SET reached = 0, reason = NULL")
+    r = c.execute("SELECT * FROM prints").fetchall()
+    sql = lambda: c.execute(f"SELECT SUM({misprints.BAD}), SUM({misprints.GOOD}) FROM prints").fetchone()[:]
+    ok("neither good nor bad", len(r) == 1 and not misprints.bad(r[0]) and tuple(sql()) == (0, 0), tuple(sql()))
+    for change, bad in (("reason = 'clog'", 1), ("reason = NULL, reached = 1", 1), ("reached = NULL", 1), ("reason = 'fine'", 0)):
+        c.execute("UPDATE prints SET " + change)
+        ok(f"{change}: {bad}", misprints.bad(c.execute("SELECT * FROM prints").fetchone()) == bool(bad) and tuple(sql())[0] == bad)
 done()

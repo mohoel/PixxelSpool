@@ -110,6 +110,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Mehrere Rollen auf einmal:** Wenn du Rollen von Hand hinzufügst, kannst du jetzt sagen, wie viele.
 - **Einkaufsliste:** Dieselbe Farbe steht mit Spule und als Refill nebeneinander, jede mit eigener Anzahl. Auch „Nochmal bestellen“ übernimmt beides.
 - **Ersatzfarbe:** Warteschlange und Startfenster wählen jetzt nach derselben Regel: zuerst die ähnlichste Farbe, dann die Linie.
+- **Was war los?:** Ein misslungener Druck aus der Warteschlange lässt sich mit einem Tipp wieder einreihen, mit allem, was dafür gewählt war.
+- **Fehldrucke:** Ein Druck, der abgebrochen wurde, bevor etwas gedruckt war, zählt nicht mehr als Fehldruck. Im Verlauf bleibt er.
+- **Medaille „Erste Spaghetti“:** Sie braucht jetzt einen Druck, der wirklich schiefging. Selbst abbrechen reicht nicht.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

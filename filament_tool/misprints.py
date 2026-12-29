@@ -1,7 +1,8 @@
 """What went wrong with a print: the reason of a print that was not finished, or of a finished one that came out badly.
 
 The user says it with one tap (printer card, the print's own card), or the printer already did (hms.cause). The amounts
-booked for a print do not change by it. A print stopped for no fault ("fine") counts neither as successful nor as failed.
+booked for a print do not change by it. A print stopped for no fault ("fine") counts neither as successful nor as failed, nor
+does one that was over before anything was printed, unless there is a reason for it.
 """
 from __future__ import annotations
 
@@ -13,12 +14,14 @@ from typing import Optional
 REASONS = ("spaghetti", "loose", "warp", "clog", "stuck", "ugly", "empty", "power", "other", "fine")
 WORDS = {"spaghetti": "Spaghetti", "loose": "Came loose", "warp": "Warping", "clog": "Nozzle clogged", "stuck": "Filament got stuck", "ugly": "Poor quality", "empty": "Filament ran out",
          "power": "Power outage", "other": "Something else", "fine": "Nothing wrong"}
-BAD = "(CASE WHEN state = 'failed' THEN COALESCE(reason, '') <> 'fine' ELSE reason IS NOT NULL END)"       # SQL: a failed print
+BAD = "(CASE WHEN state = 'failed' THEN COALESCE(reason, CASE WHEN reached < 1 THEN 'fine' END, '') <> 'fine' ELSE reason IS NOT NULL END)"       # SQL: a failed print
 GOOD = "(state <> 'failed' AND reason IS NULL)"
 
 
 def bad(r) -> bool:
-    return (r["reason"] or "") != "fine" if r["state"] == "failed" else bool(r["reason"])
+    if r["state"] != "failed":
+        return bool(r["reason"])
+    return r["reason"] != "fine" if r["reason"] else r["reached"] is None or r["reached"] >= 1
 
 
 def _lines(conn: sqlite3.Connection) -> tuple:
@@ -73,7 +76,7 @@ def overview(conn: sqlite3.Connection, lo: str, hi: str, w: str = "", a: tuple =
     names = _lines(conn)
     every, per, grams, cost, unpriced = {}, {}, 0.0, 0.0, 0
     n = 0
-    for r in conn.execute("SELECT state, reason, grams, cost, detail FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)):
+    for r in conn.execute("SELECT state, reason, reached, grams, cost, detail FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)):
         line = line_of(r["detail"], names)
         n += 1
         every[line] = every.get(line, 0) + 1

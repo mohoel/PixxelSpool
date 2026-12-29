@@ -41,6 +41,9 @@ TABLE = """CREATE TABLE IF NOT EXISTS queue (
 # Kept here so that a restart in this moment does not lose it without a word, and nothing else starts there meanwhile.
 # data: {e: the planned entry, None: started by hand, sent: see planned.sending}
 TRY = "CREATE TABLE IF NOT EXISTS queue_try (printer TEXT PRIMARY KEY, data TEXT NOT NULL)"
+# the copy a printer got last from the queue, as its entry was then: "Queue again" in "What happened?" of the card
+# (again: tapped already)
+FROM = "CREATE TABLE IF NOT EXISTS queue_from (printer TEXT PRIMARY KEY, entry INTEGER NOT NULL, data TEXT NOT NULL, again INTEGER NOT NULL DEFAULT 0)"
 PLAN_DAYS = 14           # so far ahead a print can be planned
 MAX_ENTRIES, MAX_COPIES = 200, 99
 
@@ -49,6 +52,7 @@ def ensure(conn: sqlite3.Connection) -> None:
     """The table, also in a database restored from a backup made before the queue existed."""
     conn.execute(TABLE)
     conn.execute(TRY)
+    conn.execute(FROM)
     there = {r[1] for r in conn.execute("PRAGMA table_info(queue)")}
     for col, kind in (("start_at", "REAL"), ("clear", "TEXT"), ("dry_h", "INTEGER"), ("dry_st", "TEXT"), ("seen", "REAL"), ("hold", "TEXT"), ("opts", "TEXT")):
         if col not in there:
@@ -304,12 +308,33 @@ def started(conn: sqlite3.Connection, qid, sha: str, plate: int, printer: str = 
     conn.execute("UPDATE queue SET done = done + 1, clear = CASE WHEN printer IS NOT ? THEN clear END, dry_st = CASE WHEN printer IS NOT ? THEN dry_st END, "
                  "hold = CASE WHEN start_at IS NOT NULL THEN hold END WHERE id = ?", (printer, printer, qid))
     conn.execute("DELETE FROM queue WHERE id = ? AND done >= copies", (qid,))
+    if printer:
+        conn.execute("INSERT OR REPLACE INTO queue_from (printer, entry, data) VALUES (?, ?, ?)", (printer, qid, json.dumps(dict(row))))
     return dict(row)
+
+
+def came_from(conn: sqlite3.Connection, printer: str, sha, plate) -> Optional[dict]:
+    """The queue entry behind the last print of this file and plate on this printer: {"row", "again": it waits again already}."""
+    ensure(conn)
+    r = conn.execute("SELECT data, again FROM queue_from WHERE printer = ?", (printer,)).fetchone()
+    row = json.loads(r["data"]) if r else {}
+    return {"row": row, "again": bool(r["again"])} if row and (row["sha"], row["plate"]) == (sha, plate) else None
+
+
+def once_more(conn: sqlite3.Connection, printer: str, sha, plate) -> None:
+    """The copy printed there last went wrong: it waits again, with all that was chosen for it."""
+    was = came_from(conn, printer, sha, plate)
+    if not was or not archive.path(sha):
+        raise ValueError("The print file is no longer in the archive")
+    if not was["again"]:
+        back(conn, was["row"])
+        conn.execute("INSERT OR REPLACE INTO queue_from (printer, entry, data, again) VALUES (?, ?, ?, 1)", (printer, was["row"]["id"], json.dumps(was["row"])))
 
 
 def back(conn: sqlite3.Connection, row: dict) -> None:
     """The copy counted last (started) was never printed: the start failed before the first layer. It waits again."""
     ensure(conn)
+    conn.execute("DELETE FROM queue_from WHERE entry = ?", (row["id"],))
     if conn.execute("UPDATE queue SET done = MAX(done - 1, 0) WHERE id = ? AND sha = ?", (row["id"], row["sha"])).rowcount:
         return
     row = {**row, "done": max(row["copies"] - 1, 0), "start_at": None, "clear": None, "dry_h": None, "dry_st": None, "hold": None}       # it was gone because every copy counted: just this one waits again

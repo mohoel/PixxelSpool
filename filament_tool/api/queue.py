@@ -127,6 +127,18 @@ def queue_add(payload: dict = Body()):
     return {"id": qid, **view()}
 
 
+@router.post("/api/queue/again")
+def queue_again(payload: dict = Body()):
+    """{printer, sha, plate}: the copy from the queue this printer got last went wrong, it waits again."""
+    try:
+        with db.session(write=True) as conn:
+            printqueue.once_more(conn, str(payload.get("printer") or ""), payload.get("sha"), payload.get("plate"))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "queue"})
+    return view()
+
+
 def _plan(conn, qid: int, payload: dict, prs: list, marks: dict) -> None:
     if payload["start_at"] is None:
         printqueue.unplan(conn, qid)
