@@ -2,7 +2,7 @@
 /* each AMS unit as a row under a thin line (printer card and AMS card): name and humidity, folded a row of color dots;
    the arrow points down to unfold (the › at the top of the card is the printer's own) */
 .amsunit { border-top: 1px solid color-mix(in srgb, var(--quiet) 45%, transparent); }
-.amsuh { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; cursor: pointer; user-select: none; -webkit-user-select: none; font-size: 13px; }
+.amsuh { display: flex; align-items: center; gap: 8px; min-height: 40px; border-radius: 10px; padding: 4px 0; cursor: pointer; user-select: none; -webkit-user-select: none; font-size: 13px; }
 .amsuh b { font-weight: 600; font-size: 14px; white-space: nowrap; }
 .amsuh .amsgap { flex: 1; }
 .amsuh .chev { font-size: 17px; line-height: 1; color: var(--quiet); margin: 0 3px; transform: rotate(90deg); transition: transform .15s; }

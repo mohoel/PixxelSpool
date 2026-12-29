@@ -127,7 +127,7 @@ function winAgain(el) {
 }
 let winN = 0;
 function winOpen(wrap, box, o = {}) {
-  const from = o.from || document.activeElement, since = performance.now(); let tabbed = null, own = false, typed = false;
+  const from = o.from || document.activeElement, byKey = !!from?.matches?.(":focus-visible"), since = performance.now(); let tabbed = null, own = false, typed = false, byTab = false;
   const title = box.querySelector("h2, h3") || !box.hasAttribute("aria-label") && box.querySelector("p");
   if (title) { title.id ||= `win${++winN}`; box.setAttribute("aria-labelledby", title.id); }
   box.tabIndex = -1;
@@ -146,7 +146,7 @@ function winOpen(wrap, box, o = {}) {
     if (e.key === "Escape" && e.target._undo?.()) { e.preventDefault(); e.stopPropagation(); return; }      // first back to what the field held
     if (e.key === "Escape") { if (ihelpAt && document.getElementById("ihelpPop")) { e.preventDefault(); e.stopPropagation(); ihelpClose(); return; } if (!document.querySelector("body > .pickmenu")) { e.preventDefault(); e.stopPropagation(); o.esc?.(); } return; }
     if (e.key !== "Tab") return o.key?.(e);
-    const at = document.activeElement; if (e.altKey || e.ctrlKey || e.metaKey || winAside(at)) return;
+    const at = document.activeElement; if (e.altKey || e.ctrlKey || e.metaKey || winAside(at)) return; byTab = true;
     const stops = winStops(box), way = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
     tabbed = e.shiftKey ? stops.at(-1) : stops[0]; setTimeout(() => { tabbed = null; });
     if (box.contains(at) && stops.some((x) => at.compareDocumentPosition(x) & way)) return;
@@ -160,7 +160,7 @@ function winOpen(wrap, box, o = {}) {
     const at = document.activeElement; if (at && at !== document.body && !wrap.contains(at) && !o.back) return;      // it already went on elsewhere
     let to = winAgain(from); const top = winTop();
     if (top && !top.contains(to)) { to = top.querySelector("[role=dialog]") || top; to.tabIndex = -1; }
-    if (to && !(winField(to) && !o.back && matchMedia("(pointer: coarse)").matches)) to.focus({ preventScroll: true });
+    if (to && !(winField(to) && !o.back && matchMedia("(pointer: coarse)").matches)) to.focus({ preventScroll: true, ...(byKey || byTab ? {} : { focusVisible: false }) });      // opened by a click: no ring around it afterwards (Safari gives the focus to the whole row)
     else if (wrap.contains(at)) at.blur();
   };
 }

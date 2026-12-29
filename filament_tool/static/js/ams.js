@@ -160,7 +160,7 @@ function amsDry(pid, u, us) {
 // the desiccant in an AMS: a reminder to change it every few weeks, for each unit ("p1:0"). An AMS lite is open, there is none in it
 const beadKey = (t) => t && !isExt(t) && t.ams && t.kind !== "lite" ? `${t.printer}:${t.ams - 1}` : "";
 const beadWeeks = (w0) => [0, 2, 4, 8, 12].map((w) => `<option value="${w}"${w0 === w ? " selected" : ""}>${w ? esc(Lp(w, "every week", "every {0} weeks")) : esc(L("never"))}</option>`).join("");
-const beadTray = (key) => (overview?.ams || []).find((t) => beadKey(t) === key);
+const beadTray = (key) => key ? (overview?.ams || []).find((t) => beadKey(t) === key) : undefined;      // no key: an AMS lite, else the external spool would answer to it
 const beadName = (key) => { const t = beadTray(key), p = prnName(key.split(":")[0]); return [p, t ? tr(unitOf(t)) : `AMS ${+key.split(":")[1] + 1}`].filter(Boolean).join(" · "); };
 const beadDue = (key) => { const d = SET().ams_desiccant?.[key]; return !!d && daysSince(parseDay(d.at)) >= d.weeks * 7; };
 function beadRows(key) {
