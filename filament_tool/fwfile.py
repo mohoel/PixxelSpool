@@ -48,12 +48,13 @@ def about(pid: str) -> Optional[dict]:
     return e
 
 
-def checked(path, name: str, model: str) -> str:
-    """The name of the file, as Bambu Lab gave it, when it can be an update for this model."""
+def checked(path, name: str, model: str, now: str = "") -> str:
+    """The name of the file, as Bambu Lab gave it, when it can be an update for this model that has the version now."""
     name = re.sub(r" ?\(\d+\)(?=\.zip$)", "", name.replace("\\", "/").rsplit("/", 1)[-1].strip(), flags=re.I)        # "… (1).zip": downloaded twice
     if not name.lower().endswith(".zip"):
         raise logic.InventoryError("Choose the ZIP file from Bambu Lab, not unpacked")
-    if not re.fullmatch(r"[\w.+ \-]{5,200}", name) or name.startswith("."):
+    ver = _VER.search(name)
+    if not ver or not re.fullmatch(r"[\w.+ \-]{5,200}", name) or name.startswith("."):
         raise logic.InventoryError("The file must have the name Bambu Lab gave it")
     try:
         with zipfile.ZipFile(path) as z:
@@ -65,6 +66,8 @@ def checked(path, name: str, model: str) -> str:
     fits = CODES.get(m[1].lower()) if m else None
     if fits and model and model not in fits:
         raise logic.InventoryError("This file is for another printer model")
+    if now and ver[0] <= now:
+        raise logic.InventoryError(f"The file is for version {ver[0]}, the printer already has {now}")
     return name
 
 

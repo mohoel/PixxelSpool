@@ -73,13 +73,31 @@ ok("it is there, unchanged and under its own name", code == 200 and card.get("/"
 ok("how far it is, and no print starts meanwhile", len(seen) > 2 and seen[0][0] == 0 and 0 < seen[-1][0] < 1 and all(b for _, b in seen) and P not in printfiles.reprinting, seen)
 ok("no copy stays on the server", not list(main.db.DATA_DIR.glob("firmware-*.upload")))
 for what, blob, name, want in (("unpacked", FILE, "update.bin", "Choose the ZIP file"), ("half a download", FILE[:3000], NAME, "damaged"), ("for another model", FILE, "offline-ota-c12_v01.11.00.00-1.zip", "another printer model"),
-                               ("a strange name", FILE, "a\r\nDELE x.zip", "the name Bambu Lab"), ("nothing", b"", NAME, "No file")):
+                               ("no version in its name", FILE, "holiday.zip", "the name Bambu Lab"), ("a strange name", FILE, "a\r\nDELE x.zip", "the name Bambu Lab"), ("nothing", b"", NAME, "No file")):
     code, err, f = send(blob, name)
     ok(f"turned down: {what}", code == 409 and want in (err or "") and f["name"] == NAME, (code, err))
 new = NAME.replace("09", "10")
 code, err, f = send(name=new)
 ok("a newer one takes the place of the one before", set(card) == {"/mine.zip", "/" + new} and f["name"] == new, list(card))
 
+p.raw["info"] = {"module": [{"name": "ota", "sw_ver": "01.10.00.00"}]}
+for name in (NAME, new):
+    code, err, f = send(name=name)
+    ok("turned down: not newer than the one on the printer", code == 409 and "already has 01.10.00.00" in err and f["name"] == new, (name, code, err))
+p.raw["info"] = {"module": [{"name": "ota", "sw_ver": "01.08.00.00"}]}
+buf = io.BytesIO()
+with zipfile.ZipFile(buf, "w") as z:        # a real one has a few hundred MB, more than any other upload may have
+    z.writestr("a.bin", bytes(range(256)) * 40000)
+BIG = buf.getvalue()
+for head in ({}, {"content-length": str(len(BIG))}, {"content-length": str(fwfile.MOST)}):
+    r = api.post(f"{URL}?name={NAME}", data=BIG, headers={"content-type": "application/octet-stream", **head})
+    while P in fwfile._going:
+        time.sleep(.02)
+    ok("a large file arrives whole", r.status_code == 200 and card.get("/" + NAME) == BIG, (r.status_code, r.text[:80]))
+r = api.post(f"{URL}?name={NAME}", data=BIG, headers={"content-type": "application/octet-stream", "content-length": str(fwfile.MOST + 1)})
+ok("there is an end to it", r.status_code == 413, r.status_code)
+
+breaks["at"] = 1
 breaks["at"] = 1
 code, err, f = send()
 ok("the connection breaks: said, and no half file stays", f == {"error": fwfile.NOT_THERE} and set(card) == {"/mine.zip"}, (f, list(card)))

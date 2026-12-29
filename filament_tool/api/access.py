@@ -214,6 +214,7 @@ async def same_origin_only(request: Request, call_next):
 _BODY_MAX = 8 * 1024 * 1024
 _UPLOADS = ((re.compile(r"^/api/(3mf(/jobs)?|archive/upload)$"), 150 * 1024 * 1024), (re.compile(r"^/api/backup/restore$"), 2048 * 1024 * 1024),
             (re.compile(r"^/api/printer/[^/]+/image$"), 2 * 1024 * 1024),
+            (re.compile(r"^/api/printer/[^/]+/firmware$"), 2048 * 1024 * 1024),        # fwfile.MOST
             (re.compile(r"^/api/(orders/shop/read|invoice/read|orders/[^/]+/invoice)$"), 20 * 1024 * 1024))        # invoice.MAX_BYTES
 # without a login only a few KB are ever needed (password, passkey, pairing code, a scanned tag): many big requests at
 # the sign-in would fill the memory, the password lock comes after reading them

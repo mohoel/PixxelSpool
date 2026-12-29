@@ -5647,6 +5647,7 @@
  "Choose the ZIP file from Bambu Lab, not unpacked": "Elige el archivo ZIP de Bambu Lab, sin descomprimir",
  "The file must have the name Bambu Lab gave it": "El archivo debe llevar el nombre que le dio Bambu Lab",
  "The file is damaged or incomplete. Download it again.": "El archivo está dañado o incompleto. Descárgalo de nuevo.",
+ "The file is for version {0}, the printer already has {1}": "El archivo es para la versión {0}, la impresora ya tiene la {1}",
  "This file is for another printer model": "Este archivo es para otro modelo de impresora",
  "The file did not get onto the printer. Is its SD card or USB stick in, with enough space?": "El archivo no llegó a la impresora. ¿Está puesta su tarjeta SD o memoria USB, con espacio suficiente?",
  "The file could not be deleted from the printer": "No se pudo borrar el archivo de la impresora",

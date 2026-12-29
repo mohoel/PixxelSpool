@@ -5647,6 +5647,7 @@
  "Choose the ZIP file from Bambu Lab, not unpacked": "Kies het ZIP-bestand van Bambu Lab, niet uitgepakt",
  "The file must have the name Bambu Lab gave it": "Het bestand moet de naam hebben die Bambu Lab het gaf",
  "The file is damaged or incomplete. Download it again.": "Het bestand is beschadigd of onvolledig. Download het opnieuw.",
+ "The file is for version {0}, the printer already has {1}": "Het bestand is voor versie {0}, de printer heeft al {1}",
  "This file is for another printer model": "Dit bestand is voor een ander printermodel",
  "The file did not get onto the printer. Is its SD card or USB stick in, with enough space?": "Het bestand kwam niet op de printer. Zit de SD-kaart of USB-stick erin, met genoeg ruimte?",
  "The file could not be deleted from the printer": "Het bestand kon niet van de printer worden verwijderd",
