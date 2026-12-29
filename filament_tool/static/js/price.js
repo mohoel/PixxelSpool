@@ -55,10 +55,14 @@ function openPrice(x) {
     q(".prparts").innerHTML = part("f", L("Filament"), x.cost) + (x.power_cost > 0 ? part("e", L("Electricity"), x.power_cost) : "") + (less ? part("k less", L("Loss"), -keep) : part("k", L("Profit"), keep));
   };
   // it counts at once; the suggestion itself is not kept, it goes on with the costs. Unless its file has a price, which would count instead
-  const save = async (own = v === idea() && x.file_price == null ? null : v) => {
+  let sent = x.price ?? null, line = Promise.resolve(true);
+  const save = (own = v === idea() && x.file_price == null ? null : v) => {
     clearTimeout(wait); wait = 0;
-    if ((x.price ?? null) === own) return true;
-    try { await api(x.id ? `api/prints/${x.id}` : `api/archive/${x.sha}`, { method: "PATCH", body: x.id ? { price: own } : { price: own, plate: x.plate } }); } catch (e) { toast(tr(e.message)); return false; }
+    if (sent === own) return line;
+    const before = line; sent = own; return line = before.then(() => sent === own ? send(own) : true);      // one after the other, on a slow line the last one counts
+  };
+  const send = async (own) => {
+    try { await api(x.id ? `api/prints/${x.id}` : `api/archive/${x.sha}`, { method: "PATCH", body: x.id ? { price: own } : { price: own, plate: x.plate } }); } catch (e) { if (sent === own) sent = x.price ?? null; toast(tr(e.message)); return false; }
     x.price = own; x.done?.(own); return true;
   };
   const set = (n) => { v = Math.min(1e6, Math.max(0, cents(n))); said = ""; draw(); clearTimeout(wait); wait = setTimeout(save, 500); };

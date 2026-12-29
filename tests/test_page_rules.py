@@ -26,6 +26,7 @@ def function(file, name):
 
 ams = (JS / "ams.js").read_text(encoding="utf-8")
 play = ams[ams.index("  let ac = null, open = true;"):ams.index("  img.onload = () => img.parentElement")]
+price = (JS / "price.js").read_text(encoding="utf-8")
 then = re.search(r"then: \(f\) => \{.*?\}(?=, close:)", (JS / "dialogs.js").read_text(encoding="utf-8")).group(0)
 CODE = """
 var out = {}, told = 0, box = "", waits = [];
@@ -73,6 +74,14 @@ var rest = async () => { for (let i = 0; i < 20; i++) await null; };
     let after; const told2 = [], w = { %(then)s };
     w.then((v) => told2.push("window " + v)); w.then((v) => told2.push("example " + v)); after(1); out.ends = told2.join();
   }
+  // the selling price on a slow line: + and at once − again, then one that is refused and tried again
+  {
+    const x = { sha: "a", price: 10 }, went = [], ends = []; let v = 10, wait = 0; const idea = () => 5, clearTimeout = () => {};
+    api = (path, o) => new Promise((yes, no) => { went.push(o.body.price); ends.push([yes, no]); });
+%(save)s
+    v = 11; save(); await rest(); v = 10; save(); await rest(); ends[0][0](); await rest(); ends[1]?.[0](); await rest();
+    v = 12; const bad = save(); await rest(); ends[2][1](new Error("no")); await bad; save(); await rest(); out.price = went.join() + " " + x.price;
+  }
   // an upload that failed: nothing is on its way any more, so that its x takes the row away instead of stopping it
   await qupRun(); out.failed = queueUps[0].step + " " + queueUps[0].stop;
   // the picture is replaced: the old stream ends and must not start it once more
@@ -90,7 +99,7 @@ mute = re.search(r"^  let muting = .*?^  \}\)\);$", (JS / "clock.js").read_text(
 every = [m for ms in LIMITS.values() for m in ms]
 climate = (JS / "climate.js").read_text(encoding="utf-8")
 into = re.search(r"^let intoTurn = .*?\)\)\);$", (JS / "looks.js").read_text(encoding="utf-8"), re.M | re.S)
-code = CODE % {"then": then, "into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
+code = CODE % {"then": then, "save": price[price.index("  let sent = "):price.index("  const set = (n)")], "into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
                "mute": mute.group(0) if mute else "const mute = (s) => save({ mute: [...cfg.mute, s.dataset.snd] });", "first": re.search(r"let lastClimWarn = (.*?);", climate).group(1), "materials": json.dumps(every), "play": play.replace("encodeURIComponent(p.id)", "1"),
                "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun"), ("printersettings.js", "saveVp")))}
 want = [n for n, ms in LIMITS.items() for _ in ms]
@@ -121,6 +130,7 @@ if run:
                              ("a failed upload can be removed", "failed", "fail null"),
                              ("two sounds of the clock turned off quickly: both are saved", "muted", "scan,back"),
                              ("the virtual printer was not switched on: its switches go back", "vprinter", "false,false"),
+                             ("the price: what is shown last is what is stored, a refused one can be sent again", "price", "11,10,12,12 10"),
                              ("a window of an example ends: it tidies up itself, and the example too", "ends", "window 1,example 1"),
                              ("two sensors chosen quickly: both are saved", "sensors", '{"temp":"sensor.a","hum":"sensor.b"}')):
         ok(name, got.get(key) == value, got or r.stderr)
