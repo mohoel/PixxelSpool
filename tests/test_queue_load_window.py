@@ -11,7 +11,7 @@ CODE = """var clearTimeout = () => {}, printerData = { printers: [{ id: "a", sta
 var isEmptyTray = (t) => !t.spool && !t.occupied, tray = (p, n, more) => ({ printer: p, entity: "bambu:" + n, name: "AMS 1 · Slot " + (n + 1), kind: "pro", printer_name: p.toUpperCase(), ...more });
 var overview = { ams: [tray("a", 0, { spool: { id: 9 }, occupied: true }), tray("a", 1, {}), tray("b", 0, {}), { printer: "b", entity: "bambu:254", name: "External spool", spool: { id: 8 } }] };
 """ + SRC + """
-loadWin = { pids: ["a", "b"], out: {}, came: {}, swap: {}, unload: {}, put: [{ spool: 1, printer: "a", entity: "bambu:0", out: 9, until: 0 }, { spool: 2, printer: "a", entity: "bambu:1", side: 1, until: 0 }, { spool: 3, printer: "b", entity: "bambu:0", until: 0 }] };
+loadWin = { pids: ["a", "b"], out: {}, came: {}, lain: {}, olds: {}, swap: {}, unload: {}, put: [{ spool: 1, printer: "a", entity: "bambu:0", out: 9, until: 0 }, { spool: 2, printer: "a", entity: "bambu:1", side: 1, until: 0 }, { spool: 3, printer: "b", entity: "bambu:0", until: 0 }] };
 var T = overview.ams, one = () => loadGoes()[0], two = () => loadGoes()[1];
 out.gids = loadGoes().map(loadGid); out.full = loadStage(one()); out.empty = loadStage(two());
 var P = printerData.printers[0], W = loadWin.put[0]; out.busy = [];

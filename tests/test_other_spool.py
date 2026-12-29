@@ -34,4 +34,10 @@ if node or Path(run[0]).exists():
 again = (JS / "printagain.js").read_text(encoding="utf-8")
 ok("the start of a print lets choose", all(w in again for w in ("fits: (fe, t)", "pick: (fe) => qPickFil(", "choose: (ids, product)")))
 ok("and the window offers it", src.count("alts(") >= 4 and 'go("other"' in src and 'alt("stay"' in src)
+# swapping two spools is two steps, out and then in, with one button each. The AMS moves the window on as soon as the slot is empty: where the old one goes has to stay there
+queue = (JS / "queueload.js").read_text(encoding="utf-8")
+for n, text in (("before a print", src), ("of the queue", queue)):
+    ok(f"window {n}: one button for each step", 'go("out", L("It is out"))' in text and 'go("swap"' not in text and '"swap"' in text.replace("'", '"'), n)
+ok("the place of the old spool is still said while the new one goes in", "both(sp, home, true)" in src and "both(sp, home)}" in src and "olds[at.gid] = { o, to" in src and "c.olds[loadGid(x)]" in queue)
+ok("out and in while nobody looked: what lies there now is not the old one", "lain[g] && !t.spool" in src and "c.lain[g] && !t.spool" in queue)
 done()

@@ -26,3 +26,5 @@
 .ldalt > span:last-child { min-width: 0; overflow-wrap: anywhere; } .ldalt small { display: block; font-size: 13px; font-weight: 400; color: var(--quiet); } .ldalt > .icon { flex: none; width: 24px; height: 24px; color: var(--quiet); } .ldalt > .swatch { flex: none; }
 @media (max-height: 640px) { .ldalts { gap: 8px; margin-top: 8px; } .loaddlg button.ldalt { min-height: 46px; padding: 5px 12px; font-size: 15px; } .ldalts:not(.one) small { display: none; } }
 @media (max-width: 600px) { .loaddlg button.ldalt { gap: 8px; padding: 8px 10px; font-size: 15px; letter-spacing: -.01em; } .ldalts { gap: 8px; } .ldalt small { font-size: 12.5px; } .ldalts:not(.one) .ldalt > .icon { width: 20px; height: 20px; } }
+/* out, then in: the line of the step that is on is the strong one; where the old spool goes stays there while the new one goes in */
+.ldswap li.on i { color: var(--accent); } .ldswap li:not(.on) > span:last-child { font-weight: 500; } .loaddlg .ldswap + .sub { margin-top: 12px; }

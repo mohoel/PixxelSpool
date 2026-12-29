@@ -9,7 +9,7 @@ async function openDemoLoad() {
   document.addEventListener("click", out, true);
   let since = 0, last = "";
   const tick = setInterval(() => {
-    const c = loadWin, x = c?.begun && !c.flash && goes(), reads = x && loadStage(x) === "reading" ? x.spool : "";      // "Swapped" was tapped: a moment later the AMS has read the new one
+    const c = loadWin, x = c?.begun && !c.flash && goes(), reads = x && loadStage(x) === "reading" ? x.spool : "";      // said to be in: a moment later the AMS has read it
     if (reads !== last) { last = reads; since = Date.now(); }
     if (reads && Date.now() - since > 1800) { world.putIn([x]); loadDraw(); }
   }, 300);
