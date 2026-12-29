@@ -303,7 +303,10 @@ let queueLeadT = 0;
 function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT = setTimeout(() => (queueLead = null), 700); }      // the list is drawn twice: with the answer and with the news to all devices
 // "Edit job": the print file card with what can still be changed
 async function qEditOpen(en) {
-  let m; try { m = await api(`api/archive/${en.sha}/plan`); } catch (err) { return toast(tr(err.message)); }
+  if (qEditOpen.on === en.id) return;      // tapped again while the answer is on its way
+  let m; const on = view; qEditOpen.on = en.id;
+  try { m = await api(`api/archive/${en.sha}/plan`); } catch (err) { return toast(tr(err.message)); } finally { if (qEditOpen.on === en.id) qEditOpen.on = null; }
+  if (view !== on) return;
   return queueAdd({ ...m, sha: en.sha }, { entry: en, plate: en.plate, printer: en.printer || "", copies: en.copies, prefer: en.prefer });
 }
 // one handler for the whole card (it is drawn anew often)

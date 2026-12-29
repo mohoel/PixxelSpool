@@ -31,6 +31,9 @@ async function queueAdd(meta, o = {}) {
   const on = new Set(many && !plates.some((x) => x.plate === o.plate) ? plates.map((x) => x.plate) : [st.plate]);
   const name = fileStem(meta.name), arc = (arcData?.files || []).find((x) => x.sha === meta.sha);
   let vals = null;
+  // an entry: the window stays open with what was chosen when it could not be saved. The server counts all copies, the printed ones included
+  const keep = () => qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { ...("printer" in vals && vals.printer !== (en.printer || null) ? { printer: vals.printer } : {}), copies: done + vals.copies,
+    ...(JSON.stringify(st.prefer) !== JSON.stringify(o.prefer || {}) ? { prefer: st.prefer } : {}), ...(JSON.stringify(st.opts) !== JSON.stringify(en.opts || {}) ? { opts: st.opts } : {}) } }), L("Saved"));
   // as the print file card of the history: the picture (or 3D) big on the left, the info and the copies on the right
   const pr = ask(`<div class="reprint">${shot3d(name, "")}<div class="rpinfo"><div data-qabody></div>${qtyStep(Math.max(1, Math.min(99 - done, (o.copies || 1) - done)), Math.max(1, 99 - done))}
       ${en ? "" : `<p class="sub dnote qanote">${many ? L("Each plate becomes its own entry in the queue.") + " " : ""}${L("When a printer is free, PixxelSpool lets you know and you confirm the start.")}</p>`}</div></div>`,
@@ -38,7 +41,7 @@ async function queueAdd(meta, o = {}) {
       extra: en ? [{ label: L("Remove from the queue"), value: "rm", danger: true }, ...(en.gone ? [] : [{ label: L("Download"), value: "dl" }])] : [],
       before: () => { const d = [...document.querySelectorAll(".qadddlg")].pop();
         const ps = d.querySelector('[data-qn="printer"]');      // no choice shown: the printer stays as it is
-        vals = { ...(many ? { plates: [...on] } : { plate: st.plate }), ...(ps ? { printer: ps.value || null } : {}), copies: qtyOf(d) }; return true; } });
+        vals = { ...(many ? { plates: [...on] } : { plate: st.plate }), ...(ps ? { printer: ps.value || null } : {}), copies: qtyOf(d) }; return !en || keep(); } });
   const dlg = [...document.querySelectorAll(".qadddlg")].pop(), body = dlg.querySelector("[data-qabody]"), shot = dlg.querySelector(".pshot");
   if (!en?.gone) renameHead(dlg, meta.sha, () => meta.name, (v) => { meta.name = v; });
   shot.insertAdjacentHTML("afterbegin", `<img data-shotimg alt="${esc(name)}">`);
@@ -95,9 +98,7 @@ async function queueAdd(meta, o = {}) {
   if (en && ok === "rm") return qSave(api(`api/queue/${en.id}`, { method: "DELETE" }), L("Removed from the queue"));
   if (en && ok === "dl") return downloadArchived(meta.sha);
   if (ok !== true || !vals) return;
-  // the server counts all copies of the entry, the printed ones included
-  if (en) return qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { ...("printer" in vals && vals.printer !== (en.printer || null) ? { printer: vals.printer } : {}), copies: done + vals.copies,
-    ...(JSON.stringify(st.prefer) !== JSON.stringify(o.prefer || {}) ? { prefer: st.prefer } : {}), ...(JSON.stringify(st.opts) !== JSON.stringify(en.opts || {}) ? { opts: st.opts } : {}) } }), L("Saved"));
+  if (en) return true;
   await qSave(api("api/queue", { method: "POST", body: { sha: meta.sha, printer: null, ...vals, prefer: o.prefer || {}, opts: st.opts } }), on.size > 1 ? L("{0} plates added to the queue", on.size) : L("Added to the queue"));
   return true;
 }

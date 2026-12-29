@@ -35,7 +35,10 @@ document.addEventListener("click", (e) => {
 });
 // true when the file was used (started, queued, downloaded), nothing when the window was cancelled
 async function printAgain(sha, pre = {}) {
-  let plan; try { plan = await api(`api/archive/${sha}/plan`); } catch (e) { toast(tr(e.message)); return; }
+  if (printAgain.on === sha) return;      // tapped again while the answer is on its way
+  let plan; const on = view; printAgain.on = sha;
+  try { plan = await api(`api/archive/${sha}/plan`); } catch (e) { toast(tr(e.message)); return; } finally { if (printAgain.on === sha) printAgain.on = null; }
+  if (view !== on) return;      // gone on to another page meanwhile
   const prsOf = (xs) => { xs.forEach((x) => { if (/^Sliced for a [\d. /]+ mm nozzle$/.test(x.why)) x.why = x.why.replace(/\./g, DEC()); }); return xs; };
   prsOf(plan.printers);
   const can = plan.printers.filter((p) => !p.why), plates = plan.plates || [];
