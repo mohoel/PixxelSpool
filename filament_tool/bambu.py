@@ -889,9 +889,12 @@ def prepares(p: dict) -> bool:
         and bool(_f(p.get("total_layer_num"))) and not _f(p.get("layer_num"))
 
 
+CALI_FILES = ("auto_cali_for_user", "liveview_camera_cali")      # the second: the cameras of an H2C, started on its screen
+
+
 def calibrates(p: dict) -> bool:
     """A calibration started in PixxelSpool, Bambu Studio or at the printer: it runs as a job of its own file, but is no print."""
-    return any("auto_cali_for_user" in str(p.get(k) or "") for k in ("gcode_file", "subtask_name"))
+    return any(own in str(p.get(k) or "") for own in CALI_FILES for k in ("gcode_file", "subtask_name"))
 
 
 def two_d(p: dict) -> bool:

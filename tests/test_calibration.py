@@ -10,6 +10,9 @@ begin(lang="de", language="de")
 calibrates = lambda **k: bambu.job({"print": {"gcode_state": "RUNNING", **k}})["calibration"]
 ok("by file", calibrates(gcode_file="/usr/etc/print/auto_cali_for_user_param.gcode"))
 ok("by name only", calibrates(subtask_name="auto_cali_for_user_param", gcode_file="x.gcode"))
+ok("the cameras of an H2C, started on its screen", calibrates(gcode_file="liveview_camera_cali.gcode", subtask_name="liveview camera cali")
+   and calibrates(gcode_file="", subtask_name="liveview_camera_cali"))
+ok("a file of one's own with such a name is a print", not calibrates(subtask_name="temp_cali", gcode_file="temp_cali.gcode.3mf"))
 ok("a print is none", not calibrates(subtask_name="Benchy", gcode_file="/data/Metadata/plate_1.gcode"))
 t = mock_printer("p2")
 bambu.name_of = lambda p: "A1"
