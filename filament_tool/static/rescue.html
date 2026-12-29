@@ -37,10 +37,10 @@ const busy = (on) => document.querySelectorAll("button, input").forEach((x) => (
 // asked: the password of PixxelSpool, or that of the backup file
 function askPw(label, ok, then) { $("#pw").value = ""; $("#pw").placeholder = $("#pw").ariaLabel = label; $("#pwok").textContent = ok; $("#pwform").hidden = false; $("#acts").hidden = true; next = then; $("#pw").focus(); }
 $("#pwform").onsubmit = (e) => { e.preventDefault(); next($("#pw").value); };
-async function send(path, opts, again) {
+async function send(path, type, more, body, again) {
   busy(true); say(T("Restoring …"));
   let r, d = {};
-  try { r = await fetch(path, { method: "POST", ...opts }); d = await r.json().catch(() => ({})); } catch (e) { busy(false); return say(T("PixxelSpool is not reachable. Is it running, and is this device in the same network?"), true); }
+  try { r = await fetch(path, { method: "POST", headers: { "Content-Type": type, ...more }, body }); d = await r.json().catch(() => ({})); } catch (e) { busy(false); return say(T("PixxelSpool is not reachable. Is it running, and is this device in the same network?"), true); }
   busy(false);
   if (r.status === 401) { say(T("Please sign in first")); return askPw(T("Password"), T("Sign in"), async (pw) => {
     const l = await fetch("api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) }).catch(() => null), x = await l?.json().catch(() => ({}));
@@ -52,8 +52,8 @@ async function send(path, opts, again) {
   for (;;) { await new Promise((f) => setTimeout(f, 1500)); try { if ((await fetch("api/auth", { cache: "no-store" })).ok) return location.reload(); } catch (e) { /* it restarts */ } }
 }
 const done = () => { $("#pwform").hidden = true; $("#acts").hidden = false; };
-const go = () => send("api/backups/restore", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: b.name }) }, go);
+const go = () => send("api/backups/restore", "application/json", {}, JSON.stringify({ name: b.name }), go);
 $("#go").onclick = go; $("#file").onclick = () => $("#pick").click();
 $("#pick").onchange = () => { const f = $("#pick").files[0]; if (!f) return; $("#pick").value = "";
-  const up = (pw) => send("api/backup/restore", { headers: { "Content-Type": "application/octet-stream", ...(pw ? { "X-Backup-Password": encodeURIComponent(pw) } : {}) }, body: f }, up); up(); };
+  const up = (pw) => send("api/backup/restore", "application/octet-stream", pw ? { "X-Backup-Password": encodeURIComponent(pw) } : {}, f, up); up(); };
 </script></body></html>

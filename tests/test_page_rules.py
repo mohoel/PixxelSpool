@@ -101,7 +101,7 @@ climate = (JS / "climate.js").read_text(encoding="utf-8")
 into = re.search(r"^let intoTurn = .*?\)\)\);$", (JS / "looks.js").read_text(encoding="utf-8"), re.M | re.S)
 code = CODE % {"then": then, "save": price[price.index("  let sent = "):price.index("  const set = (n)")], "into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
                "mute": mute.group(0) if mute else "const mute = (s) => save({ mute: [...cfg.mute, s.dataset.snd] });", "first": re.search(r"let lastClimWarn = (.*?);", climate).group(1), "materials": json.dumps(every), "play": play.replace("encodeURIComponent(p.id)", "1"),
-               "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun"), ("printersettings.js", "saveVp")))}
+               "functions": re.search(r"^const partsOf = .*$", (JS / "orders.js").read_text(encoding="utf-8"), re.M).group(0) + "\n" + "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun"), ("printersettings.js", "saveVp")))}
 want = [n for n, ms in LIMITS.items() for _ in ms]
 got = [ams_hum_limit([{"type": m}]) for m in every]
 ok("the server's limit of every material", got == want, [(m, g, w) for m, g, w in zip(every, got, want) if g != w])
