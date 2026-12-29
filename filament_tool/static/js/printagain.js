@@ -38,7 +38,7 @@ async function printAgain(sha, pre = {}) {
   if (printAgain.on === sha) return;      // tapped again while the answer is on its way
   let plan; const on = view; printAgain.on = sha;
   try { plan = await api(`api/archive/${sha}/plan`); } catch (e) { toast(tr(e.message)); return; } finally { if (printAgain.on === sha) printAgain.on = null; }
-  if (view !== on) return;      // gone on to another page meanwhile
+  if (view !== on) return "left";      // gone on to another page meanwhile: not cancelled, a file just added stays
   const prsOf = (xs) => { xs.forEach((x) => { if (/^Sliced for a [\d. /]+ mm nozzle$/.test(x.why)) x.why = x.why.replace(/\./g, DEC()); }); return xs; };
   prsOf(plan.printers);
   const can = plan.printers.filter((p) => !p.why), plates = plan.plates || [];
@@ -113,7 +113,7 @@ async function printAgain(sha, pre = {}) {
     const slots = (p?.slots || []).map((s) => ({ ...s, sp: traySpool(p, s) }));
     for (const fe of fils) {
       const pp = +(pre.prefer || {})[fe.id], mine = pp ? slots.filter((x) => x.sp?.product_id === pp && !offSide(fe, x)) : [], s = mine.find((x) => !taken.has(x.gid)) || mine[0];      // two with the same one share its slot
-      if (s) { out[fe.id] = s.gid; why[fe.id] = "pick"; taken.set(s.gid, fe.color); }
+      if (s) { out[fe.id] = s.gid; why[fe.id] = "pick"; taken.set(s.gid, s.color || fe.color); }      // the color that lies there: one of the file in that very color shares it
     }
     for (const fe of fils) {
       if (fe.id in out) continue;

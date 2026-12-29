@@ -291,7 +291,7 @@ def _costs_anew(conn: sqlite3.Connection, key: str, change) -> None:
     for r in conn.execute("SELECT id, detail FROM prints WHERE instr(detail, ?)", (f'"{key}"',)).fetchall():
         if new := again(r["detail"]):
             conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (*new, r["id"]))
-    for r in conn.execute("SELECT id, row FROM prints_trash WHERE instr(row, ?)", (f'"{key}',)).fetchall():
+    for r in conn.execute("SELECT id, row FROM prints_trash WHERE instr(row, ?)", (f'"{key}\\"',)).fetchall():
         try:
             row = json.loads(r["row"])
             new = again(row.get("detail"))
@@ -323,7 +323,9 @@ def currency_changed(conn: sqlite3.Connection, old: str, new: str) -> int:
             n += conn.execute("UPDATE lines SET price = NULL WHERE name = ? AND brand IS NULL AND price = ?",
                               (name, price)).rowcount
     elif euro(new) and not euro(old):
-        def back(detail: list) -> tuple:       # the cost of the day again
+        def back(detail: list) -> Optional[tuple]:       # the cost of the day again
+            if all(d.get("eur") is None for d in detail):
+                return None
             for d in detail:
                 if d.get("eur") is not None:
                     d["cost"] = d.pop("eur")

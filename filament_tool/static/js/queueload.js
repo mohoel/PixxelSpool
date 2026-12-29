@@ -34,7 +34,7 @@ function loadGoes() {
 }
 // the spool that is to go still has its filament in the nozzle, the AMS holds on to it: unload it first ("stuck"), the printer is at it ("feeding"). As in the window before a print (loading.js)
 const LOAD_FEED = ["The nozzle heats up", "The filament is cut", "The filament is pulled back"];
-const loadMachine = (x) => (printerData?.printers || []).find((p) => p.id === x.printer), loadPrints = (p) => ["prepare", "running", "pause"].includes(p?.state);
+const loadMachine = (x) => (printerData?.printers || []).find((p) => p.id === x.printer), loadPrints = (p) => ["prepare", "slicing", "running", "pause"].includes(p?.state);
 const loadAsks = (p) => (p?.messages || []).find((m) => m.answers?.length) || null;      // what the printer wants to know meanwhile
 function loadHeld(x, t) {
   const c = loadWin, g = loadGid(x), p = loadMachine(x), f = p?.feeding || null, u = c.unload[g]; if (loadPrints(p) || u?.past || !(t.loaded || u && f && !f.load)) return "";
@@ -45,6 +45,7 @@ function loadHeld(x, t) {
 // what is to be done for this one: the slot still prints ("busy"), another spool is to go ("out"; before that: loadHeld), it goes "in", the printer reads it, or does not know it ("ask")
 function loadStage(x) {
   const c = loadWin, t = loadTray(x), g = loadGid(x); if (!t || isEmptyTray(t)) return t && Date.now() - (c.swap[x.spool] || 0) < 45000 ? "reading" : "in";
+  if (!loadPrints(loadMachine(x))) x.printing = false;      // that print is over: the next one may take other slots
   if ((x.printing || t.active) && loadPrints(loadMachine(x)) && !c.out[g] && (t.spool?.id ?? null) === (x.out ?? null)) return "busy";      // of several colors also one that is not in the nozzle just now
   if (Date.now() - (c.swap[x.spool] || 0) < 45000) return "reading";      // out and in at once: the AMS takes a moment to see it
   if (c.out[g]) return "in";

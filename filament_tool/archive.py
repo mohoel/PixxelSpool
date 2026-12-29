@@ -651,7 +651,7 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides
         s = next((x for x in mine if x["gid"] not in taken), mine[0] if mine else None)
         if s:
             out[fe["id"]] = s["gid"]
-            taken[s["gid"]] = fe["color"]
+            taken[s["gid"]] = s.get("color") or fe["color"]      # the color that lies there: a filament of the file in that very color shares it
     pairs = []
     for fe in filaments:
         if fe["id"] in out:

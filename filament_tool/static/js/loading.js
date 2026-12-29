@@ -35,8 +35,8 @@
     const trays = () => { const s = c.state(); return (overview?.ams || []).filter((t) => t.printer === s.pid && /^bambu:\d+$/.test(t.entity)); };
     const trayAt = (gid) => trays().find((t) => gidOf(t) === +gid), where = (gid) => { const t = trayAt(gid); return t ? traySlot(t.name, t.printer) : ""; };
     const items = () => { const s = c.state(), plan = s.plan || {};
-      return (s.plate?.filaments || []).map((fe) => { const gid = s.slots[fe.id], step = (plan.steps || []).find((x) => x.id === fe.id);
-        return gid !== "" && gid != null ? { fe, id: fe.id, ok: true, gid: +gid, sp: trayAt(gid)?.spool || null } : step ? { fe, id: fe.id, gid: own[fe.id] ?? step.gid, sp: step.spool, step } : { fe, id: fe.id, miss: true }; }); };
+      return (s.plate?.filaments || []).map((fe) => { const gid = s.slots[fe.id], step = (plan.steps || []).find((x) => x.id === fe.id || x.also?.includes(fe.id));
+        return gid !== "" && gid != null ? { fe, id: fe.id, ok: true, gid: +gid, sp: trayAt(gid)?.spool || null } : step && step.id !== fe.id ? null : step ? { fe, id: fe.id, gid: own[fe.id] ?? step.gid, sp: step.spool, step } : { fe, id: fe.id, miss: true }; }).filter(Boolean); };      // (two filaments from one spool: it is put in once)
     // a slot chosen by hand, and the one of a step once it was shown (else it would jump when another slot becomes free): whoever was to go there takes the place that became free
     const settle = () => { const l = items().filter((x) => x.step); const full = items().filter((x) => x.ok).map((x) => x.gid); for (const k of Object.keys(own)) if (full.includes(own[k]) || !l.some((x) => String(x.id) === k && x.step.may.includes(own[k]))) delete own[k];
       for (const a of l) for (const b of l) if (a !== b && a.gid === b.gid && own[a.id] != null && own[b.id] == null && b.step.may.includes(a.step.gid)) own[b.id] = a.step.gid; };

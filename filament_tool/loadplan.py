@@ -120,6 +120,11 @@ def plan(need: list, used: set, trays: list, spools: list) -> dict:
     goes_on = {(t.get("spool") or {}).get("product_id") for t in trays if t["gid"] in used} - {None}
     taken, rows, missing = set(), [], []
     for fe in sorted(need, key=lambda f: not f.get("product_id")):      # who knows its product chooses first
+        # two filaments of the file from one product (both replaced by it): one spool for both
+        twin = next((r for r in rows if fe.get("product_id") and r[1]["product_id"] == fe["product_id"] == r[0].get("product_id") and _one_nozzle(r[0].get("side"), fe.get("side"))), None)
+        if twin:
+            twin[0].setdefault("also", []).append(fe["id"])
+            continue
         sp = pick_spool(fe, spools, taken)
         if sp is None:
             missing.append({"id": fe["id"], "why": "spool"})
@@ -138,10 +143,10 @@ def plan(need: list, used: set, trays: list, spools: list) -> dict:
     steps = []
     for (fe, sp, cost, mixed), j in zip(rows, at):
         if j < 0 or j >= len(trays) or cost[j] >= NEVER:
-            missing.append({"id": fe["id"], "why": "slot"})
+            missing += [{"id": i, "why": "slot"} for i in (fe["id"], *fe.get("also", []))]
             continue
         t = trays[j]
-        steps.append({"id": fe["id"], "spool": sp, "gid": t["gid"], "mix": mixed, "out": None if t["empty"] or (t.get("spool") or {}).get("id") == sp["id"] else t.get("spool") or {}, "sort": j,
+        steps.append({"id": fe["id"], **({"also": fe["also"]} if fe.get("also") else {}), "spool": sp, "gid": t["gid"], "mix": mixed, "out": None if t["empty"] or (t.get("spool") or {}).get("id") == sp["id"] else t.get("spool") or {}, "sort": j,
                       "may": [x["gid"] for x, c in zip(trays, cost) if c < NEVER], "no": {x["gid"]: w for x in trays if (w := why_not(fe, sp, x, used))}})
     # a spool that only changes its place first: its slot may be the one for another. Then from the left to the right
     steps.sort(key=lambda s: (not s["spool"].get("here"), s.pop("sort")))

@@ -70,7 +70,7 @@ class Printer:
         job, now = ams.job_view(pid) or {}, bambu.job(self.snap)
         on = {n for r in job.get("rows") or [] for n in (r["slot"], *(r.get("backup") or []))} if job.get("active") else set()      # and the slots it goes on with when one runs out
         busy = now["state"] in bambu.BUSY       # also while it heats up, and when its file cannot be read: then what the printer says itself
-        on |= set(now["slots"]) if busy else set()
+        on |= set(now["slots"]) if busy and not (now.get("two_d") or now.get("calibration")) else set()      # (a laser or calibration may still carry the slots of the print before)
         self.printing = {g for g, v in self.trays.items() if v["name"] in on or (on or busy) and v.get("active")}
         self._fits: dict = {}
 

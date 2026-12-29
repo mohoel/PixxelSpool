@@ -179,6 +179,7 @@ _new_seen: set = set()   # Bambu tags already announced as "new spool in the AMS
 SCAN_FOR_AMS = 300   # seconds
 # until, day: by time.monotonic() and by the clock. The clock may be set meanwhile, and a computer that sleeps stops the other one
 recent_plain: dict = {"spool_id": None, "until": 0.0, "day": 0.0}
+_untagged_look: dict = {}   # (printer, AMS slot) -> [type and color of such a spool, whether it is being read again since]
 _untagged_seen: dict = {}   # printer -> AMS slots holding a spool without a Bambu tag, seen last time
 
 
@@ -298,7 +299,17 @@ def _auto_assign(pid: str) -> None:
     view = [t for t in ams.view(pid) if str(t.get("name", "")).startswith("AMS ")]
     occ = {t["entity"] for t in view if amsmatch.no_tag_tray(t) and not t.get("reading")}    # DRU-3: tag still being read
     before = _untagged_seen.get(pid)
-    occ |= (before or set()) & {t["entity"] for t in view if t.get("reading")}      # read once more, nobody put anything in
+    for t in view:      # read once more: another type or color says that somebody swapped it, too quickly for the AMS to see the slot empty
+        k = (pid, t["entity"])
+        if t.get("reading"):
+            if t["entity"] in (before or ()):
+                occ.add(t["entity"])
+                _untagged_look.get(k, [None, True])[1] = True
+        elif t["entity"] in occ:
+            look, was = (t.get("type"), str(t.get("color") or "")[:7].lower()), _untagged_look.get(k)
+            if was and was[1] and was[0] != look and t["entity"] in (before or ()):
+                before = before - {t["entity"]}
+            _untagged_look[k] = [look, False]
     _untagged_seen[pid] = occ
     had, _had[pid] = _had.get(pid) or {}, {t["entity"]: t["spool"]["id"] for t in view if t.get("spool")}
     _left.update({(pid, e): time.monotonic() for e in had if e not in _had[pid]})
