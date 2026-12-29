@@ -85,6 +85,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **On the phone:** the bars no longer jump while you scroll on an iPhone, and “Back” no longer leaves the page while you choose a slot.
 - **“Setting up storage” was black and torn apart:** it is a normal window again.
 - **Many small things:** about 40 smaller fixes come on top, with Escape, input fields, prices, projects and single texts, for example.
+- **Line breaks:** on tablets and phones the buttons of a print, its costs and its state no longer break in two.
 
 ## [1.5.0] – 2026-12-27
 

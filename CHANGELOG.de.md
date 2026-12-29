@@ -85,6 +85,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Am Handy:** Die Leisten springen beim Scrollen am iPhone nicht mehr, und „Zurück“ verlässt nicht mehr die Seite, wenn du gerade einen Platz wählst.
 - **„Lager einrichten“ war schwarz und zerrissen:** Es ist wieder ein normales Fenster.
 - **Viele Kleinigkeiten:** Dazu kommen rund 40 kleinere Korrekturen, etwa bei Escape, Eingabefeldern, Preisen, Projekten und einzelnen Texten.
+- **Zeilenumbrüche:** Auf Tablet und Handy brechen die Knöpfe eines Drucks, seine Kosten und sein Status nicht mehr mitten im Text um.
 
 ## [1.5.0] – 2026-12-27
 

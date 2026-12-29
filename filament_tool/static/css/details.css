@@ -16,6 +16,12 @@
 .dmain > button { flex: 1 1 0; min-width: min-content; min-height: 46px; padding-inline: 12px; font-size: 15px; }      /* never narrower than its longest word */
 .dmain > button.primary { flex: 1.6 1 0; }
 @media (max-width: 430px) { .dmain:has(> button:nth-of-type(3)) { flex-wrap: wrap; } .dmain:has(> button:nth-of-type(3)) > button.primary { order: -1; flex: 1 1 100%; } }
+/* a narrow window (phone, tablet): the longer text gets more room ("Add to queue" broke in two), "•••" stays beside them */
+@media (max-width: 1000px) {
+  .dmain:has(> button.primary):has(> button:nth-of-type(3)):has(> .moremenu):not(:has(> button:nth-of-type(4))) { display: grid; grid-template-columns: auto auto min-content; }
+  .dmain:has(> button.primary):has(> button:nth-of-type(3)):has(> .moremenu):not(:has(> button:nth-of-type(4))) > button.primary { grid-column: 1 / -1; order: -1; }
+  .dmain:has(> button.primary):has(> button:nth-of-type(3)):has(> .moremenu):not(:has(> button:nth-of-type(4))) > button:not(.primary) { padding-inline: 8px; }
+}
 /* "To live stock" (with "swap with …" below) does not fit beside "Move" in a narrow panel: it gets a row of its own,
    its two parts on one line, so no button grows into a circle */
 /* used up: "Mark as empty" on a row of its own, "Put back" and the menu below it */
@@ -36,6 +42,8 @@ button.dtile:hover { background: color-mix(in srgb, var(--ink) 9%, transparent) 
 .dtile > b { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dtile .dfoot { font-size: 12px; color: var(--quiet); }
 .dtile .dfoot .nw { white-space: nowrap; }
+.dtile .dfoot { text-wrap: pretty; }
+@media (max-width: 430px) { .dtiles:has(> .dtile:nth-child(3):last-child) > .dtile > b { font-size: clamp(15px, 5.1vw, 20px); } }      /* three in a row: "123,45 €" stays on one line */
 /* the add-on tile: icons, each with its short note on hover or tap (under the tiles, at the right: as wide as it needs) */
 .ptiles:has(.addontile) { position: relative; }
 .dtile .addons { display: flex; gap: 12px; align-items: center; min-height: 28px; }
