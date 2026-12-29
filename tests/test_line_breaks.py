@@ -15,6 +15,7 @@ ok("the window of a print is as narrow on a tablet as on a phone (wide from 1000
 ok("main button on a row of its own, the menu beside the others", bool("grid-template-columns: auto auto min-content" in narrow and "grid-column: 1 / -1" in narrow))
 ok("three tiles in a row: the price stays on one line", bool(re.search(r"\.dtiles:has\(> \.dtile:nth-child\(3\):last-child\) > \.dtile > b \{ font-size: clamp\(", details)))
 ok("'Cancelled · add a reason' on one line", bool(re.search(r"\.whyat \+ \.badge \{[^}]*white-space: nowrap", css("whyfailed.css"))))
+ok("its arrow stays at the edge, never on a line of its own", bool(re.search(r"dd:has\(> \.whyat\) > \.chev \{ position: absolute", css("whyfailed.css"))))
 
 de = json.loads((APP / "locales" / "de.json").read_text())
 de = de.get("texts", de)
