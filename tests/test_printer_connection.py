@@ -200,7 +200,40 @@ def plug():
     ok("it never comes: not reachable", until(lambda: "starting" not in th.state, 8) and th.state["offline"], th.state)
 
 
-for f in (other, alive, hangs, gone, plug):
+def swapped():
+    """A1: for 2 s after a new spool was read the printer still names the one that lay in that slot before."""
+    BLACK, ROSE = "A" * 32, "B" * 32
+    def rep(exist, reading, *trays):
+        return {"print": {"gcode_state": "IDLE", "ams": {"ams": [{"id": "0", **({"tray": list(trays)} if trays else {})}], "ams_exist_bits": "1", "tray_exist_bits": exist, "tray_reading_bits": reading}}}
+    one = lambda uuid: {"id": "0", "tray_type": "PLA", "tray_color": "000000FF", "tray_uuid": uuid, "remain": 90}
+    def run(*reps):
+        s, seen, out, now, was = {}, {}, [], [0.0], bambu.time.monotonic
+        bambu.time.monotonic = lambda: 1000 + now[0]
+        try:
+            for after, r in reps:
+                now[0] += after
+                bambu.merge(s, json.loads(json.dumps(r)))
+                new = bambu.old_tags(s, r, seen)
+                x = bambu.ha_trays(s)[0]
+                out.append(("reading" if x["reading"] else "" if not x["occupied"] else (x["tray_uuid"] or "?")[0]) + ("!" if new else ""))
+                ok("both views agree", bool(bambu.trays(s)[0]["tray_uuid"]) == bool(x["tray_uuid"]))
+        finally:
+            bambu.time.monotonic = was
+        return out
+    begin = [(0, rep("1", "0", one(BLACK))), (9, rep("0", "0", {"id": "0"})), (9, rep("1", "1", {"id": "0"}))]
+    got = run(*begin, (4, rep("1", "0", one(BLACK))), (2, rep("1", "0", one(ROSE))))
+    ok("the old tag is not taken for the new spool", got == ["A", "", "reading", "reading!", "B"], got)
+    got = run(*begin, (4, rep("1", "0", one(BLACK))), (.5, rep("1", "0")), (1.5, rep("1", "0", one(BLACK))), (1, rep("1", "0", one(BLACK))))
+    ok("the same spool put back: there with the next full report", got == ["A", "", "reading", "reading!", "reading", "A", "A"], got)
+    got = run(*begin, (4, rep("1", "0", one(ROSE))))
+    ok("another tag at once: there at once", got[-1] == "B", got)
+    got = run(*begin, (4, rep("1", "0", one(BLACK))), (11, rep("1", "0")))
+    ok("no full report: not for ever", got[-1] == "A", got)
+    got = run((0, rep("1", "0", one(BLACK))), (5, rep("1", "0", one(BLACK))))
+    ok("a spool that stays is never in question", got == ["A", "A"], got)
+
+
+for f in (other, alive, hangs, gone, plug, swapped):
     f()
 
 done()

@@ -421,6 +421,32 @@ def drop_gone(state: dict, data: dict, since: dict) -> None:
     have["ams"] = [u for u in have["ams"] if not (gone(u) and now - since.setdefault(str(u["id"]), now) >= GONE_S)]
 
 
+def old_tags(state: dict, data: dict, seen: dict) -> bool:
+    """After merge(state, data): when a spool goes into a slot, the printer first names the one that lay there before, and its own only
+    with the next full report (A1: 2 s later). Until a report lists that slot again it counts as still being read, see ams["old_tags"].
+    seen: {slot: {uuid, gone, since}}. True: a slot is waiting for that report now."""
+    ams, said = (state.get("print") or {}).get("ams"), (data.get("print") or {}).get("ams")
+    if not isinstance(ams, dict):
+        return False
+    ids = lambda box: [(_gid(int(_f(u.get("id"), 0)), int(_f(t.get("id"), 0))), t) for u in _units(box) for t in u.get("tray") or [] if isinstance(t, dict)]
+    listed = {g for g, _ in ids(said)} if isinstance(said, dict) and isinstance(said.get("ams"), list) else set()
+    now, wait, new = time.monotonic(), [], False
+    for gid, t in ids(ams):
+        uuid = (t.get("tray_uuid") or "").upper() if _present(ams, gid) and not (gid < HT_BASE and _bit(ams.get("tray_reading_bits"), gid)) else ""
+        m = seen.setdefault(gid, {"uuid": "", "gone": False, "since": 0.0})
+        if not uuid or uuid == EMPTY_UUID:
+            m.update(gone=bool(m["uuid"]), since=0.0)
+            continue
+        if m["gone"] and uuid == m["uuid"]:
+            new, m["since"] = new or not m["since"], m["since"] or now
+            if now - m["since"] < (1 if gid in listed else 10):
+                wait.append(gid)
+                continue
+        m.update(uuid=uuid, gone=False, since=0.0)
+    ams["old_tags"] = wait
+    return new
+
+
 def drop_hotends(state: dict, data: dict) -> None:
     """After merge(state, data): a hotend that is no longer where it was (H2C: taken out of the rack, or on the nozzle now) is
     missing in the list, its bit in "exist" is off."""
@@ -487,7 +513,7 @@ def trays(state: dict) -> list:
         for t in unit.get("tray") or []:
             tid = int(_f(t.get("id"), 0))
             gid = _gid(uid, tid)
-            t = t if _present(ams, gid) else {"id": t.get("id")}
+            t = t if _present(ams, gid) and gid not in (ams.get("old_tags") or ()) else {"id": t.get("id")}
             out.append({
                 "ams": uid + 1, "slot": tid + 1, "name": _slot_name(uid, tid),
                 "tray_uuid": (t.get("tray_uuid") or "").upper(), "tag_uid": t.get("tag_uid") or "",
@@ -793,15 +819,15 @@ def ha_trays(state: dict, model: str = "") -> list:
         for t in unit.get("tray") or []:
             tid = int(_f(t.get("id"), 0))
             gid = _gid(uid, tid)
-            present = _present(ams, gid)
-            if not present:
+            present, old = _present(ams, gid), gid in (ams.get("old_tags") or ())
+            if not present or old:
                 t = {"id": t.get("id")}
             d = one(t, _slot_name(uid, tid), str(gid), unit, uid + 1)
             # the AMS reports a spool here (bit mask), but no material is set for it (no Bambu tag, not set on the
             # printer): occupied, not empty. Without the bit mask nothing is known about it.
             d["occupied"] = present if ams.get("tray_exist_bits") not in (None, "") and gid < HT_BASE else None
             # DRU-3: the AMS is still reading this slot's tag: not yet known whether it is a Bambu spool
-            d["reading"] = present and gid < HT_BASE and _bit(ams.get("tray_reading_bits"), gid)
+            d["reading"] = present and (old or gid < HT_BASE and _bit(ams.get("tray_reading_bits"), gid))
             if d["occupied"] and d["type"] == "Empty" and not d["tray_uuid"]:
                 d.update(type="", label="", state="")
             out.append(d)
@@ -1641,6 +1667,7 @@ class BambuThread(threading.Thread):
         self._rack_until, self._rack_to = 0.0, None     # no other command for the hotend rack before, unless it is there: _rack_once()
         self._held: dict = {}     # what was changed here and is not reported yet: key -> (value, until when), _hold()
         self._gone: dict = {}     # AMS unit -> since when the reports miss it, drop_gone()
+        self._tags: dict = {}     # AMS slot -> the tag that lay there last, old_tags()
         self._logged: dict = {}   # error -> when it was written to the log last, _failed()
         # the job state came in since this connection began: until then the state kept from before the (re)connect
         # may be old (a print may have started meanwhile), so nothing is started on it
@@ -2177,7 +2204,7 @@ class BambuThread(threading.Thread):
     def _forget(self) -> None:
         """Another printer at this entry (its serial number changed): nothing of the one before counts for it."""
         with self._lock:
-            self.raw, self._replies, self._gone, self._used, self._soon, self._held = {}, {}, {}, set(), [], {}
+            self.raw, self._replies, self._gone, self._tags, self._used, self._soon, self._held = {}, {}, {}, {}, set(), [], {}
             self._sig = self._bits = self._ktab = self._sent = self._cali = self._cali_left = self.archived = self.total_min = None
             self._was_active, self._jstate, self._map_at, self._wtry = False, "", 0.0, (None, 0, 0.0)
         self.state = {k: self.state[k] for k in ("status", "detail", "offline") if k in self.state}
@@ -2285,9 +2312,11 @@ class BambuThread(threading.Thread):
                     drop_nulls(says := state_in(data))
                     merge(self.raw, says)
                     drop_gone(self.raw, says, self._gone)
+                    if old_tags(self.raw, says, self._tags):
+                        self._soon = self._soon + [time.time() + 1.5]
                     drop_hotends(self.raw, says)
                     if len(json.dumps(self.raw)) > REPORT_MAX:      # ever new fields: no Bambu printer. From the start again
-                        self.raw, self._gone = {}, {}
+                        self.raw, self._gone, self._tags = {}, {}, {}
                         raise OverflowError(REPORT_MAX)
             if r := reply_of(data):
                 self._replies[r[0]] = r[1:]

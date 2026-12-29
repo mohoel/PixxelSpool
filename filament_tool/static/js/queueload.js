@@ -56,7 +56,7 @@ function loadStage(x) {
 async function openLoad() {
   if (loadWin || !queueData?.load?.length || !await loadPart("loading") || loadWin) return;
   const ls = queueData?.load || []; if (!ls.length) return;
-  const c = loadWin = { prints: ls.reduce((n, l) => n + l.prints, 0), pids: ls.map((l) => l.printer), out: {}, came: {}, swap: {}, told: {}, unload: {}, lain: {}, fresh: {}, told_off: new Set(), olds: {}, later: [], tall: [0, 0], back: new Set(), at: null, flash: null, note: "", shown: "",
+  const c = loadWin = { prints: ls.reduce((n, l) => n + l.prints, 0), pids: ls.map((l) => l.printer), out: {}, came: {}, swap: {}, told: {}, unload: {}, lain: {}, fresh: {}, strangers: {}, olds: {}, later: [], tall: [0, 0], back: new Set(), at: null, flash: null, note: "", shown: "",
     put: ls.flatMap((l) => l.put.map((x) => ({ ...x, printer: l.printer, until: x.printing && l.until ? (queueData.at || Date.now()) + l.until * 6e4 : 0 }))) };
   c.begun = c.put.length < 2; c.done = new Set(loadGoes().filter((x) => x.in).map((x) => x.spool));
   const name = L("Put in the spools"), w = c.win = winFrame("loaddlg loadqueue", `<div class="ldhalo" aria-hidden="true"></div><canvas aria-hidden="true"></canvas><div class="ldtags" aria-hidden="true"></div><div class="ldflat"></div>
@@ -208,7 +208,7 @@ function loadCard(goes, open, x, what) {
   if (what === "reading") return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread" role="status"><i class="ldspin"></i><span>${esc(L("The printer is reading the spool …"))}</span></div>`;
   if (what === "ask") return `${head}${loadWay("", at(x))}${say(L("The printer does not recognize this spool. Is it the right one?"))}${go("in", L("Yes, take it over"))}${later}`;
   const wrong = wrongPrn(s, x.printer);
-  const old = c.olds[loadGid(x)], back = old && old.id !== s.id && !goes.some((y) => y.spool === old.id) ? `<p class="sub">${loadBack(old)}</p>` : "";      // one way to the shelf
+  const old = c.olds[loadGid(x)], back = old && old.id !== s.id && !loadSpool(old.id)?.ams_slot && !goes.some((y) => y.spool === old.id) ? `<p class="sub">${loadBack(old)}</p>` : "";      // one way to the shelf
   return `${head}${loadWay(s.ams_slot ? amsWhere(s) : shelf(s), to(x))}${back}${wrong ? `<p class="ldwarn" role="alert">${inIcon("alert")} ${esc(wrong)}</p>` : say(t && isExt(t) ? L("The holder has no sensor: tap when it hangs there.") : L("It ticks itself off as soon as the printer recognizes it."))}${go("in", L("It is in"))}${later}`;
 }
 // a spool put in while the window is open that is not the one it asks for. Another one of the same filament is as good: from then on it is the one
@@ -218,13 +218,13 @@ function loadOther() {
     const id = c.fresh[loadGid(t)]; if (!id || t.spool?.id !== id || t.reading || c.put.some((x) => x.spool === id)) continue;
     const p = t.spool.product_id, x = p && c.put.filter((y) => !loadIn(y) && y.printer === t.printer && loadSpool(y.spool)?.product_id === p && (!y.side || y.entity === t.entity)).sort((a, b) => (b.entity === t.entity) - (a.entity === t.entity))[0];
     if (x) { if (c.at === x.spool) c.at = id; if (c.pick === x.spool) c.pick = id; c.later = c.later.filter((y) => y !== x.spool); x.spool = id; loadTell(); }
-    else if (!c.told_off.has(id)) { c.told_off.add(id); beep(false); return loadGoes().some((y) => !y.in && loadGid(y) === loadGid(t)) ? "" : L("{0} is not needed for the next prints.", loadName(t.spool)); }
+    else if (c.strangers[loadGid(t)] !== id) { c.strangers[loadGid(t)] = id; beep(false); return loadGoes().some((y) => !y.in && loadGid(y) === loadGid(t)) ? "" : L("{0} is not needed for the next prints.", loadName(t.spool)); }
   }
   return "";
 }
 async function loadDraw() {
   const c = loadWin; if (!c?.win.box.isConnected) return;
-  for (const t of loadTrays()) { const g = loadGid(t); if (!t.loaded && !loadMachine(t)?.feeding) delete c.unload[g]; if (isEmptyTray(t)) { c.came[g] = 0; delete c.out[g]; } else if (c.came[g] === 0 || c.lain[g] && !t.spool && !isExt(t)) c.came[g] = Date.now(); if (!t.spool) delete c.fresh[g]; else if (c.came[g] || c.lain[g] && c.lain[g] !== t.spool.id) c.fresh[g] = t.spool.id; c.lain[g] = t.spool?.id || 0; }      // out and in while nobody looked: who was known there is gone
+  for (const t of loadTrays()) { const g = loadGid(t); if (!t.loaded && !loadMachine(t)?.feeding) delete c.unload[g]; if (isEmptyTray(t)) { c.came[g] = 0; delete c.out[g]; delete c.strangers[g]; } else if (c.came[g] === 0 || c.lain[g] && !t.spool && !isExt(t)) c.came[g] = Date.now(); if (!t.spool) delete c.fresh[g]; else if (c.came[g] || c.lain[g] && c.lain[g] !== t.spool.id) c.fresh[g] = t.spool.id; c.lain[g] = t.spool?.id || 0; }      // out and in while nobody looked: who was known there is gone
   const stray = loadOther(), goes = loadGoes().filter((x) => loadSpool(x.spool)), open = goes.filter((x) => !x.in), news = goes.filter((x) => x.in && !c.done.has(x.spool));
   for (const x of goes) if (x.in) delete c.out[loadGid(x)];      // swapped so quickly that the AMS never said the slot was empty: what lies there now is the new one
   for (const x of news) c.done.add(x.spool); if (news.length) beep("place");

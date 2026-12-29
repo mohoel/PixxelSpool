@@ -48,5 +48,5 @@ ok("needed: its step comes up; in already or not needed: that is said", all(w in
 ok("under any other window it is said, with the way to the card", "const over = winTop(); showScan(r);" in handle and "closeWins(); closeSpoolPage(); revealPanel();" in handle)
 ok("its weight is not counted on a card nobody sees", "if (r.scale && !winTop() &&" in scan)
 ok("a tag that could not be read says so", "else toast(connectLive.bad = tr(msg.detail))" in live)
-ok("a spool nobody asked for in the slot that was named is mentioned", "strangers.add(lies.spool.id)" in src)
+ok("a spool nobody asked for is mentioned, in every slot, and again when it moves", "strangers[gidOf(lies)] = lies.spool.id" in src and "came[g] = 0; delete strangers[g];" in src)
 done()

@@ -13,8 +13,8 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ### Neu
 - **Medaillen:** 49 Stück für das, was du druckst, auch für deine bisherigen Drucke. 16 sind geheim, bis du sie hast. Du findest sie oben in der Statistik. Jede neue meldet die Glocke, auf Wunsch auch dein Handy (Optionen, ab Werk aus).
 - **Gehäuse für den Handleser:** zum Selbstdrucken für den ESP32 DevKitC mit 38 Pins, mit oder ohne Summer. Zwei Teile, ohne Schrauben und Kleber. Die Dateien liegen auf [MakerWorld](https://makerworld.com/en/models/3960727), auch die Bauseite des Lesers führt dorthin. Eins für den XIAO kommt bald.
-- **Rollen einlegen:** Fehlt beim Start eines Drucks ein Filament im AMS, führt dich PixxelSpool Rolle für Rolle durch: wo sie liegt, in welchen Platz sie kommt und welche dafür heraus muss, in 3D oder 2D. Was der Drucker erkennt, hakt sich selbst ab. Bei Rollen anderer Hersteller bekommt er Material, Farbe und Düsentemperatur von PixxelSpool.
-- **Rollen für die nächsten Drucke:** Die Warteschlange sagt, welche Rollen für die nächsten Drucke ins AMS müssen, alles in einem Gang. Legst du die falsche ein, sagt sie es dir. Eine andere Rolle vom selben Filament ist auch in Ordnung.
+- **Rollen einlegen:** Fehlt beim Start eines Drucks ein Filament im AMS, führt dich PixxelSpool Rolle für Rolle durch: wo sie liegt, in welchen Platz sie kommt und welche dafür heraus muss, in 3D oder 2D. Was der Drucker erkennt, hakt sich selbst ab, und auf eine falsche Rolle weist es dich hin. Bei Rollen anderer Hersteller bekommt er Material, Farbe und Düsentemperatur von PixxelSpool.
+- **Rollen für die nächsten Drucke:** Die Warteschlange sagt, welche Rollen für die nächsten Drucke ins AMS müssen, alles in einem Gang. Eine andere Rolle vom selben Filament ist auch in Ordnung.
 - **Aufträge bearbeiten:** Tipp in der Warteschlange auf einen Druck und ändere Filament, Drucker, Startzeit, Stückzahl oder Druckeinstellungen. Dort steht jetzt auch, wo sein Filament liegt. Die Bilder zeigen die Farbe, die du wählst.
 - **Was war los?** Nach einem Druck, der nicht fertig wurde, fragt die Karte des Druckers einmal nach dem Grund und gibt dir einen Tipp. In der Karte des Drucks kannst du ihn später nachtragen. Die Statistik zeigt, was am häufigsten schiefgeht und mit welchem Filament. Einen Druck aus der Warteschlange reihst du mit einem Tipp wieder ein.
 - **Verkaufspreis:** Tipp auf die Kosten eines Drucks, und PixxelSpool schlägt vor, was er für jemand anderen kosten könnte: Filament, Strom und ein Betrag je Druckstunde. Du kannst den Preis ändern, kopieren und teilen.
@@ -66,6 +66,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Rollen erkennen und einlagern:** Beim Scannen geht nichts mehr verloren.
   - Farben, die Bambu Lab auf den Tags unterschiedlich schreibt, werden erkannt, zum Beispiel PLA Matte Elfenbeinweiß.
   - Eine Rolle in unbekannter Farbe wartet, bis du sagst, welche es ist.
+  - Nach einem Wechsel im AMS erscheint nicht mehr kurz die alte Rolle anstelle der neuen.
   - Ein freigehaltener Platz bleibt frei, bis die bestellte Rolle dort liegt. Ist ein vorgeschlagener inzwischen belegt, kommt der nächste freie.
 - **Lieferungen und Bestellungen:** Rollen landen bei der richtigen Bestellung und bekommen ihren Preis.
   - Refill, Rolle mit Spule und Gratisrolle derselben Farbe werden nicht mehr verwechselt.

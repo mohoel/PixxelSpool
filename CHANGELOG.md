@@ -13,8 +13,8 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ### Added
 - **Medals:** 49 of them for what you print, your prints so far included. 16 are secret until you have them. They are at the top of the statistics. The bell tells you about each new one, your phone too if you like (Options, off at first).
 - **A case for the handheld reader:** print it yourself for the ESP32 DevKitC with 38 pins, with or without a buzzer. Two parts, no screws, no glue. The files are on [MakerWorld](https://makerworld.com/en/models/3960727), the build page of the reader leads there, too. One for the XIAO is coming soon.
-- **Put in the spools:** when a filament is missing in the AMS at the start of a print, PixxelSpool leads you from spool to spool: where it lies, which slot it goes into and which one has to come out for it, in 3D or 2D. What the printer recognizes ticks itself off. For spools of other brands it gets material, color and nozzle temperature from PixxelSpool.
-- **Spools for the next prints:** the queue says which spools to put into the AMS for the next prints, all in one go. If you put in the wrong one, it tells you. Another spool of the same filament is fine, too.
+- **Put in the spools:** when a filament is missing in the AMS at the start of a print, PixxelSpool leads you from spool to spool: where it lies, which slot it goes into and which one has to come out for it, in 3D or 2D. What the printer recognizes ticks itself off, and a wrong spool is pointed out. For spools of other brands it gets material, color and nozzle temperature from PixxelSpool.
+- **Spools for the next prints:** the queue says which spools to put into the AMS for the next prints, all in one go. Another spool of the same filament is fine, too.
 - **Edit jobs:** tap a print in the queue and change its filament, printer, start time, number of copies or print settings. It also says where its filament lies now. The pictures show the color you choose.
 - **What happened?** After a print that was not finished, the printer’s card asks once for the reason and gives you a piece of advice. You can add it later in the print’s card. The statistics show what goes wrong most often and with which filament. A print from the queue goes back into it with one tap.
 - **Selling price:** tap the costs of a print, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour. You can change, copy and share the price.
@@ -66,6 +66,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Recognizing and storing spools:** nothing gets lost while scanning.
   - Colors that Bambu Lab writes differently on its tags are recognized, PLA Matte Ivory White for example.
   - A spool of an unknown color waits until you say what it is.
+  - After a swap in the AMS the old spool no longer shows up for a moment in place of the new one.
   - A slot kept free stays free until the ordered spool lies there. When a suggested one is taken meanwhile, the next free one follows.
 - **Deliveries and orders:** spools end up with the right order and get their price.
   - A refill, a spool and a free spool of the same color are no longer mixed up.
