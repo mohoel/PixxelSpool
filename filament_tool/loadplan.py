@@ -4,6 +4,8 @@ What is in the AMS already stays. A spool that is missing goes into an empty slo
 one this print does not need. The nozzle a filament was sliced for and what Bambu Lab says about a line and an AMS count
 as well. Pure: it knows no printer and no database, api/printfiles.py gives it both.
 """
+import re
+
 from . import archive, db
 
 NEVER = 10 ** 6
@@ -27,21 +29,44 @@ def left_g(sp: dict):
     return round(full * sp["remain_pct"] / 100)
 
 
+# lines that print or look quite different from what their material says: only for a file made for them
+_OTHER = re.compile(r"\b(CF|GF|Aero|Wood|Glow|Support|Translucent|Conductive)\b", re.I)
+_LOOK = re.compile(r"\b(Silk|Sparkle|Galaxy|Marble|Metal|Dynamic|Gradient|Palette)\b", re.I)      # ... and these before nothing at all
+
+
+def line_rank(fe: dict, s: dict) -> int:
+    """0: the filament line of the file. 1: an ordinary one of its material. 2: one with a look of its own. 9: not for this file."""
+    if fe.get("fid") and s.get("material_id") == fe["fid"]:
+        return 0
+    said = {w.upper() for w in _OTHER.findall(str(fe.get("type")).replace("-", " "))}
+    if {w.upper() for w in _OTHER.findall(s.get("line") or "")} != said:
+        return 9
+    return 2 if s.get("kind") not in (None, "single") or _LOOK.search(s.get("line") or "") else 1
+
+
+def closest(fe: dict, spools: list, tol: float = archive.COLOR_TOL) -> list:
+    """Of these spools the ones that suit the filament best, the same rule for the queue and for the start of a print: the filament
+    the file names, else the most similar color; only between colors nobody can tell apart does the line decide. One with a look
+    of its own (silk, sparkle) only when no ordinary one is close enough."""
+    if fe.get("product_id") and (same := [s for s in spools if s["product_id"] == fe["product_id"]]):
+        return same
+    near = [(d, s) for s in spools if line_rank(fe, s) < 9 and (d := archive.de00(fe.get("color"), s.get("hex"))) <= tol]
+    near = [x for x in near if line_rank(fe, x[1]) < 2] or near
+    lo = min((d for d, _ in near), default=0)
+    near = [s for d, s in near if d <= lo + 1]
+    best = min((line_rank(fe, s) for s in near), default=0)
+    return [s for s in near if line_rank(fe, s) == best]
+
+
 def pick_spool(fe: dict, spools: list, taken: set, tol: float = archive.COLOR_TOL):
-    """The spool for a filament: the one of the last print, else the same product, else the closest color. Of several
+    """The spool for a filament: the one of the last print, else what closest() names. Of several
     alike one with enough on it, an opened one before a new one, and of those the one with the least left."""
     best = None
-    for sp in spools:
-        if sp["id"] in taken or not archive._same_type(fe.get("type"), line_type(sp.get("line"))):
-            continue
-        same = sp["product_id"] == fe.get("product_id") if fe.get("product_id") else False
-        d = -1 if same else archive.de00(fe.get("color"), sp.get("hex"))
-        if d > tol:
-            continue
+    for sp in closest(fe, [s for s in spools if s["id"] not in taken and archive._same_type(fe.get("type"), line_type(s.get("line")))], tol):
         g, need = left_g(sp), (fe.get("grams") or 0) * 1.05 + 3
         short = g is not None and g < need
         last = bool(fe.get("spool_id")) and sp["id"] == fe["spool_id"]
-        rank = (round(max(d, -1)), short, not last, sp.get("away") or 0, not sp.get("opened_at"), -(g or 0) if short else (g if g is not None else 10 ** 5), sp["id"])
+        rank = (short, not last, sp.get("away") or 0, not sp.get("opened_at"), -(g or 0) if short else (g if g is not None else 10 ** 5), sp["id"])
         if best is None or rank < best[0]:
             best = (rank, sp)
     return best[1] if best else None

@@ -671,6 +671,16 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides
     return out if part or all(fe["id"] in out for fe in filaments) else None
 
 
+def file_product(fe: dict) -> Optional[int]:
+    """The color of the catalog a filament of a print file names (Bambu filament id and color), as api/printfiles.archive_plan finds it."""
+    if not fe.get("fid"):
+        return None
+    with db.session() as conn:
+        rows = conn.execute("SELECT id, hex FROM products WHERE material_id = ? AND hex IS NOT NULL", (fe["fid"],)).fetchall()
+    d, pid = min(((_cdist(fe.get("color"), r["hex"]), r["id"]) for r in rows), default=(99, None))
+    return pid if d <= 24 else None
+
+
 def _same_type(a: str, b: str) -> bool:
     a, b = str(a or "").upper().replace("-", " ").split(), str(b or "").upper().replace("-", " ").split()
     return bool(a and b and a[0] == b[0] and (len(a) == 1 or len(b) == 1 or a == b))

@@ -148,4 +148,13 @@ other.raw["print"]["gcode_state"] = "IDLE"
 ok("one that stands still can give it", [s["spool"]["id"] for s in ask()["steps"] if s["id"] == 1] == [one])
 ok("nonsense is refused", all(refused(printfiles.archive_load, sha, p) for p in ({}, {"printer": "x", "plate": 1}, {"printer": "h", "plate": 9}, {"printer": "h", "plate": 1, "slots": {"1": "a"}}, {"printer": [], "plate": 1}, {"printer": "h", "plate": 1, "want": 3})))
 ok("the storage is as it was", spool(one)["ams_slot"] == "AMS 1 · Slot 1" and spool(two)["ams_slot"] == "AMS 1 · Slot 1")
+# ---- the same rule for the queue and for the start of a print: the color, then the line
+sp = [{"id": 1, "product_id": 11, "line": "PLA Basic", "hex": "#F7E6DE", "material_id": "GFA00", "kind": "single"},
+      {"id": 2, "product_id": 12, "line": "PLA Matte", "hex": "#FFFFFF", "material_id": "GFA01", "kind": "single"},
+      {"id": 3, "product_id": 13, "line": "PLA Silk+", "hex": "#FDFDFD", "material_id": "GFA06", "kind": "single"}]
+fe = {"id": 1, "type": "PLA", "color": "#FDFDFD", "fid": "GFA00", "grams": 10}
+ok("the more similar color before the line of the file", loadplan.pick_spool(fe, sp, set())["id"] == 2)
+ok("the filament of the file before both", loadplan.pick_spool({**fe, "product_id": 11}, sp, set())["id"] == 1)
+ok("silk only when nothing else is close", loadplan.pick_spool(fe, sp[2:], set())["id"] == 3)
+ok("the same color twice: the line of the file", loadplan.pick_spool(fe, [{**sp[1], "id": 9}, {**sp[1], "id": 10, "material_id": "GFA00", "line": "PLA Basic"}], set())["id"] == 10)
 done()

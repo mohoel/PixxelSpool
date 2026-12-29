@@ -8,15 +8,11 @@ that window is open the AMS slots wait for their spools (api/machines.expect).""
 from __future__ import annotations
 
 import logging
-import re
 
-from . import archive, bambu, db, logic, planned_check
+from . import archive, bambu, db, loadplan, logic, planned_check
 
 log = logging.getLogger("queueload")
 MOST = 60       # prints looked at per printer
-# lines that print or look quite different from what their material says: only for a file made for them
-_OTHER = re.compile(r"\b(CF|GF|Aero|Wood|Glow|Support|Translucent|Conductive)\b", re.I)
-_LOOK = re.compile(r"\b(Silk|Sparkle|Galaxy|Marble|Metal|Dynamic|Gradient|Palette)\b", re.I)      # ... and these before nothing at all
 
 
 class _Full(Exception):
@@ -140,25 +136,12 @@ def _holds(pr: Printer, e: dict, slots: list) -> set:
     return out
 
 
-def _line_rank(fe: dict, s: dict) -> int:
-    """0: the filament line of the file. 1: an ordinary one of its material. 2: one with a look of its own. 9: not for this file."""
-    if fe.get("fid") and s["material_id"] == fe["fid"]:
-        return 0
-    said = {w.upper() for w in _OTHER.findall(str(fe["type"]).replace("-", " "))}
-    if {w.upper() for w in _OTHER.findall(s["line"])} != said:
-        return 9
-    return 2 if s["kind"] != "single" or _LOOK.search(s["line"]) else 1
-
-
 def _spool_for(fe: dict, prefer: dict, need: float, spools: list, taken: set, pr: Printer, side):
-    """The spool to fetch: of the chosen product, else of the line of the file, then the closest color. Opened ones that are enough first, the smallest rest
+    """The spool to fetch: of the chosen product, else the one loadplan.closest() names. Opened ones that are enough first, the smallest rest
     of them, from the storage before the reserve."""
     fit = [s for s in spools if s["id"] not in taken and _wants(fe, prefer, {"product_id": s["product_id"], "type": s["type"], "color": s["hex"]}) and pr.slots_for(s, side)]
     if fit and not prefer.get(str(fe["id"])):
-        best = min(_line_rank(fe, s) for s in fit)
-        fit = [s for s in fit if _line_rank(fe, s) == best] if best < 9 else []
-        near = min((archive.de00(fe["color"], s["hex"]) for s in fit), default=0)
-        fit = [s for s in fit if archive.de00(fe["color"], s["hex"]) <= near + 1]
+        fit = loadplan.closest({**fe, "product_id": archive.file_product(fe)}, fit)
     if not fit:
         return None
     return min(fit, key=lambda s: (s["have"] < need, 0 if s["have"] >= need else -s["have"], s["opened_at"] is None and s["status"] == "stored", s["slot_id"] is None, s["slot_kind"] == "overflow", s["have"], s["id"]))

@@ -294,7 +294,7 @@ def archive_load(sha: str, payload: dict = Body()):
     # what lies in the AMS of a printer that prints stays there
     busy = {p for p, x in list(printers.items()) if p != pid and (bambu.job(x.snapshot())["state"] in bambu.BUSY or control.starting(p))}
     with db.session() as conn:
-        spools = [dict(r) for r in conn.execute(logic.SPOOL_SELECT + " WHERE s.status != 'empty'")]
+        spools = [dict(r) for r in conn.execute(logic.SPOOL_SELECT.replace("p.sku,", "p.sku, p.material_id,", 1) + " WHERE s.status != 'empty'")]
         for fe in need:         # replaced by another one: what comes closest to that, never to the color of the file
             if (p := (want.get(str(fe["id"])) or {}).get("product_id")) and (r := conn.execute("SELECT hex FROM products WHERE id = ?", (p,)).fetchone()) and r["hex"]:
                 fe["color"] = r["hex"]
