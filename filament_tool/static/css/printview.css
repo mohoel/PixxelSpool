@@ -61,6 +61,7 @@
 @media (max-width: 700px) and (max-height: 440px) {
   .lowwin.reprintdlg .rpempty { bottom: 60px; } .lowwin.reprintdlg .pshot:not(.is3d) { height: 72px; min-height: 0; } .lowwin.reprintdlg .pshot:not(.is3d) img { max-height: 100%; }
   .dlg.dlg.lowwin.reprintdlg.askdlg > .actions { flex-wrap: nowrap; } .dlg.dlg.lowwin.reprintdlg.askdlg > .actions > [data-dok] { flex: 1 1 0; min-width: min-content; }
+  .dlg.dlg.lowwin.reprintdlg.qedlg.askdlg > .actions { flex-wrap: wrap; } .dlg.dlg.lowwin.reprintdlg.qedlg.askdlg > .actions > button { padding-inline: 10px; font-size: 14px; }
 }
 /* the name and the buttons stay in sight, only what is between them scrolls when it is a lot (many colors on a small screen) */
 @media (min-width: 701px) {
