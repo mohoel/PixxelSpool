@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Optional
 
-from .. import archive, bambu, db, queueload, logic, notices, planned, planned_check, printqueue, push, settings, startcmd
+from .. import archive, bambu, db, loadplan, queueload, logic, notices, planned, planned_check, printqueue, push, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, control, printfiles, signin
@@ -81,7 +81,7 @@ def view(load: bool = True) -> dict:
         e.pop("dry_st"); e.pop("seen"); e.pop("hold"); pl["entries"][e["id"]].pop("runs", None)
         plate = next((x for x in m.get("plates") or [] if x["plate"] == e["plate"]), {})
         pid = (w := pl["entries"][e["id"]]).get("ready") or w.get("held") or w.get("printer_now") or e["printer"]
-        out.append({**e, **w, "at": _lies(e, pid, plate.get("filaments") or [], there[pid]) if there.get(pid) else {}, "name": m.get("name") or gone.get(e["sha"]) or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
+        out.append({**e, **w, "at": _lies(e, pid, plate.get("filaments") or [], there[pid]) if there.get(pid) else {}, "many": None if gone.get(e["sha"]) or not m else too_many(e, pid, plate.get("filaments") or []), "name": m.get("name") or gone.get(e["sha"]) or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
                     "filaments": plate.get("filaments") or []})
     return {"entries": out, "load": put, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "uses": planned_check.running(p["id"], there.get(p["id"]) or []), "said_empty": planned.said_empty(p["id"]),
@@ -259,6 +259,19 @@ def sided(e: dict, pid: str, slots: list) -> tuple:
     pl = startcmd.plate(archive.path(e["sha"]), e["plate"]) if bambu.sides_count(snap) else {}
     need = {f["id"]: f["side"] for f in pl["fils"]} if pl and not pl.get("dynamic") else {}      # dynamic: the printer picks the nozzle itself (as in printfiles.archive_plan)
     return [{**x, "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)} for x in slots], need
+
+
+def too_many(e: dict, pid: str, fils: list):
+    """More colors than this printer has slots for them: loadplan.too_many()"""
+    if len(fils) < 2 or pid not in printers:
+        return None
+    sides = bambu.slot_sides(printers[pid].snapshot())
+    side = lambda gid: sides.get(gid if gid >= bambu.HT_BASE else gid // 4)
+    slots = [{"side": side(int(x["entity"].split(":", 1)[1])), "ext": not x["name"].startswith("AMS ")} for x in ams.view(pid) if ":" in str(x.get("entity") or "") and x.get("name")]
+    if not slots or len(fils) <= 4 and not sides and sum(not s["ext"] for s in slots) >= 4:      # the usual case: nothing to look up
+        return None
+    need = sided(e, pid, [])[1]
+    return loadplan.too_many([{**fe, "side": need.get(fe["id"])} for fe in fils if fe.get("type") and fe.get("color")], slots, e.get("prefer"))
 
 
 def _lies(e: dict, pid: str, fils: list, slots: list) -> dict:

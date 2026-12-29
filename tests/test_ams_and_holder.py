@@ -91,6 +91,35 @@ there(RIGHT, LEFT, inside=(*FOUR, "black"), aux=OFF)
 ok("two AMS, one for each nozzle", pick(split) == ({1: 0, 2: 1, 3: 2, 4: 3, 5: 4}, ""), pick(split))
 ok("... a fifth color for the right one lies at the left one", pick(right)[0] is None and problem(right) == "side", problem(right))
 
+# more colors than slots: said in the window, and in the queue also before its turn
+def many(sha, **k):
+    x = queue.too_many(entry(sha, **k), "t1", archive.meta(sha)["plates"][0]["filaments"])
+    return x and (x["colors"], x["slots"], x["side"])
+
+
+there(RIGHT, aux=OFF)
+three = file((2, 2, 2, 1, 1))
+ok("five for the nozzle of the AMS", many(right) == (5, 4, 2), many(right))
+ok("four there and one for the holder of the other one: enough", many(split) is None, many(split))
+ok("two for the nozzle without an AMS", many(three) == (2, 0, 1), many(three))
+ok("printed with the same replacement they share a slot", many(right, prefer={"1": P["red"], "2": P["red"]}) is None and many(right, prefer={"1": P["red"], "2": P["blue"]}) == (5, 4, 2))
+ok("the window has it per plate", [p["many"] for p in printfiles.archive_plan(right)["printers"]] == [{1: {"colors": 5, "slots": 4, "side": 2}}] and printfiles.archive_plan(split)["printers"][0]["many"] == {})
+there(RIGHT, LEFT, aux=OFF)
+ok("an AMS at each nozzle", many(right) == (5, 4, 2) and many(three) is None)
+there(BOTH, aux=ON, switch=True)
+ok("with the switch all slots count for both", many(split) == (5, 4, None), many(split))
+there(BOTH, BOTH, aux=ON, switch=True)
+ok("... two AMS are enough", many(split) is None and many(right) is None)
+MODEL[0] = "P2S"
+there(RIGHT, ext=(None,))
+ok("one nozzle", many(five) == (5, 4, None), many(five))
+there(ext=(None,))
+ok("without an AMS it has words of its own", many(five) is None, many(five))
+there(RIGHT, ext=(None,))
+q = queue.queue_add({"sha": five, "plate": 1, "printer": "t1"})["entries"]
+ok("the queue says it", [e["many"] for e in q] == [{"colors": 5, "slots": 4, "side": None}], q)
+MODEL[0] = "H2C"
+
 # the Filament Track Switch
 there(BOTH, BOTH, inside=(*FOUR, "black"), ext=("black", "black"), aux=ON, switch=True)
 ok("the color lies at both holders and in the AMS: that one", pick(file((2,) * 5)) == ({1: 0, 2: 1, 3: 2, 4: 3, 5: 4}, ""), pick(file((2,) * 5)))

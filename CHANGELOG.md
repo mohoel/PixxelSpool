@@ -127,6 +127,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **AMS and external spool in one print:** the queue no longer starts a print by itself when one nozzle would have to change between the two, it can't do that alone. It says so, and so does the window when you start it. If the same color lies in the AMS as well, it takes that one.
 - **Filament Track Switch taken off:** PixxelSpool notices it now. Each AMS and external spool belongs to its nozzle again, and a file that needs the switch no longer starts without it.
 - **Filament Track Switch connected:** loading a spool from the AMS now names the nozzle the file was sliced for.
+- **More colors than slots:** the queue and the window before a print now say how many colors it needs and how many slots there are, for each nozzle on printers with two, and what helps.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

@@ -84,6 +84,31 @@ def _one_nozzle(a, b) -> bool:
     return not a or not b or a == b      # not known: the printer has only one
 
 
+def too_many(fils: list, slots: list, prefer=None):
+    """More colors than the AMS has slots for: {"colors", "slots", "side": the nozzle it is about, 1 left, 2 right, None: the whole printer}, or None.
+    fils: of the plate, with "side", the nozzle they were sliced for. slots: [{side, ext}], every slot, also an empty one. Two filaments of one
+    color share a slot, and so do two that are printed with the same replacement (prefer: {filament id: product id})."""
+    ams = [s for s in slots if not s["ext"]]
+    if not ams:         # without an AMS: said in its own words (queue.HOLD[4])
+        return None
+
+    def colors(fs):
+        got = []
+        for fe in fs:
+            p = (prefer or {}).get(str(fe["id"]))
+            if not any(p == q if p or q else archive._same_type(fe["type"], o["type"]) and archive.de00(fe["color"], o["color"]) <= archive.SAME_COLOR for q, o in got):
+                got.append((p, fe))
+        return len(got)
+    if any(s.get("side") for s in slots) and all(fe.get("side") for fe in fils):
+        for side in (1, 2):
+            n, m = colors([fe for fe in fils if fe["side"] == side]), sum(_one_nozzle(s.get("side"), side) for s in ams)
+            if n > max(m, 1):
+                return {"colors": n, "slots": m, "side": side}
+        return None
+    n = colors(fils)
+    return {"colors": n, "slots": len(ams), "side": None} if n > len(ams) else None
+
+
 def slot_cost(fe: dict, sp: dict, t: dict, used: set, goes_on: set, mixed: bool = False) -> int:
     """What it costs to put this spool into this slot, NEVER when it may not go there."""
     if why_not(fe, sp, t, used):

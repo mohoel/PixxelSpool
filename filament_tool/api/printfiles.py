@@ -208,6 +208,7 @@ def loaded(pid: str) -> list:
 def archive_plan(sha: str):
     """For "Print again": the file's plates, and per printer whether it can print it now (why not) with its loaded
     slots and a slot for each filament of each plate."""
+    from . import queue
     m = _archived(sha)
     out = []
     for pid in list(printers):
@@ -237,7 +238,8 @@ def archive_plan(sha: str):
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
                     "mark": planned.window_mark(pid),        # what it printed last: "the build plate is empty" counts until the next print
                     "auto": startcmd.knows_auto(bambu.model_name(cfg.get("serial") or "")),
-                    "slots": slots, "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})
+                    "slots": slots, "many": {p["plate"]: x for p in m.get("plates") or [] if (x := queue.too_many({"sha": sha, "plate": p["plate"]}, pid, p["filaments"]))} if not why else {},
+                    "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})
     # RM: per plate the spools of the last print of this file (with their product), so the dialog maps each filament
     # to the spool used last time (in the AMS) or says where it lies in the storage
     last: dict = {}

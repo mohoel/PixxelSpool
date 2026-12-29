@@ -127,6 +127,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **AMS und externe Spule in einem Druck:** Die Warteschlange startet einen Druck nicht mehr von selbst, wenn eine Düse zwischen beiden wechseln müsste, denn das kann sie nicht allein. Sie sagt es dir, genau wie das Fenster, wenn du ihn startest. Liegt dieselbe Farbe auch im AMS, nimmt sie die.
 - **Filament Track Switch abgenommen:** PixxelSpool merkt das jetzt. Jedes AMS und jede externe Spule gehört wieder zu ihrer Düse, und eine Datei, die den Switch braucht, startet nicht mehr ohne ihn.
 - **Filament Track Switch angeschlossen:** Beim Laden einer Rolle aus dem AMS wird jetzt die Düse genannt, für die die Datei geslict ist.
+- **Mehr Farben als Plätze:** Die Warteschlange und das Fenster vor dem Druck sagen dir jetzt, wie viele Farben er braucht und wie viele Plätze da sind, bei zwei Düsen je Düse, und was hilft.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

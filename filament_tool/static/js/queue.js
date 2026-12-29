@@ -32,7 +32,12 @@ const HELD = {
   "Start it in PixxelSpool: the chosen filament is not loaded": () => L("The chosen filament is not loaded. Put it into the AMS, or tap Start and choose the slots."),
   "Start it in PixxelSpool: one nozzle would print from the AMS and the external spool": () => L("At one nozzle a print can’t change between the AMS and the external spool by itself."),
 };
-const qWhy = (e) => HELD[e.why] ? HELD[e.why]() : e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
+// more colors than slots (loadplan.too_many): what is wrong, and what helps
+const manyText = (m) => (m.side ? (m.slots ? (m.side === 1 ? L("The left nozzle needs {0} colors, there are {1} slots in its AMS.", m.colors, m.slots) : L("The right nozzle needs {0} colors, there are {1} slots in its AMS.", m.colors, m.slots))
+    : m.side === 1 ? L("The left nozzle needs {0} colors and only has the external spool.", m.colors) : L("The right nozzle needs {0} colors and only has the external spool.", m.colors))
+    : L("This print needs {0} colors, there are {1} slots in the AMS.", m.colors, m.slots)) + " "
+  + (m.side ? L("Split the colors between the nozzles in another way when slicing, or use the same filament for similar colors.") : L("Use the same filament for similar colors."));
+const qWhy = (e) => HELD[e.why] && e.many ? manyText(e.many) : HELD[e.why] ? HELD[e.why]() : e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
 // what is planned on this printer and overlaps with a print from t on: {before: still prints then, after: its time comes meanwhile}
 const planEndS = (o) => Math.max(o.start_at, Date.now() / 1000) + (o.minutes || 0) * 60;
 const planClash = (pid, t, minutes, not) => {
@@ -266,6 +271,7 @@ function drawQueue() {
       : st("", `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`);
     const dots = qFils(e, fs);
     const names = (xs) => xs.map((x) => (x.near ? `${x.near.line} ${cname(x.near)}` : x.name)).join(", ");
+    const many = !e.gone && !sending && e.many && !(e.why && HELD[e.why]) ? manyText(e.many) : "";      // ... else the line above says it
     const warn = [...fs.filter((x) => x.near && x.prod).map((x) => qInstead(x)), miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
     const plan = !e.start_at || e.gone || sending ? "" : e.module ? esc(L(e.waits ? "Take the module off the toolhead first" : "The module is on the toolhead. The print waits until you take it off."))
       : e.waits && !e.clear && !e.occupied ? esc(L("Is the build plate empty? The print starts as soon as you confirm.")) : e.late ? esc(L("The printer is still printing then"))
@@ -290,7 +296,7 @@ function drawQueue() {
         ${(e.ready || e.held) && !sending && !own ? `<button type="button" class="${e.ready ? "primary " : ""}small" data-qa="start">${L("Start")}</button>` : ""}
         <span class="qbtns">${canPlan(e) && !sending ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" data-qm="${esc(e.id)}" title="${esc(planLabel(e))}" aria-label="${esc(planLabel(e))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="more" data-qm="${esc(e.id)}" aria-haspopup="menu" title="${esc(L("More"))}" aria-label="${esc(L("More"))}">${DOTS_SVG}</button></span>
       </span>
-      ${note(plan, plan && (!e.late || e.waits) && !e.occupied && !e.module ? act("clear", L("It is empty")) : "")}${note(pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
+      ${note(plan, plan && (!e.late || e.waits) && !e.occupied && !e.module ? act("clear", L("It is empty")) : "")}${note(many ? esc(many) : pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
   };
   const addBtn = (c) => `<label class="btn ${c} filebtn" for="qfile" title="${esc(L("Add print file"))}"><svg class="phoneplus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>${esc(L("Add print file"))}</span></label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow

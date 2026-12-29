@@ -65,7 +65,10 @@ async function printAgain(sha, pre = {}) {
   const toQueue = (on) => { dlg.classList.toggle("rpqueue", on); [...dlg.querySelectorAll("[data-dx]")].find((b) => b.textContent === L("Add to queue"))?.classList.toggle("primary", on); };
   const unset = () => (pl()?.filaments || []).filter((fe) => st.slots[fe.id] === "" || st.slots[fe.id] == null), allSet = () => !(st.busy || st.told || !prn() || !st.empty || unset().length);
   const ready = () => { const had = document.activeElement === okBtn, put = toLoad(); okBtn.disabled = put ? false : !allSet(); okBtn.textContent = put ? L("Put in the spools") : L("Start print"); loadAsk(); if (had && okBtn.disabled) dlg.focus({ preventScroll: true });
+    const m = body.querySelector("[data-rpmany]"), many = prn()?.many?.[st.plate]; if (m) { m.hidden = !many || !unset().length && !mixes(); if (!m.hidden) m.lastElementChild.textContent = manyText(many); }
     if (st.late && (st.slots[st.late] ?? "") !== "") { st.late = null; say(""); } };      // it has a slot now: what was said about the spool assigned for it is over. A locked button loses the focus to the page behind
+  // one nozzle would print from the AMS and the external spool, as archive.unmixed
+  const mixes = () => { const at = (pl()?.filaments || []).map((fe) => [fe.side, slotOf(prn(), st.slots[fe.id])?.gid]).filter(([, g]) => g != null); return at.some(([a, g]) => g >= 254 && at.some(([b, h]) => h < 254 && (!a || !b || a === b))); };
   const slotOf = (p, gid) => p?.slots.find((x) => String(x.gid) === String(gid));
   // ARC-2: the same material as the server takes it (archive._same_type): PLA fits PLA Matte, PLA Matte not PLA Silk
   const sameType = (a, b) => { const x = String(a || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean), y = String(b || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean);
@@ -208,16 +211,15 @@ async function printAgain(sha, pre = {}) {
   // ARC-3: sent while the dialog stays open; a failure stays in it with everything chosen, for another try
   const send = async () => {
     if (toLoad()) { await loadOpen(); return false; }
-    const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map(), far = [], at = [];
+    const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map(), far = [];
     for (const fe of fils) {
       const s = slotOf(p, st.slots[fe.id]); if (!s) continue;
       if (!sameType(fe.type, s.type)) other.push(`${fe.type} → ${traySlot(s.name, p.id)} (${s.type})`);
       if (offSide(fe, s)) far.push(traySlot(s.name, p.id));
-      at.push([fe.side, s.gid >= 254]);
       twice.set(s.gid, [...(twice.get(s.gid) || []), fe]);
     }
     const shared = [...twice].filter(([, fs]) => new Set(fs.map((fe) => fe.color)).size > 1).map(([gid]) => traySlot(slotOf(p, gid).name, p.id));
-    const mix = at.some(([a, x]) => x && at.some(([b, y]) => !y && (!a || !b || a === b)));      // as archive.unmixed
+    const mix = mixes();
     if (other.length || shared.length || far.length || mix) {
       const sep = ", ", oth = other.join(sep), shr = shared.join(sep);
       const t = [other.length ? L("Another material than the print file asks for: {0}.", oth) : "",
@@ -310,6 +312,7 @@ async function printAgain(sha, pre = {}) {
       ${!why && nextPlanned ? `<p class="sub dnote">${esc(L("Another print is planned for {0}. This one is not done by then.", planWhen(nextPlanned.start_at)))}</p>` : ""}
       ${!why && plan.model && !p.model ? `<p class="sub dnote">${esc(L("PixxelSpool does not know the model of this printer: check that the file was sliced for it."))}</p>` : ""}
       ${why ? adv || `<p class="sub dnote">${esc(why)}${fit?.why === "Not while the printer is printing" && !pre.queue ? ". " + esc(L("In the queue it is up as soon as the printer is free.")) : ""}${plan.printers.length ? "" : ` <a href="#" data-rpaddpr>${esc(L("Add printer"))}</a>`}</p>` : `<h4 class="rsec rpfhead">${L("Filaments")}${p.slots?.length ? `<button type="button" class="linkbtn" data-rpams>${esc(L("Show in the AMS"))}</button>` : ""}</h4>
+      <p class="notecard rpmany" data-rpmany role="status" hidden>${inIcon("alert")}<span></span></p>
       <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" && !(toLoad() && load.steps.some((s) => s.id === fe.id)) ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt data-rpwhat="${fe.id}">${rpWhat(fe)}</dt><dd>
         <select data-rpslot="${fe.id}" aria-label="${esc(L("Slot"))}"><option value="">${L("Choose slot")}</option>${slotOpts(p, fe)}</select></dd>${rpHint(fe)}</div>`).join("")}</dl>
       ${detList([
