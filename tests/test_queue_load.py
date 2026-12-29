@@ -187,8 +187,7 @@ def fewest(have: tuple, es: list) -> int:
     return min(best.values())
 
 
-bad, more_than = [], 0
-t0 = time.time()
+bad, more_than, took = [], 0, 0.0       # took: the planning alone, not the 120 storages made for it (a slow disk is no slow plan)
 for n in range(120):
     start = random.sample(sorted(C), 4)
     setup(*start)
@@ -198,10 +197,13 @@ for n in range(120):
     entries = [pr(*e) for e in es]
     P1 = queueload.Printer("t1")
     items = [{"id": e["id"], "n": 1, "prefer": {}, "sides": {}, "one": e["meta"]["plates"][0]["filaments"], "fils": e["meta"]["plates"][0]["filaments"]} for e in entries]
-    got, least = queueload._trips(P1, queueload.State(P1.have, P1.used), items, 0, queueload._spools(), set()), fewest(tuple(start), es)
+    t0 = time.perf_counter()
+    got = queueload._trips(P1, queueload.State(P1.have, P1.used), items, 0, queueload._spools(), set())
+    x = plan(*entries)
+    took += time.perf_counter() - t0
+    least = fewest(tuple(start), es)
     if got != least:
         bad.append((start, es, got, least))
-    x = plan(*entries)
     if x:       # what the plan says is enough for the prints it names
         now = {i: c for i, c in enumerate(start)} | puts(x)
         cover = 0
@@ -214,7 +216,7 @@ for n in range(120):
             more_than += 1
 ok("random queues: as few trips as possible", len(bad) <= 2, (len(bad), bad[:2]))
 ok("random queues: after loading, all the prints it names can print", more_than == 0, more_than)
-ok("fast enough", time.time() - t0 < 25, time.time() - t0)
+ok("fast enough", took < 10, took)
 
 # ------------------------------------------------------------ the window: it ticks off
 p = setup("red", None, None, "white")
