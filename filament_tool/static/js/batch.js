@@ -36,7 +36,7 @@ function manyCard() {
 }
 async function manyStart() {
   if (TIDY) { toast(L("First put away the spools of the last tidy-up.")); return tidyOpen(); }
-  if (SORT.on) { if (!SORT.target && sortMoved().length) return toast(L("Apply or discard your changes first.")); await sortEnd(false); }
+  if (SORT.on) { if (!SORT.target && sortDirty()) return toast(L("Apply or discard your changes first.")); await sortEnd(false); }
   try { batch = await api("api/batch/start", { method: "POST" }); } catch (e) { return toast(tr(e.message)); }
   panel = null; render(); if (view !== "storage") showView("storage"); drawBatch();
 }

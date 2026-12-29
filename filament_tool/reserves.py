@@ -216,3 +216,21 @@ def to_live(conn: sqlite3.Connection, spool_id: int) -> dict:
                  (slot, spool_id))
     logic.log(conn, spool_id, "to_live", f"{s['slot_id']} -> {slot}")
     return {"spool": logic.get_spool(conn, spool_id), "other": None}
+
+
+def set_order(conn: sqlite3.Connection, slot, ids) -> None:
+    """The order in which the spools of a reserve area lie, as put by hand in the storage."""
+    sl = conn.execute("SELECT cabinet, row FROM slots WHERE id = ? AND kind = 'overflow'", (slot,)).fetchone() if isinstance(slot, str) else None
+    if sl is None or not isinstance(ids, list) or not all(type(i) is int for i in ids) or len(ids) > 5000:
+        raise logic.InventoryError("Invalid request")
+    conn.execute("DELETE FROM reserve_order WHERE cabinet = ? AND row = ?", tuple(sl))
+    conn.executemany("INSERT OR REPLACE INTO reserve_order (spool_id, cabinet, row, pos) SELECT id, ?, ?, ? FROM spools WHERE id = ? AND slot_id = ?",
+                     [(*sl, n, i, slot) for n, i in enumerate(dict.fromkeys(ids))])
+
+
+def in_order(conn: sqlite3.Connection, slots: list) -> None:
+    """Sorts sl["spools"] of the reserves as put by hand; a spool that came later goes after them, by line and number as ever."""
+    pos = {(r["spool_id"], r["cabinet"], r["row"]): r["pos"] for r in conn.execute("SELECT * FROM reserve_order")}
+    for sl in slots if pos else ():
+        if sl["kind"] == "overflow":
+            sl["spools"].sort(key=lambda s: pos.get((s["id"], sl["cabinet"], sl["row"]), 1 << 30))

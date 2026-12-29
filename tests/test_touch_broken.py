@@ -19,9 +19,9 @@ def part(file, first, last):
 CODE = """
 var out = {}, on = {}, timers = [], frames = [], log = [], under = null, view = "storage", SORT = { on: false, ops: [] }, TIDY = null, panel = null, pick = null, deliv = null, batch = null, audit = null, FROZEN = false;
 var hear = (all) => (n, f) => (all[n] = all[n] || []).push(f), tell = (all, n, e) => (all[n] || []).forEach((f) => f(e));
-var classes = () => { const s = new Set(); return { add: (c) => s.add(c), remove: (c) => s.delete(c), contains: (c) => s.has(c) }; };
-var document = { hidden: false, body: { classList: classes() }, addEventListener: hear(on), querySelectorAll: () => [], elementFromPoint: () => under }, addEventListener = () => {}, navigator = {}, innerHeight = 700, innerWidth = 400;
-var DRAG = { matches: false }, busyForAsk = () => false, calmOn = () => true, tabbarOn = () => true, $ = (q) => (q === "header" ? { offsetHeight: 60 } : null), setTimeout = (f) => timers.push(f), clearTimeout = (t) => { if (t) timers[t - 1] = null; };
+var classes = () => { const s = new Set(); return { add: (c) => s.add(c), remove: (...c) => c.forEach((x) => s.delete(x)), contains: (c) => s.has(c) }; };
+var document = { hidden: false, body: { classList: classes() }, addEventListener: hear(on), querySelectorAll: () => [high, low], elementFromPoint: () => under }, addEventListener = () => {}, navigator = {}, innerHeight = 700, innerWidth = 400;
+var overview = { slots: [] }, DRAG = { matches: false }, busyForAsk = () => false, calmOn = () => true, tabbarOn = () => true, $ = (q) => (q === "header" ? { offsetHeight: 60 } : null), setTimeout = (f) => timers.push(f), clearTimeout = (t) => { if (t) timers[t - 1] = null; };
 var requestAnimationFrame = (f) => frames.push(f), scrollBy = () => { log.push("scroll"); under = low; }, performance = { now: () => 0 }, drawStorage = () => {}, glide = () => () => {}, drawSortBar = () => {}, sortOpen = () => { SORT.on = true; };
 var sortEnd = () => { SORT.on = false; log.push("ended"); }, sortDropOn = async () => { log.push("dropped"); };
 var tile = (id) => ({ dataset: { spool: id }, isConnected: true, classList: classes(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 40, height: 40 }), parentElement: { append() {} }, closest() { return this; },
@@ -55,7 +55,7 @@ tell(on, "touchstart", ev([finger(50, 300)])); tell(on, "touchstart", ev([finger
 })();
 out.end = "yes";
 """
-code = CODE % (part("tidy.js", "// touch screens: hold a spool", '// "Move": a spool dragged'), part("stripcard.js", "  let pull = 0, drag = null;", '  el.card.addEventListener("pointerdown"'))
+code = CODE % (part("tidy.js", "const inShelf", 'document.addEventListener("dragstart"') + part("tidy.js", "// touch screens: hold a spool", '// "Move": a spool dragged'), part("stripcard.js", "  let pull = 0, drag = null;", '  el.card.addEventListener("pointerdown"'))
 node = shutil.which("node")
 if node:
     run, text = [node], "{" + code + "\nconsole.log(JSON.stringify(out)); }"

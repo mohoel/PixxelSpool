@@ -349,7 +349,7 @@ async function tidyStart(cab = SORT.cab || "") {
   TIDY_HOW = { by: st.by, groups: [...st.groups], gap: st.gap, gapN: st.gapN, orders: st.orders }; setPref("tidyHow", JSON.stringify(TIDY_HOW));
   SORT.noRes = !st.res; SORT.pin = {}; SORT.hold = []; SORT.sel = null; SORT.step1 = true;
   if (SORT.batch) SORT.batch.custom = true;     // storing many spools: no longer the order the storage has now
-  if (!SORT.on) { SORT.on = true; SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((x) => [x.id, sl.id]))); }
+  if (!SORT.on) { SORT.on = true; sortBase(); }
   if (view !== "storage") showView("storage");
   await tidySuggest(st.cab, { by: st.by, groups: [...st.groups], gap: st.gap, rows: st.rowsSet ? st.rows : null, hue: st.hue, keep: false, res: st.res, orders: st.orders && onOrder > 0 });
   return true;
@@ -416,7 +416,10 @@ document.addEventListener("click", (e) => {
   if (SORT.sel != null && SORT.sel !== id) {
     const sel = SORT.sel; SORT.sel = null;
     if (SORT.target) tidyPinTo(sel, t.dataset.slot);
-    else sortDropOn(t.classList.contains("chip") ? t.closest(".shelf[data-slot]") : t, sel);
+    else {
+      const box = t.classList.contains("chip") ? t.closest(".shelf[data-slot]") : t, row = inShelf(box, sel)?.spools.map((s) => s.id), i = row?.indexOf(id);      // in its own reserve it takes the place of the one tapped
+      sortDropOn(box, sel, null, row && (i < 0 ? null : row.indexOf(sel) < i ? row[i + 1] ?? null : id));
+    }
     return;
   }
   SORT.sel = SORT.sel === id ? null : id; drawStorage(); drawSortBar();
@@ -775,6 +778,18 @@ async function tidyAll() {
   tidySave(); await refresh();
 }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-tidyall]") && TIDY) tidyAll(); });
+// a spool held over its own reserve: a line shows where in it the spool goes
+const inShelf = (t, id) => (t?.classList.contains("shelf") && overview.slots.find((x) => x.id === t.dataset.slot && x.spools.some((s) => s.id === id))) || null;
+function shelfPut(t, y, id) {      // the spool it goes before, undefined: not its own reserve, null: at the end
+  if (!inShelf(t, id)) return undefined;
+  const c = [...t.querySelectorAll(".chip[data-spool]")].find((x) => { const r = x.getBoundingClientRect(); return +x.dataset.spool !== id && y < r.top + r.height / 2; });
+  return c ? +c.dataset.spool : null;
+}
+function dropMark(t, y, id) {
+  document.querySelectorAll(".dropok, .insb, .insa").forEach((x) => x.classList.remove("dropok", "insb", "insa")); if (!t) return;
+  const put = shelfPut(t, y, id); if (put === undefined) return t.classList.add("dropok");
+  const c = [...t.querySelectorAll(".chip[data-spool]")]; (put ? c.find((x) => +x.dataset.spool === put) : c.at(-1))?.classList.add(put ? "insb" : "insa");
+}
 document.addEventListener("dragstart", (e) => {
   // #137: spools in the reserve can be dragged onto a storage slot too
   const el = e.target.closest?.(".slot[data-spool][draggable], .shelf .chip[data-spool][draggable]"); if (!el || !SORT.on || SORT.target) return;
@@ -782,17 +797,16 @@ document.addEventListener("dragstart", (e) => {
   el.classList.add("dragging"); document.body.classList.add("dnd");
 });
 document.addEventListener("dragend", () => { dragId = null; document.body.classList.remove("dnd");
-  document.querySelectorAll(".dragging, .dropok").forEach((x) => x.classList.remove("dragging", "dropok")); });
+  dropMark(null); document.querySelectorAll(".dragging").forEach((x) => x.classList.remove("dragging")); });
 document.addEventListener("dragover", (e) => {
   if (dragId == null) return;
-  const t = e.target.closest?.(".slot[data-slot], .shelf[data-slot]"); document.querySelectorAll(".dropok").forEach((x) => x !== t && x.classList.remove("dropok"));
-  if (!t || +t.dataset.spool === dragId) return;
-  if (t.classList.contains("shelf") && overview.slots.find((x) => x.id === t.dataset.slot)?.spools.some((s) => s.id === dragId)) return;
-  e.preventDefault(); e.dataTransfer.dropEffect = "move"; t.classList.add("dropok");
+  const t = e.target.closest?.(".slot[data-slot], .shelf[data-slot]");
+  if (!t || +t.dataset.spool === dragId) return dropMark(null);
+  e.preventDefault(); e.dataTransfer.dropEffect = "move"; dropMark(t, e.clientY, dragId);
 });
 document.addEventListener("drop", (e) => {
   const t = e.target.closest?.(".slot[data-slot], .shelf[data-slot]"); if (dragId == null || !t || !SORT.on) return;
-  e.preventDefault(); sortDropOn(t, dragId);
+  e.preventDefault(); sortDropOn(t, dragId, null, shelfPut(t, e.clientY, dragId));
 });
 // touch screens: hold a spool for a moment, then drag it onto its new slot (tapping spool, then slot works as well)
 {
@@ -809,11 +823,11 @@ document.addEventListener("drop", (e) => {
     requestAnimationFrame(roll);
   };
   const aim = () => {      // the slot under the finger is marked, also when the page moves and the finger does not
-    const t = target(ex, ey); if (t === over) return;
-    over?.classList.remove("dropok"); over = t; if (t && +t.dataset.spool !== tid) t.classList.add("dropok");
+    const t = target(ex, ey); if (t === over && !inShelf(t, tid)) return;
+    over = t; dropMark(t && +t.dataset.spool !== tid ? t : null, ey, tid);
   };
   const stop = () => { clearTimeout(timer); timer = null; const held = !!ghost; ghost?.remove(); ghost = null; src?.classList.remove("dragging"); src = over = null; tid = null;
-    document.body.classList.remove("dnd"); document.querySelectorAll(".dropok").forEach((x) => x.classList.remove("dropok"));
+    document.body.classList.remove("dnd"); dropMark(null);
     if (held) FROZEN = SORT.air = false; };
   const home = (id, air) => { drawStorage(); glide([id], { [id]: air })(); };      // back to its slot, with what came in while it was in the air
   document.addEventListener("touchstart", (e) => {
@@ -823,7 +837,7 @@ document.addEventListener("drop", (e) => {
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; src = el; tid = +el.dataset.spool; fid = e.touches[0].identifier;
     timer = setTimeout(() => {     // held long enough: the spool lifts off and follows the finger
       timer = null; if (!el.isConnected || lift && !mayLift()) return stop();
-      const r = el.getBoundingClientRect(); big = Math.max(1.1, Math.min(1.7, 46 / r.width)); const up = big > 1.2 ? r.height * big / 2 + 20 : 0;
+      const r = el.getBoundingClientRect(); const row = el.classList.contains("chip"); big = row ? 1 : Math.max(1.1, Math.min(1.7, 46 / r.width)); const up = row ? r.height * .8 : big > 1.2 ? r.height * big / 2 + 20 : 0;      // a row of the reserve is as wide as the screen: above the finger, so the line stays in sight
       ghost = el.cloneNode(true); ghost.classList.add("tghost"); ghost.removeAttribute("data-slot"); ghost.removeAttribute("data-spool");
       // it grows out of its slot; a small one floats above the finger, else nobody sees it
       Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: r.left + "px", top: r.top + "px", scale: big, translate: `0 ${-up}px` });
@@ -845,12 +859,12 @@ document.addEventListener("drop", (e) => {
     if (tid == null) return;
     if (!ghost) { stop(); return; }           // a short tap: the tap flow (select, then slot) takes it
     const t1 = [...e.changedTouches].find((x) => x.identifier === fid), id = tid; if (!t1) return;      // another finger
-    const t = target(t1.clientX, t1.clientY), began = fresh, moved = Math.hypot(t1.clientX - x0, t1.clientY - y0) > 10; fresh = false;
+    const t = target(t1.clientX, t1.clientY), put = shelfPut(t, t1.clientY, id), began = fresh, moved = Math.hypot(t1.clientX - x0, t1.clientY - y0) > 10; fresh = false;
     if (began && !moved) SORT.sel = id;      // only held: it is chosen, a tap on a slot puts it there
     const air = ghost.getBoundingClientRect(); stop(); eatClick = Date.now(); eatX = t1.clientX; eatY = t1.clientY;
     if (t && +t.dataset.spool !== id) {
       let now = true, landed = false;      // put down at once, or something is asked first (then it waits on its slot)
-      sortDropOn(t, id, () => { if (now) landed = true; return now ? { [id]: air } : {}; }).then(() => { if (began && SORT.on && !SORT.ops.length) sortEnd(false); });      // refused: nothing began either
+      sortDropOn(t, id, () => { if (now) landed = true; return now ? { [id]: air } : {}; }, put).then(() => { if (began && SORT.on && !SORT.ops.length) sortEnd(false); });      // refused: nothing began either
       now = false; if (!landed) home(id, air);
       return;
     }
@@ -864,11 +878,15 @@ document.addEventListener("drop", (e) => {
   addEventListener("click", (e) => { if (Date.now() - eatClick < 500 && Math.hypot(e.clientX - eatX, e.clientY - eatY) < 24) { e.stopPropagation(); e.preventDefault(); eatClick = 0; } }, true);
 }
 // "Move": a spool dragged (mouse) or tapped and then its new slot tapped (touch) goes there; a spool there swaps
-async function sortDropOn(t, id, air) {
+// put: within its own reserve the spool it goes before, see shelfPut
+async function sortDropOn(t, id, air, put) {
   const other = t.dataset.spool ? +t.dataset.spool : null, slot = t.dataset.slot;
   if (other === id) return;
   const fromSl = overview.slots.find((x) => x.spools.some((s) => s.id === id)), from = fromSl?.id;
-  const ops = [{ kind: other ? "swap" : "move", id, other, slot, from }];
+  if (from === slot) {
+    const ids = fromSl.spools.map((s) => s.id), i = ids.indexOf(id); if (put === undefined || put === (ids[i + 1] ?? null)) return;      // it lies there already
+  }
+  const ops = [{ kind: other ? "swap" : "move", id, other, slot, from, ...(from === slot ? { put } : {}) }];
   // what is shown may be older than the data: the storage is not drawn anew while a spool is held
   const late = () => { toast(L(SORT_LATE)); return refresh(); };
   if (!sortFits(ops[0])) return late();
@@ -922,12 +940,12 @@ async function sortDropOn(t, id, air) {
     }
   }
   if (un.length) ops[0].unlock = un;
-  const land = glide(ops.flatMap((op) => (op.other ? [op.id, op.other] : [op.id])), air?.());
+  const land = glide(from === slot ? fromSl.spools.map((s) => s.id) : ops.flatMap((op) => (op.other ? [op.id, op.other] : [op.id])), air?.());
   for (const op of ops) {      // (it may have been changed while a question was open)
     if (!sortFits(op)) return late();
     op.lead = ops[0]; sortApplyOp(op);
   }
   SORT.ops.push(...ops);
-  if (!sortMoved().length) SORT.ops = [];   // everything is back where it was
+  if (!sortDirty()) SORT.ops = [];   // everything is back where it was
   drawStorage(); drawSortBar(); land();
 }

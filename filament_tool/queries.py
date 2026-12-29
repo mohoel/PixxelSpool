@@ -6,7 +6,7 @@ import re
 import sqlite3
 from pathlib import Path
 
-from . import db, logic, shelves
+from . import db, logic, reserves, shelves
 from .logic import SPOOL_SELECT
 
 
@@ -35,6 +35,7 @@ def overview(conn: sqlite3.Connection) -> dict:
             by_slot.setdefault(sp["slot_id"], []).append(sp)
     for sl in slots:
         sl["spools"] = by_slot.get(sl["id"], [])
+    reserves.in_order(conn, slots)
     locks = db.slot_locks(conn)
     if locks:            # what a locked slot is kept for (an empty one shows it)
         names = {r["id"]: dict(r) for r in conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "

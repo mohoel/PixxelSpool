@@ -12,8 +12,11 @@ const SORT = { on: false, ops: [], start: new Map() };
 let dragId = null;
 function sortApplyOp(op) {   // planned change on the local copy of the slots (also replayed after every refresh)
   const sl = overview.slots, from = sl.find((x) => x.spools.some((s) => s.id === op.id)), to = sl.find((x) => x.id === op.slot);
-  if (!from || !to || from === to) return;
+  if (!from || !to || from === to && (op.put === undefined || to.kind === "cabinet")) return;
   const sp = from.spools.find((s) => s.id === op.id);
+  if (from === to) {      // within a reserve: before the spool "put" (null: at the end)
+    const rest = to.spools.filter((s) => s !== sp), i = rest.findIndex((s) => s.id === op.put); rest.splice(i < 0 ? rest.length : i, 0, sp); to.spools = rest; return;
+  }
   const a = from.lock, b = to.lock, own = (k, x) => k?.product && k.product.id === x?.product_id;
   if (from.kind === "cabinet" && to.kind === "cabinet") {     // a lock for its color goes along (server: _carry_locks)
     const ot = op.kind === "swap" ? to.spools.find((s) => s.id === op.other) : null, ga = own(a, sp) && (!b || own(b, ot)), gb = own(b, ot) && (!a || own(a, sp));
@@ -37,13 +40,14 @@ function sortFits(op) {
 const SORT_LATE = "The storage has been changed on another device meanwhile.";
 // new data came in. Moving by hand: it counts from the storage as it is now, and a step that no longer goes is dropped and said
 // (a spool put into the reserve elsewhere would take the one that was to swap with it along)
+const sortBase = () => { SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id]))); SORT.was = new Map(overview.slots.map((sl) => [sl.id, sl.spools.map((s) => s.id)])); };
 function sortReplay() {
   if (SORT.target) { tidyApplyLocal(SORT.target); SORT.ops.forEach(sortApplyOp); return; }
-  SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id])));
+  sortBase();
   const all = SORT.ops; SORT.ops = [];
   for (const op of all) if ((op.lead === op || SORT.ops.includes(op.lead)) && sortFits(op)) { SORT.ops.push(op); sortApplyOp(op); }
   const n = all.length - SORT.ops.length;
-  if (!sortMoved().length) SORT.ops = [];
+  if (!sortDirty()) SORT.ops = [];
   if (all.length) drawSortBar();
   if (n) toast(`${L(SORT_LATE)} ${Lp(n, "{0} change was not saved.", "{0} changes were not saved.")}`);
 }
@@ -61,9 +65,16 @@ function tidyApplyLocal(target) {
 // "Before" only shows the storage as it is: the moves of the plan stay (counted from the last "After")
 const sortMoved = () => SORT.before && SORT.movedAfter ? SORT.movedAfter : (SORT.movedAfter = overview.slots.flatMap((sl) => sl.spools.filter((s) => SORT.start.has(s.id) && SORT.start.get(s.id) !== sl.id)
   .map((s) => ({ id: s.id, slot: sl.id, from: SORT.start.get(s.id) }))));
+// the reserves whose spools were put in another order
+const sortOrdered = () => SORT.target || !SORT.was ? [] : overview.slots.filter((sl) => {
+  if (sl.kind === "cabinet") return false;
+  const was = SORT.was.get(sl.id) || [], ids = sl.spools.map((s) => s.id);
+  return ids.filter((x) => was.includes(x)).join() !== was.filter((x) => ids.includes(x)).join() || SORT.ops.some((o) => o.put !== undefined && o.slot === sl.id && ids.includes(o.id) && !was.includes(o.id));
+});
+const sortDirty = () => sortMoved().length + sortOrdered().length;
 function sortSummary() {        // "2 spools swapped, 1 spool moved"
   const m = sortMoved(), sw = m.filter((a) => m.some((b) => b.from === a.slot && b.slot === a.from)).length, mv = m.length - sw;
-  return [sw ? Lp(sw, "{0} spool swapped", "{0} spools swapped") : "", mv ? Lp(mv, "{0} spool moved", "{0} spools moved") : ""].filter(Boolean).join(", ");
+  return [sw ? Lp(sw, "{0} spool swapped", "{0} spools swapped") : "", mv ? Lp(mv, "{0} spool moved", "{0} spools moved") : "", sortOrdered().length ? L("reserve put in order") : ""].filter(Boolean).join(", ");
 }
 const sortTouched = () => new Set(sortMoved().flatMap((m) => [m.slot, m.from]));
 const GEAR_SVG = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.gear}</svg>`;
@@ -212,7 +223,7 @@ function drawSortBar() {
   bar.classList.toggle("preview", m === 2); bar.classList.toggle("work", m === 3 || m === 1);
   if (m === 1) { barSet(bar, manyCard()); return; }
   if (m === 3) { barSet(bar, tidyCard()); return; }
-  const n = sortMoved().length;
+  const n = sortDirty();
   const selSp = SORT.sel != null && overview.slots.flatMap((x) => x.spools).find((x) => x.id === SORT.sel);
   if (m === "move") {      // the same bar as "Select": what to do (or what changed) on the left, the buttons on the right
     barSet(bar, `<b>${n ? esc(sortSummary())
@@ -255,14 +266,15 @@ function drawSortBar() {
 }
 async function sortEnd(apply) {
   if (SORT.batch) { SORT.batch = null; manyForget(); toast(L("The new spools wait in the reserve. Arrange › Reorder puts them in their slots.")); }
-  const ops = sortMoved().length ? SORT.ops : [], n = sortMoved().length, said = sortSummary(), home = !apply && n && !SORT.target ? glide(sortMoved().map((x) => x.id)) : null; SORT.on = false; SORT.ops = []; SORT.target = null;
+  const ops = sortMoved().length ? SORT.ops : [], n = sortDirty(), said = sortSummary(), rows = sortOrdered().map((sl) => [sl.id, sl.spools.map((s) => s.id)]), home = !apply && n && !SORT.target ? glide([...sortMoved().map((x) => x.id), ...rows.flatMap((r) => r[1])]) : null; SORT.on = false; SORT.ops = []; SORT.target = null;
   SORT.how = null; SORT.pin = {}; SORT.hold = []; SORT.sel = null; SORT.before = false; SORT.step1 = false;
-  if (apply && ops.length) {
+  if (apply && (ops.length || rows.length)) {
     // the grid already shows the new order: it stays as it is while the changes are saved one by one, else the
     // spools would be seen wandering step by step
     let failed = false; FROZEN = true; drawSortBar();
     document.querySelectorAll("#storage .slot.sorted, #storage .slot.picked").forEach((t) => t.classList.remove("sorted", "picked"));
     for (const [i, op] of ops.entries()) {
+      if (op.from === op.slot) continue;      // only its place in the reserve: below
       try {     // a lock is lifted together with the move: when the move fails, it stays
         const un = op.unlock ? { unlock: op.unlock } : {};
         if (op.kind === "swap") await api(`api/spools/${op.id}/swapwith`, { method: "POST", body: { other: op.other, at: [op.from, op.slot], force: !!op.force, ...un } });
@@ -270,6 +282,9 @@ async function sortEnd(apply) {
       } catch (err) {
         toast(`${tr(err.message).replace(/([^.!?…])$/, "$1.")} ${Lp(ops.length - i, "{0} change was not saved.", "{0} changes were not saved.")}`); failed = true; break;
       }
+    }
+    for (const [slot, ids] of failed ? [] : rows) {
+      try { await api("api/reserve/order", { method: "POST", body: { slot, ids } }); } catch (err) { toast(tr(err.message)); failed = true; break; }
     }
     FROZEN = false;
     if (!failed && n) toast(said);
@@ -288,7 +303,7 @@ function glide(ids, air = {}) {
     el.animate([{ transform: `translate3d(${x}px, ${y}px, 0) scale(${s})` }, { transform: "translate3d(0, 0, 0) scale(1)" }], motion.C.soft).finished.then(over, over);
   });
 }
-function sortOpen() { SORT.on = true; SORT.ops = []; SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id]))); drawSortBar(); }
+function sortOpen() { SORT.on = true; SORT.ops = []; sortBase(); drawSortBar(); }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#lockview")) {
     const n = overview.slots.filter((x) => x.lock).length, on = !document.body.classList.contains("lockview");
@@ -315,7 +330,7 @@ document.addEventListener("click", (e) => {
   }
   if (e.target.closest("[data-sortx]")) { if (SORT.batch) manyLater(); else sortEnd(false); }
   if (e.target.closest("[data-sortok]")) sortEnd(true);
-  if (e.target.closest("[data-tidy], #tidymode")) { if (SORT.on && !SORT.target && sortMoved().length) return toast(L("Apply or discard your changes first."));
+  if (e.target.closest("[data-tidy], #tidymode")) { if (SORT.on && !SORT.target && sortDirty()) return toast(L("Apply or discard your changes first."));
     if (TIDY) return tidyOpen(); tidyStart(); }
   if (e.target.closest("[data-tidygo]")) tidyGo();
   if (e.target.closest("[data-tidykeep]")) keepOrdered().then(() => sortEnd(false));     // nothing moves: the slots for colors on the way are kept all the same
@@ -334,7 +349,7 @@ document.addEventListener("change", (e) => {
 async function sortIn(ids = null) {
   panel = null; render(); if (view !== "storage") showView("storage");
   SORT.on = true; SORT.ops = []; SORT.noRes = false; SORT.cab = ""; SORT.how = null; SORT.pin = {}; SORT.hold = []; SORT.step1 = false;
-  SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id])));
+  sortBase();
   await tidySuggest("", ids?.length ? gapsHow(ids) : null);
 }
 

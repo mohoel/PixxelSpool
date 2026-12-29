@@ -116,7 +116,7 @@ function connectLive() {
       batch = msg;
       // started on another device: a preview open here ends (the storage shows the real slots again, the new spools
       // of a bulk inventory wait in the reserve)
-      if (fresh && SORT.on && (SORT.target || !sortMoved().length)) await sortEnd(false);
+      if (fresh && SORT.on && (SORT.target || !sortDirty())) await sortEnd(false);
       drawBatch(); if (msg.dup) toast(T("batchDup"));
     }
   };

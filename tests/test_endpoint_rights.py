@@ -244,6 +244,7 @@ OWNER = """
 /api/spools/{spool_id}/order GET POST
 /api/spools/{spool_id}/price POST
 /api/spools/{spool_id}/refill-on-spool POST
+/api/reserve/order POST
 /api/spools/{spool_id}/reserve POST
 /api/spools/{spool_id}/return POST
 /api/spools/{spool_id}/return/undo POST

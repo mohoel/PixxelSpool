@@ -3580,6 +3580,7 @@
  "{0} spools in total": "{0} bobinas en total",
  "{0} spools move.": "{0} bobinas cambian de sitio.",
  "{0} spools moved": "{0} bobinas movidas",
+ "reserve put in order": "reserva reordenada",
  "{0} spools not scanned yet": "{0} bobinas aún sin escanear",
  "{0} spools of the storage move along.": "{0} bobinas del almacén también cambian de sitio.",
  "{0} spools of this invoice are not in PixxelSpool (not scanned yet or used up and deleted).": "{0} bobinas de esta factura no están en PixxelSpool (aún sin escanear o gastadas y borradas).",

@@ -286,7 +286,7 @@ function bindAudit() {
 $("#auditstart").onclick = async () => {
   // in the middle of tidying up, the scans would go to the check instead: first finish that (as for the bulk inventory)
   if (TIDY) { toast(L("First put away the spools of the last tidy-up.")); return tidyOpen(); }
-  if (SORT.on) { if (!SORT.target && sortMoved().length) return toast(L("Apply or discard your changes first.")); await sortEnd(false); }
+  if (SORT.on) { if (!SORT.target && sortDirty()) return toast(L("Apply or discard your changes first.")); await sortEnd(false); }
   // the stock check ends a running bulk inventory: its scanned spools would be lost, so ask (as "Cancel" there does)
   const n = batch.active ? batch.items.length : 0;
   if (n && !(await ask(Lp(n, "{0} scanned spool is not stored yet. It is dropped.", "{0} scanned spools are not stored yet. They are dropped."),

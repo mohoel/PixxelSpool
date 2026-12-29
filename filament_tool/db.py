@@ -257,6 +257,13 @@ CREATE TABLE IF NOT EXISTS slot_keep (
 );
 -- ... and the newest spool when they were kept (one row): only one that came after it is the one on the way (shelves.waits_for_slot)
 CREATE TABLE IF NOT EXISTS slot_keep_from (spool_id INTEGER NOT NULL);
+-- the order of the spools within a reserve as put by hand (Move the spools); others follow by line and number
+CREATE TABLE IF NOT EXISTS reserve_order (
+    spool_id INTEGER PRIMARY KEY REFERENCES spools(id) ON DELETE CASCADE,
+    cabinet TEXT NOT NULL,
+    row INTEGER NOT NULL,
+    pos INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS spools (
     id INTEGER PRIMARY KEY,
     product_id INTEGER NOT NULL REFERENCES products(id),

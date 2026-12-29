@@ -259,7 +259,7 @@ function tabMin(on) {
 // also planned moves in the sort mode of the storage.
 // leaving "Set up storage" with changes that are not applied yet: ask. Caught before the click does anything, then repeated
 const cabOpenEdits = () => !wiz.open && view === "tools" && !!(cabDraft || resDraft);
-const sortOpenEdits = () => view === "storage" && SORT.on && !SORT.target && sortMoved().length > 0;
+const sortOpenEdits = () => view === "storage" && SORT.on && !SORT.target && sortDirty() > 0;
 let leaveOk = false;
 document.addEventListener("click", async (e) => {
   if (leaveOk || !(sortOpenEdits() || cabOpenEdits()) || e.target.closest(".dlgwrap")) return;
