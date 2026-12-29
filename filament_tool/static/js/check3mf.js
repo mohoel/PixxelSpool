@@ -115,7 +115,7 @@ function drawTmf() {
   const srcTxt = [...srcs].map((x) => L({ stock: "spool prices", line: "line prices", file: "prices from the file" }[x])).join(", ");
   const est = tmf.sliced ? "" : "~";
   const info = tmf.sliced ? `<span class="sub">${L("exact amounts from the sliced file")}</span>`
-    : `<details class="tmfinfo"><summary>${L("Amounts estimated")} ⓘ</summary><p>${L("from {0} cm³ model volume, {1} walls, {2} % infill and {3} mm layer height. It is usually within a few percent of the “Model” value in Bambu Studio.", tmf.total_volume_cm3, tmf.settings.walls, tmf.settings.infill_pct, tmf.settings.layer_height)}
+    : `<details class="tmfinfo"><summary><span>${L("Amounts estimated")} ${icon("info", "ihi")}</span></summary><p>${L("from {0} cm³ model volume, {1} walls, {2} % infill and {3} mm layer height. It is usually within a few percent of the “Model” value in Bambu Studio.", tmf.total_volume_cm3, tmf.settings.walls, tmf.settings.infill_pct, tmf.settings.layer_height)}
       ${L("Not included: supports, brim and purge.")}${tmf.multicolor ? " " + L("Multi-color prints often add 20–40 % for the prime tower and purging.") : ""}${tmf.painted ? " " + L("The file contains painted areas: their colors are listed, the amounts are a rough estimate from the painted surface.") : ""}</p>
       <p><b>${L("Exact values: slice in Bambu Studio, then File › Export › Export plate sliced file, and load the .gcode.3mf here.")}</b></p></details>`;
   const allIn = used.length && inStock === used.length;
@@ -156,9 +156,9 @@ function drawTmf() {
     </div>
     <h4 class="rsec">${L("Filaments")}${many ? ` <span class="sub">${esc(L("all plates"))}</span>` : ""}</h4>
     <ul class="shop tmflist">${rows.join("")}</ul>
-    ${go && SET().archive === false ? `<p class="tmfslice"><span aria-hidden="true">ⓘ</span><span>${esc(L("Printing and the queue need the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></span></p>` : ""}
+    ${go && SET().archive === false ? `<p class="tmfslice">${icon("info", "ihi")}<span>${esc(L("Printing and the queue need the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></span></p>` : ""}
     ${go ? `<div class="actions tmfact"><button type="button" data-tact="queue">${L("Add to queue")}</button><button type="button" class="primary" data-tact="print">${L("Print now")}</button></div>`
-      : `<p class="tmfslice"><span aria-hidden="true">ⓘ</span><span>${L("To print it or put it into the queue: slice it in Bambu Studio, then File › Export › Export plate sliced file, and load the .gcode.3mf here.")}</span></p>`}` : `<p class="sub">${L("No printable objects found.")}</p>`;
+      : `<p class="tmfslice">${icon("info", "ihi")}<span>${L("To print it or put it into the queue: slice it in Bambu Studio, then File › Export › Export plate sliced file, and load the .gcode.3mf here.")}</span></p>`}` : `<p class="sub">${L("No printable objects found.")}</p>`;
   html += `<details class="tmfobj"><summary>${Lp(tmf.objects.length, "{0} object", "{0} objects")}</summary><ul>${tmf.objects.map((o, i) => `<li>${esc(o.name || L("Object {0}", i + 1))}${o.filament ? ` · Filament ${(o.paint_filaments?.length > 1 ? o.paint_filaments : [o.filament]).join(", ")}` : ""}${o.volume_cm3 != null ? ` · ${o.volume_cm3 > 0 && o.volume_cm3 < 0.1 ? "< 0.1" : o.volume_cm3} cm³` : ""}${o.est_g != null ? ` · ${o.est_g < 1 ? "" : "~"}${gText(o.est_g)}` : ""}</li>`).join("")}</ul></details>`;
   // live updates (printer, scale) call this often: redrawing unchanged content would swallow clicks (Shop link) and close open details
   if (html === out._tmfHtml) return;

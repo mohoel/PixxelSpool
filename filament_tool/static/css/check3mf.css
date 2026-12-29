@@ -64,7 +64,7 @@ button.altchip:hover { border-color: var(--accent); }
 .tmflist .tmfidx { font-size: 12px; color: var(--quiet); font-weight: 600; }
 .tmfslice { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; font-size: 14px;
   background: color-mix(in srgb, var(--accent) 9%, transparent); text-wrap: pretty; }
-.tmfslice > span:first-child { color: var(--accent-ink); font-weight: 700; }
+.tmfslice > .ihi { flex: none; margin-top: .1em; color: var(--accent-ink); }
 @media (max-width: 640px) {
   .tmfhero { grid-template-columns: 1fr; gap: 14px; }
   .tmfhero > .pshot { width: min(100%, 300px); justify-self: center; }

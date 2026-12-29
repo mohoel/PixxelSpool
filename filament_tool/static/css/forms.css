@@ -111,12 +111,16 @@
 }
 
 /* ⓘ explanations (#182, options): a small round button, the text in a bubble */
-.ihelp { display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; margin: 0 0 0 2px; border: 0;
-         border-radius: 50%; background: transparent; color: var(--quiet); font-size: 15px; line-height: 1; cursor: pointer;
-         vertical-align: -2px; min-height: 0; box-shadow: none; }
+/* in the middle of the text it stands behind, whatever its size: "middle" is half the small letters above the line, a little more is
+   half the capitals. Never set its height by hand for one place: tools/dev/isign.py measures all of them */
+.ihelp { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; margin: 0 0 0 2px; border: 0;
+         border-radius: 50%; background: transparent; color: var(--quiet); font-size: inherit; line-height: 1; cursor: pointer;
+         vertical-align: middle; position: relative; top: -.08em; min-height: 0; box-shadow: none; }
+.icon.ihi { display: inline-block; width: 1.2em; height: 1.2em; min-width: 16px; min-height: 16px; max-width: 20px; max-height: 20px; stroke-width: 2; vertical-align: middle; }
+.ihelp > .ihi { display: block; } :not(.ihelp, .tmfslice) > .ihi { position: relative; top: -.08em; }
 .ihn { white-space: nowrap; }
 .ihelp:hover, .ihelp:focus-visible { color: var(--ink); background: var(--line); }
-.seg button .ihelp { color: inherit; opacity: .7; margin-left: 5px; vertical-align: -1px; }
+.seg button .ihelp { color: inherit; opacity: .7; margin-left: 5px; }
 .seg button .ihelp:hover, .seg button .ihelp:focus-visible { opacity: 1; }
 .ihelppop { position: absolute; z-index: 200; background: var(--card); color: var(--ink); border: 1px solid var(--line);
             border-radius: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.28); padding: 14px 16px; font-size: 13.5px; line-height: 1.5; }

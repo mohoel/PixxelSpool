@@ -194,7 +194,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>Humidity and room air</h3>
           <div class="optcard">
             <div class="optrow"><span>Humidity in the AMS too high</span><label class="tgl"><input type="checkbox" role="switch" id="amshumon" aria-label="Humidity in the AMS too high"><span class="tglui" aria-hidden="true"></span></label></div>
-            <div id="amshumrow"><div class="optrow"><span>Notify me from<button type="button" class="ihelp" data-ihelp="" id="amshumi" aria-label="Explanation">ⓘ</button><small class="ohint">Empty: matches the material in the AMS</small></span><span class="nobr"><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric" placeholder="Auto" aria-label="Humidity limit in the AMS"> %</span></div></div>
+            <div id="amshumrow"><div class="optrow"><span>Notify me from<button type="button" class="ihelp" data-ihelp="" id="amshumi" aria-label="Explanation"><svg class="icon ihi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button><small class="ohint">Empty: matches the material in the AMS</small></span><span class="nobr"><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric" placeholder="Auto" aria-label="Humidity limit in the AMS"> %</span></div></div>
             <div class="optrow"><span>Poor room air<small class="ohint">CO₂ or fine dust above the limit for 10 minutes. You choose sensors and limits under Home Assistant.</small></span><label class="tgl"><input type="checkbox" role="switch" id="roomnotice" aria-label="Poor room air"><span class="tglui" aria-hidden="true"></span></label></div>
           </div>
     </div>
@@ -283,9 +283,9 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <b id="bbFormTitle"></b>
         <div class="optcard formcard">
         <div class="optrow"><span>Name</span><input id="bbName" type="text" maxlength="40" placeholder="e.g. H2C workshop" autocomplete="off"></div>
-        <div class="optrow"><span>IP address<button type="button" class="ihelp" data-ihelp="bbIp" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbIp" type="text" inputmode="url" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-        <div class="optrow"><span>Serial number<button type="button" class="ihelp" data-ihelp="bbSerial" data-fill="bb" data-bb="sn" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbSerial" type="text" placeholder="e.g. 31B8BP…" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-        <div class="optrow"><span>Access code<button type="button" class="ihelp" data-ihelp="bbCode" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbCode" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>
+        <div class="optrow"><span>IP address<button type="button" class="ihelp" data-ihelp="bbIp" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?"><svg class="icon ihi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button></span><input id="bbIp" type="text" inputmode="url" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div class="optrow"><span>Serial number<button type="button" class="ihelp" data-ihelp="bbSerial" data-fill="bb" data-bb="sn" aria-label="Where do I find this?" title="Where do I find this?"><svg class="icon ihi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button></span><input id="bbSerial" type="text" placeholder="e.g. 31B8BP…" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <div class="optrow"><span>Access code<button type="button" class="ihelp" data-ihelp="bbCode" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?"><svg class="icon ihi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button></span><input id="bbCode" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>
         </div>
         <p class="sub">The access code is only stored locally in PixxelSpool.</p>
         <div class="actions"><button class="primary" id="bbSave">Test connection and save</button><button id="bbCancel">Cancel</button></div>
@@ -720,7 +720,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       </div>
         </section>
         <section class="wintab" id="pricetool" data-tab="Prices">
-      <h4>Standard price per line<button type="button" class="ihelp" data-ihelp="" id="priceI" aria-label="Explanation">ⓘ</button></h4>
+      <h4>Standard price per line<button type="button" class="ihelp" data-ihelp="" id="priceI" aria-label="Explanation"><svg class="icon ihi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button></h4>
       <p class="sub">What a spool of the line normally costs. Counts wherever a spool has no price of its own.</p>
       <div id="pricebox"></div>
       <h4 class="prsub">Prices per delivery</h4>
@@ -728,7 +728,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div id="delivbox"></div>
         </section>
         <section class="wintab" id="bulktool" data-tab="Volume discount">
-      <p class="sub">While a sale runs, orders suggest the discounted prices.<button type="button" class="ihelp" data-ihelp="" id="bulkI" aria-label="Explanation">ⓘ</button></p>
+      <p class="sub">While a sale runs, orders suggest the discounted prices.<button type="button" class="ihelp" data-ihelp="" id="bulkI" aria-label="Explanation"><svg class="icon ihi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button></p>
       <div id="bulkbox"></div>
         </section>
       </div>

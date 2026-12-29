@@ -4,7 +4,7 @@
 const withI = (label, btn) => { const i = label.lastIndexOf(" "); return `${label.slice(0, i + 1)}<span class="ihn">${label.slice(i + 1)}${btn}</span>`; };
 // not a real button: it also stands inside buttons (e.g. a segment) and inside labels. There a click on the row goes to the
 // first button or field in it, so with a button here the switch in that row could not be turned on
-const ihelp = (text, sketch = "") => `<span role="button" tabindex="0" class="ihelp" aria-label="${esc(L("Explanation"))}" data-ihelp="${esc(text)}"${sketch ? ` data-sketch="${esc(sketch)}"` : ""}>ⓘ</span>`;
+const ihelp = (text, sketch = "") => `<span role="button" tabindex="0" class="ihelp" aria-label="${esc(L("Explanation"))}" data-ihelp="${esc(text)}"${sketch ? ` data-sketch="${esc(sketch)}"` : ""}>${icon("info", "ihi")}</span>`;      // drawn, not the character ⓘ: that one stands at another height in each browser
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("span.ihelp")) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
 }, true);
