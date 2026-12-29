@@ -5858,7 +5858,7 @@
  "“Preparing” before the first layer, and a message when the calibration is finished.": "„Vorbereitung“ vor der ersten Schicht, und eine Meldung, wenn die Kalibrierung fertig ist.",
  "Before a print or for the next ones in the queue: PixxelSpool tells you which spools go in and where they lie.": "Vor einem Druck oder gleich für die nächsten in der Warteschlange: PixxelSpool sagt dir, welche Rollen hinein müssen und wo sie liegen.",
  "Any brand of filament": "Filament jeder Marke",
- "A spool from another maker is unknown to a Bambu Lab AMS. If you added it in PixxelSpool, the printer gets its material, color and nozzle temperature from there.": "Rollen anderer Hersteller kennt ein AMS von Bambu Lab nicht. Hast du sie in PixxelSpool angelegt, bekommt der Drucker Material, Farbe und Düsentemperatur von dort.",
+ "A spool from another maker is unknown to a Bambu Lab AMS. If you added it in PixxelSpool, the printer gets its material, color and nozzle temperature from there.": "Rollen anderer Hersteller erkennt ein AMS von Bambu Lab nicht. Hast du sie in PixxelSpool angelegt, bekommt der Drucker Material, Farbe und Düsentemperatur von dort.",
  "It leads you from spool to spool. If another one is in the way, you see where it belongs. You like it calmer? Switch to 2D.": "Es führt dich von Rolle zu Rolle. Ist eine andere im Weg, siehst du, wohin sie gehört. Lieber ruhiger? Schalte auf 2D um.",
  "As soon as the printer recognizes a spool, the next one follows. The external spool gets its turn too.": "Sobald der Drucker eine Rolle erkennt, kommt die nächste dran. Auch die externe Spule ist dabei.",
  "Your prints are worth gold.": "Deine Drucke sind Gold wert.",
