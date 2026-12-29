@@ -128,7 +128,7 @@ function amsItem(t, short = false) {
     <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}${!sp && t.assignable && (!live || sc.on && !sc.spool_new)
       ? `<button class="small assignbtn" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Tell PixxelSpool which of your spools this is"))}">${L("Assign spool")}</button>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
-    ${lanCtl(t.printer) && !busy && (!empty || t.loaded || isExt(t) && t.type && t.type !== "Empty") ? `<button class="slotctl" data-slotctl="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Printer"))}" aria-label="${esc(`${tr(t.name)}${SEP}${L("Printer")}`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>` : ""}
+    ${!busy && (lanCtl(t.printer) && (!empty || t.loaded || isExt(t) && t.type && t.type !== "Empty") || isExt(t) && sp && !t.scale) ? `<button class="slotctl" data-slotctl="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Printer"))}" aria-label="${esc(`${tr(t.name)}${SEP}${L("Printer")}`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>` : ""}
     ${sp && pct === 0 ? `<i class="lbreak"></i><button class="danger small" data-emptyspool="${sp.id}">${L("Empty, remove?")}</button>` : ""}
     ${!sp && t.tray_uuid ? `<i class="lbreak"></i><button class="primary small" data-adopt="${esc(t.entity)}" data-printer="${esc(t.printer || "")}">${t.match?.has_seed ? L("Link") : L("Add to storage")}</button>` : ""}
     </li>`;
@@ -224,7 +224,8 @@ const amsInPrinter = () => SET().ams_view !== "card" || strip.phone();      // p
 // external holders can be hidden (option): most with an AMS never use them; one with a spool assigned shows anyway
 // advanced control (option, printers in LAN-only mode with developer mode): not for a printer that refused it
 const lanCtl = (pid) => SET().lan_control === true && !(printerData?.printers || []).find((p) => p.id === pid)?.locked;
-const extShown = (t) => !isExt(t) || SET().show_ext !== false || !!t.spool || !!t.scale;
+// hidden, they show as soon as one of them is used: a spool can go on the other one as well
+const extShown = (t) => !isExt(t) || SET().show_ext !== false || (overview?.ams || []).some((x) => x.printer === t.printer && isExt(x) && (x.spool || x.scale));
 const amsInCard = (t) => !isExt(t) && amsInPrinter() && printersShown().some((p) => p.id === t.printer && p.connected);
 function pams(p, cardOpen) {
   const ts = (overview?.ams || []).filter((t) => !isExt(t) && t.printer === p.id);
@@ -284,18 +285,26 @@ function drawAms() {
 const ctl = (pid, action, body = {}) => api("api/printer/ctl", { method: "POST", body: { printer: pid, action, ...body } });
 async function amsSlotMenu(b) {
   const t = (overview?.ams || []).find((x) => x.entity === b.dataset.slotctl && x.printer === b.dataset.printer); if (!t) return;
-  const pr = (printerData?.printers || []).find((p) => p.id === t.printer), busy = PACTIVE.includes(pr?.state), ext = isExt(t), ams = !ext && !busy;
+  const pr = (printerData?.printers || []).find((p) => p.id === t.printer), lan = lanCtl(t.printer), busy = PACTIVE.includes(pr?.state) || !lan, ext = isExt(t), ams = !ext && !busy;
+  // no sensor at the holder: that the spool is gone, or another one hangs there, has to be said (a PixxelScale there notices it)
+  const byHand = ext && t.spool && !t.scale && !t.loaded && !PACTIVE.includes(pr?.state);
   // with a Filament Track Switch the printer asks which nozzle to feed
   const load = busy || t.loaded ? [] : pr?.switch ? [["Nozzle L", 1], ["Nozzle R", 0]].map(([n, x]) => ({ label: L("Load into {0}", tr(n)), value: `load:${x}` }))
     : [{ label: L("Load"), value: "load" }];
   // flow dynamics: with one nozzle, for a slot whose filament the printer knows
   const kv = pr?.ctl?.kvals && t.filament_id && t.k != null && { label: L("Flow dynamics"), sub: `K ${(+t.k).toFixed(3).replace(".", DEC())}`, value: "kvals" };
   const choices = [...load, !busy && t.loaded && { label: L("Unload"), value: "unload" },
-    ams && { label: L("Read again"), value: "reread" }, t.spool?.ams_bound && { label: L("Send to the printer"), value: "slot_info" }, kv].filter(Boolean);
+    ams && { label: L("Read again"), value: "reread" }, byHand && { label: L("Take off"), value: "off" }, byHand && { label: L("Assign another spool"), value: "other" },
+    lan && t.spool?.ams_bound && { label: L("Send to the printer"), value: "slot_info" }, kv].filter(Boolean);
   const v = await ask(t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || traySlot(t.name, t.printer), { title: traySlot(t.name, t.printer), cls: "stack mid", choices });
   if (!v) return;
   if (v === "kvals") return kvalDialog(t, busy);
+  if (v === "other") return assignTray(t);
   try {
+    if (v === "off") {
+      const r = await api("api/ams/off", { method: "POST", body: { entity: t.entity, printer: t.printer } });
+      await refresh(); return toast(L("Taken off. It belongs on slot {0}.", tr(r.spool.slot_id || "–")), null, 7000);
+    }
     if (v === "reread") await api("api/printer/reread", { method: "POST", body: { printer: t.printer, entity: t.entity } });
     const [act, noz] = v.split(":");     // "load:1": into nozzle 1
     if (act !== "reread") await ctl(t.printer, act, { entity: t.entity, ...(noz != null ? { extruder: +noz } : {}) });
@@ -777,7 +786,7 @@ async function assignTray(t, o = {}) {
   // refilled during a print: the AMS reads the chip only after the print; the reserve (oldest first) is the likely one
   const res = r.printing ? list.filter((c) => c.reserve) : [], rest = list.filter((c) => !res.includes(c));
   const same = rest.filter((c) => c.same && !c.chip), other = rest.filter((c) => !c.same && !c.chip), chip = rest.filter((c) => c.chip);
-  const blank = isExt(t) && t.type === "Empty" && !r.printing;      // the external holder says what hangs there only if somebody entered it at the printer
+  const blank = isExt(t) && (t.type === "Empty" || !!t.spool) && !r.printing;      // the external holder says what hangs there only if somebody entered it at the printer
   const html = `<p>${blank ? `<b>${esc(trayWhere(t))}</b>: ${esc(L("Which spool is this?"))}` : `<span class="amscol" style="background:${esc(col)}"></span>`}${blank ? "" : r.printing
       ? L("<b>{0}</b> was filled during the print. The AMS reads the chip only afterwards: which spool did you put in?", esc(trayWhere(t)))
       : L("In <b>{0}</b> is a spool without a Bambu tag ({1}). Which one is it?", esc(trayWhere(t)), esc(t.type || "?"))}</p>
@@ -792,7 +801,9 @@ async function assignTray(t, o = {}) {
   const sel = document.getElementById("assignpick");
   if (!ok || !sel) return false;
   try {
-    const sp = await api("api/ams/assign", { method: "POST", body: { entity: t.entity, printer: t.printer || "", spool_id: Number(sel.value) } });
+    // another one hangs at the holder instead: the one before goes back into the storage
+    const sp = isExt(t) && t.spool ? (await api(`api/spools/${Number(sel.value)}/ams`, { method: "POST", body: { entity: t.entity, printer: t.printer || "" } })).spool
+      : await api("api/ams/assign", { method: "POST", body: { entity: t.entity, printer: t.printer || "", spool_id: Number(sel.value) } });
     if (o.done) { beep("place"); o.done(sp); refresh().catch(() => {}); return true; }
     await refresh();
     // nobody notices when a spool leaves the external holder, only a PixxelScale there does

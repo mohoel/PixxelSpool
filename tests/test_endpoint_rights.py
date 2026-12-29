@@ -55,6 +55,7 @@ OWNER = """
 /api/3mf/kept/{tok}/toolpath GET
 /api/ams/adopt POST
 /api/ams/assign GET POST
+/api/ams/off POST
 /api/ams/candidates GET
 /api/ams/skip POST
 /api/archive DELETE GET

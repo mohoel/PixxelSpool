@@ -315,6 +315,25 @@ def ams_assign(payload: dict = Body()):
     return sp
 
 
+@router.post("/api/ams/off")
+def ams_off(payload: dict = Body()):
+    """Taken off the external holder: no sensor there says so. The spool is back in the storage, and the printer (so
+    Bambu Studio, too) is told that nothing hangs there any more, except while it prints."""
+    tray = next((t for t in view() if t.get("entity") == payload.get("entity")
+                 and (not payload.get("printer") or t["printer"] == payload["printer"])), None)
+    if tray is None or tray["name"].startswith("AMS ") or not tray.get("spool"):
+        raise logic.InventoryError("Nothing is assigned to this holder")
+    if tray.get("loaded"):
+        raise logic.InventoryError("Its filament is still in the nozzle. Unload it first.")
+    with db.session(write=True) as conn:
+        sp = actions.put_back(conn, tray["spool"]["id"])
+    broadcast({"type": "changed"})
+    t = printers.get(tray["printer"])
+    if t and bambu.job(t.snapshot())["state"] not in bambu.BUSY and not control.starting(tray["printer"]):
+        control.clear_slot(tray)
+    return {"spool": sp}
+
+
 @router.post("/api/spools/{spool_id}/unassign")
 def ams_unassign(spool_id: int):
     from . import machines

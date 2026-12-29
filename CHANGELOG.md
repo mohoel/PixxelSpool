@@ -30,6 +30,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Unpacking without a reader:** in a delivery, tap a color when its spool is here, or “Everything is here”. When you add spools by hand, you can add several at once, too.
 - **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, estimated from the density of the material. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
 - **Order in the reserve:** when you move spools by hand, you can also put those of a reserve in your own order.
+- **External spools:** in the printer card you can take a spool off the external holder, or assign another one there. When you take it off, the printer is told, too. With two holders both show as soon as a spool hangs on one of them.
 - **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed. Calibrations started on the printer's screen, such as the cameras of an H2C, no longer count as a print.
 
 ### Changed
