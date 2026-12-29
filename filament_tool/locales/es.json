@@ -5619,6 +5619,7 @@
  "Suggestion {0}": "Sugerencia {0}",
  "Always use this": "Calcular siempre así",
  "From now on {0} per print hour": "A partir de ahora {0} por hora de impresión",
+ "{0} per print hour": "{0} por hora de impresión",
  "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filamento y electricidad, más {0} por hora de impresión por el desgaste y tu trabajo, redondeado hacia arriba. Solo es una sugerencia, no una factura.",
  "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.": "Filamento, más {0} por hora de impresión por el desgaste y tu trabajo, redondeado hacia arriba. Solo es una sugerencia, no una factura.",
  "{0}: {1} ({2} of filament, {3} print time)": "{0}: {1} ({2} de filamento, {3} de impresión)",

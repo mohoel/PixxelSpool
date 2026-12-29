@@ -14,6 +14,14 @@ function priceHour0() {
   return +mid.toPrecision(mid < 1 ? 1 : 2) || 1;
 }
 const priceHour = () => SET().price_hour ?? priceHour0();
+const priceOwnHour = () => SET().price_hour != null && cents(SET().price_hour) !== cents(priceHour0());
+// below the amount: the way back from one of your own, and from an amount per hour of your own
+function priceSay(v, idea, always, said) {
+  const text = (t) => `<span class="sub">${esc(t)}</span>`, link = (a, t) => `<button type="button" class="link" data-pr="${a}">${esc(t)}</button>`;
+  const reset = priceOwnHour() ? link("reset", L("Reset")) : ""; if (said) return text(said) + reset;
+  if (v !== idea) return (always ? link("always", L("Always use this")) : "") + link("idea", L("Suggestion {0}", money(idea)));
+  return text(reset ? L("{0} per print hour", money(priceHour())) : L("Suggestion")) + reset;
+}
 // a print of long ago without its time: from the grams, as fast as the others were
 function priceMin(x) {
   if (x.minutes > 0) return x.minutes;
@@ -31,7 +39,7 @@ function openPrice(x) {
   const why = () => L(x.power_cost ? "Filament and electricity, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice." : "Filament, plus {0} per print hour for wear and your work, rounded up. Only a suggestion, not an invoice.", money(priceHour()));
   let v = priceFor(x), said = "", wait;
   const w = winFrame("pricedlg", `<div class="prhead">${x.pic ? `<img${recolAttr(x.recolor)} src="${esc(x.pic)}" alt="">` : ""}<div class="grow"><h3>${esc(L("Selling price"))} ${ihelp(why())}</h3>
-      <div class="sub">${esc([x.name, gkg(x.grams), (x.minutes > 0 ? "" : "≈ ") + fmtMin(Math.max(1, Math.round(mins)))].filter(Boolean).join(" · "))}</div></div></div>
+      <div class="sub">${esc([x.name, gkg(x.grams).replace(/ /g, "\u00a0"), ((x.minutes > 0 ? "" : "≈ ") + fmtMin(Math.max(1, Math.round(mins)))).replace(/ /g, "\u00a0")].filter(Boolean).join(" · "))}</div></div></div>
     <div class="prpick"><button type="button" class="prstep" data-pr="less" aria-label="${esc(L("Decrease"))}">−</button><div class="prnum"><button type="button" class="prsum" data-pr="type" title="${esc(L("Enter price"))}"></button></div><button type="button" class="prstep" data-pr="more" aria-label="${esc(L("Increase"))}">+</button></div>
     <div class="prsay" role="status"></div>
     <div class="prbar" aria-hidden="true"><i class="f"></i><i class="e"></i><i class="k"></i></div><div class="prparts"></div>
@@ -48,8 +56,7 @@ function openPrice(x) {
     const keep = cents(v - costs), all = Math.max(v, costs) || 1, less = keep < 0;
     digits(sum, money(v)); fit();
     const hint = q(".prhead .ihelp"); if (hint) hint.dataset.ihelp = why();
-    q(".prsay").innerHTML = said ? `<span class="sub">${esc(said)}</span>` : v === idea() ? `<span class="sub">${esc(L("Suggestion"))}</span>`
-      : less || !(mins > 0) ? `<button type="button" class="link" data-pr="idea">${esc(L("Suggestion {0}", money(idea())))}</button>` : `<button type="button" class="link" data-pr="always">${esc(L("Always use this"))}</button>`;
+    q(".prsay").innerHTML = priceSay(v, idea(), !less && mins > 0, said);
     q(".prbar .f").style.flexGrow = x.cost / all; q(".prbar .e").style.flexGrow = (x.power_cost || 0) / all; q(".prbar .e").hidden = !(x.power_cost > 0); q(".prbar .k").style.flexGrow = Math.max(0, keep) / all; q(".prbar .k").hidden = keep <= 0;
     const part = (c, label, val) => `<span class="${c}"><small>${esc(label)}</small><b>${esc(money(val))}</b></span>`;
     q(".prparts").innerHTML = part("f", L("Filament"), x.cost) + (x.power_cost > 0 ? part("e", L("Electricity"), x.power_cost) : "") + (less ? part("k less", L("Loss"), -keep) : part("k", L("Profit"), keep));
@@ -89,6 +96,7 @@ function openPrice(x) {
     const a = e.target.closest("[data-pr]")?.dataset.pr;
     if (a === "type") type();
     if (a === "idea") set(idea());
+    if (a === "reset") { if (await always(null)) set(idea()); }
     if (a === "always") {
       const rate = (v - costs) / (mins / 60); clearTimeout(wait); wait = 0;
       if (!await always(rate)) return;
