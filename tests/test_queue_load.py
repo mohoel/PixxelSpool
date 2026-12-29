@@ -109,6 +109,11 @@ try:
     ok("the slot a running print goes on with counts as printing", pt.printing == {0, 1}, (pt.printing, [v["name"] for v in pt.trays.values()]))
 finally:
     ams.job_view = job
+for name, state, more in (("while it heats up", "PREPARE", {"mapping": [1]}), ("when its file cannot be read", "RUNNING", {"mapping": [1], "mc_percent": 20})):
+    setup("red", "blue", "green", "white", state=state, **more)
+    ok(f"the slot it prints from counts {name}", queueload.Printer("t1").printing == {1}, queueload.Printer("t1").printing)
+setup("red", "blue", "green", "white", state="FINISH", mapping=[1])
+ok("a print that is over holds none", not queueload.Printer("t1").printing)
 for k in ("brick", "signal"):       # too close to each other for the random queues below
     del C[k], P[k]
 
@@ -268,6 +273,17 @@ web.post("/api/queue/load", json={"slots": []})      # closed
 machines._auto_assign("t1")
 fill(1, color=C["green"] + "FF")
 ok("closed: nothing is assumed any more", not spool(s["green"])["ams_slot"])
+p = setup("red", None, "blue", "white")
+s = stock("green")
+p._changed()
+p.raw["print"]["ams"].update(tray_exist_bits="f", tray_reading_bits="0")       # slot 2: something the printer does not know
+p._changed()
+x = plan(pr("green"))
+web.post("/api/queue/load", json={"slots": [{"printer": "t1", "entity": y["entity"], "spool": y["spool"]} for y in x["put"]]})
+for bits in ("2", "0"):
+    p.raw["print"]["ams"]["tray_reading_bits"] = bits
+    p._changed()
+ok("the AMS only read a slot once more: nothing was put in", puts(x) == {1: "green"} and not spool(s["green"])["ams_slot"], (x, spool(s["green"])))
 p = setup("white")
 s = stock("green", "blue")
 x = plan(pr("green", "blue"))

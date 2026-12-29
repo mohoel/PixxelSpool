@@ -227,7 +227,8 @@ ASK = str(logic.InventoryError("Start it in PixxelSpool: the filament may not be
 def sided(e: dict, pid: str, slots: list) -> tuple:
     """For archive.auto_pick on a printer with two nozzles: the slots with the nozzle they feed, and {filament id: the one it was sliced for}."""
     sides = bambu.slot_sides(printers[pid].snapshot()) if pid in printers else {}
-    need = {f["id"]: f["side"] for f in startcmd.plate(archive.path(e["sha"]), e["plate"])["fils"]} if sides else {}
+    pl = startcmd.plate(archive.path(e["sha"]), e["plate"]) if sides else {}
+    need = {f["id"]: f["side"] for f in pl["fils"]} if pl and not pl.get("dynamic") else {}      # dynamic: the printer picks the nozzle itself (as in printfiles.archive_plan)
     return [{**x, "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)} for x in slots], need
 
 

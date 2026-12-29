@@ -297,7 +297,9 @@ def sticker_moved(uid: str, was: Optional[int], now: Optional[int] = None) -> No
 def _auto_assign(pid: str) -> None:
     view = [t for t in ams.view(pid) if str(t.get("name", "")).startswith("AMS ")]
     occ = {t["entity"] for t in view if amsmatch.no_tag_tray(t) and not t.get("reading")}    # DRU-3: tag still being read
-    before, _untagged_seen[pid] = _untagged_seen.get(pid), occ
+    before = _untagged_seen.get(pid)
+    occ |= (before or set()) & {t["entity"] for t in view if t.get("reading")}      # read once more, nobody put anything in
+    _untagged_seen[pid] = occ
     had, _had[pid] = _had.get(pid) or {}, {t["entity"]: t["spool"]["id"] for t in view if t.get("spool")}
     _left.update({(pid, e): time.monotonic() for e in had if e not in _had[pid]})
     # only a slot that just filled up (not one whose spool was unassigned by hand)
