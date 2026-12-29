@@ -227,3 +227,11 @@
 .ordhelp .ordhelpc:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ordhelp .ordhelpc .sub { margin: 4px 0 0; line-height: 1.45; }
 @media (max-width: 640px) { .ordhelp { grid-template-columns: 1fr; } }
+/* a spool put into the order by hand, and one the shop gave away */
+.ordnew .ordnone { margin: 0; padding: 14px 2px; } .ordnew .orditems:empty { display: none; }
+.ordnew .ordadd { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; } .ordnew .ordadd button { display: inline-flex; align-items: center; gap: 7px; } .ordnew .ordadd svg { width: 17px; height: 17px; }
+.ordnew .orditems .ofree { min-width: 6.2em; font-weight: 600; color: var(--good); text-align: right; }
+.ordnew .orditems li.onew { animation: onew 1.4s ease-out; } @keyframes onew { from { background: color-mix(in srgb, var(--accent) 16%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ordnew .orditems li.onew { animation: none; } }
+.oclist { min-height: 40vh; } .oclist .rsec[hidden] { display: none; }
+.ordnew .ordnone:not([hidden]) ~ .ordhint { display: none; }

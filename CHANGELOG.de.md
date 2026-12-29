@@ -22,6 +22,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Firmware aktualisieren:** Das Fenster eines Druckers erklärt, wie du neuere Firmware installierst, mit Cloud und im LAN-Modus. Im LAN-Modus gibst du PixxelSpool die Datei von Bambu Lab: Es kopiert sie übers Netz auf die SD-Karte oder den USB-Stick des Druckers und löscht sie nach dem Update auf Wunsch wieder. Die Mitteilung dazu öffnet dieses Fenster.
 - **Text für Claude:** Unter Farben › ••• sagst du, was du möchtest, kreuzt an, welche Daten mitgehen, und kopierst einen fertigen Text für Claude, für ein 3D-Modell in deinen Farben oder eine Frage zu deinem Filament. Der Text sagt Claude auch, was PixxelSpool ist, wie die Datei sein muss und wie sie zurück in PixxelSpool kommt. PixxelSpool verschickt selbst nichts. Idee von @mohoel.
 - **Aufträge bearbeiten:** Tipp in der Druckwarteschlange auf einen Druck und ändere ihn: ein anderes Filament aus dem AMS oder deinem Lager, den Drucker, die Startzeit, die Stückzahl, Zeitraffer, Druckbett nivellieren und Flussdynamik. Das Bild zeigt die neuen Farben, wo sich das machen lässt. Jeder Druck in der Warteschlange sagt jetzt auch, wo sein Filament liegt.
+- **Rollen zur Bestellung hinzufügen:** „Bestellung erfassen“ und „Bestellung bearbeiten“ nehmen jetzt jede Farbe des Katalogs auf, auch wenn sie nicht auf deiner Einkaufsliste stand, und dieselbe Farbe zweimal, zum Beispiel mit Spule und als Refill. „Gratisrolle hinzufügen“ ist für das, was dir der Shop dazugegeben hat: Sie kostet nichts und zählt nicht beim Mengenrabatt.
 
 ### Geändert
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
@@ -69,6 +70,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Erneut drucken:** Wusste PixxelSpool beim letzten Druck einer Datei nicht, welche Rolle eine Farbe war, schlug es für sie die Rolle einer anderen Farbe vor, zum Beispiel Orange für Rot.
 - **Gewähltes Filament nicht eingelegt:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, wird er nicht mehr in der Farbe der Datei gedruckt. Die Warteschlange sagt es dir, und das Startfenster fragt nach dem gewählten.
 - **Zwei Farben, ein Filament:** Ersetzt du zwei Farben einer Datei durch dasselbe Filament, werden jetzt beide damit gedruckt. Die zweite konnte in der Farbe der Datei herauskommen.
+- **Eine Farbe mit Spule und als Refill in einer Bestellung:** Beim Einlagern zählen jetzt so viele Rollen als Refill, wie du bestellt hast. Bisher wurden alle mit Spule eingelagert. Und eine Gratisrolle wird beim Hinzufügen der Rechnung nicht mehr mit der gekauften vertauscht.
 - **Dateien, die dem Drucker die Düse überlassen:** Bei Druckern mit zwei Düsen warten sie nicht mehr wegen der falschen Düse in der Warteschlange.
 - **Währung wechseln:** Die Kosten gelöschter Drucke und gelöschter Rollen werden jetzt mit umgerechnet.
 - **Drucken auf niedrigem Bildschirm:** Am quer gehaltenen Handy und am aufgeklappten iPhone Duo stehen die Knöpfe in einer Reihe, damit du die Filamente siehst.

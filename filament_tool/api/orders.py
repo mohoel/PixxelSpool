@@ -115,6 +115,16 @@ def parcel_set(payload: dict = Body()):
     return res
 
 
+@router.get("/api/orders/color/{pid}")
+def order_color(pid: int):
+    """A color put into an order by hand, not from the shopping list: a line as the list has them, with its suggested price."""
+    with db.session() as conn:
+        p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+        if not p:
+            raise logic.InventoryError("Color not found")
+        return {**dict(p), "qty": 1, "refill": p["sold_as"] == "refill", **shoplist.price_hints(conn, p, *shoplist.price_info(conn, settings.load()))}
+
+
 @router.post("/api/shoplist/order")
 def shoplist_order(payload: dict = Body()):
     """#68: the order of the shopping list (dragged in "Record an order")."""

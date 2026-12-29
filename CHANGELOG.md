@@ -22,6 +22,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Updating the firmware:** The window of a printer explains how to install a newer firmware, with cloud and in LAN-only mode. In LAN-only mode you give PixxelSpool the file from Bambu Lab: it copies it over the network onto the printer’s SD card or USB stick, and deletes it again after the update if you like. The notice about it opens this window.
 - **Text for Claude:** Under Colors › ••• say what you want, tick which data goes along, and copy a finished text to paste into Claude, for a 3D model in your colors or a question about your filament. The text also tells Claude what PixxelSpool is, how the file has to be made and how it gets back into PixxelSpool. PixxelSpool sends nothing itself. Idea by @mohoel.
 - **Edit jobs:** tap a print in the print queue and change it: another filament from the AMS or your storage, the printer, the start time, the number of copies, timelapse, bed leveling and flow dynamics. The picture shows the new colors where that is possible. Each print in the queue now also says where its filament lies.
+- **Add spools to an order:** “Record an order” and “Edit order” take any color of the catalog now, also when it was not on your shopping list, and one color twice, for example with spool and as a refill. “Add free spool” is for what the shop gave you: it costs nothing and does not count for the volume discount.
 
 ### Changed
 - **Scanning a delivery:** "Store automatically" is on from the start. Switched off once, it stays off.
@@ -69,6 +70,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Print again:** when PixxelSpool did not know which spool one color of a file was printed with last time, it suggested the spool of another color for it, for example orange for red.
 - **Chosen filament not loaded:** when the filament you chose for a print is not loaded, it is no longer printed in the color of the file. The queue says so, and the start window asks for the one you chose.
 - **Two colors, one filament:** if you replace two colors of a file with the same filament, both are now printed with it. The second one could come out in the color of the file.
+- **One color with spool and as a refill in one order:** when it is stored, as many spools count as refills as were ordered. Before, all of them were stored with a spool. A free spool and a bought one no longer swap when you add the invoice.
 - **Files that leave the nozzle to the printer:** on printers with two nozzles they no longer wait in the queue because of the wrong nozzle.
 - **Changing the currency:** The costs of removed prints and of deleted spools are converted too.
 - **Printing on a low screen:** On a phone held sideways and on an unfolded iPhone Duo the buttons stand in one row, so that you see the filaments.

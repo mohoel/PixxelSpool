@@ -387,19 +387,25 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
             raise ValueError("This order has no filament")
         res["order"], res["date"], res["same"] = target["id"], target.get("date"), bool(same and same["id"] == target["id"])
         free, alien = list(got["items"]), list(got["unknown"])
-        lines = []
-        for it in target.get("items") or []:
-            hit = next((x for x in free if str(x["id"]) == str(it.get("id")) and x["refill"] == bool(it.get("refill"))), None) \
-                or next((x for x in free if str(x["id"]) == str(it.get("id"))), None)
-            if hit:
-                free.remove(hit)
-            elif not str(it.get("id", "")).isdigit():       # not in the catalog, from this invoice: known by its name
+        lines, its, hits = [], target.get("items") or [], {}
+        gift_ = lambda x: bool(x.get("free")) and not float(x.get("total") or 0)
+        # which line of the invoice is which of the order: a color can be on both with a spool, as a refill and as a gift
+        for same_way, same_gift in ((True, True), (False, True), (True, False), (False, False)):
+            for n, it in enumerate(its):
+                hit = None if n in hits else next((x for x in free if str(x["id"]) == str(it.get("id")) and (not same_way or x["refill"] == bool(it.get("refill")))
+                                                   and (not same_gift or gift_(x) == gift_(it))), None)
+                if hit:
+                    hits[n] = hit
+                    free.remove(hit)
+        for n, it in enumerate(its):
+            hit = hits.get(n)
+            if not hit and not str(it.get("id", "")).isdigit():       # not in the catalog, from this invoice: known by its name
                 hit = next((x for x in alien if x["name"][:80] == it.get("name")), None)
                 if hit:
                     alien.remove(hit)
             lines.append({"id": it.get("id"), "name": it.get("name"), "qty": it.get("qty"), "refill": bool(it.get("refill")),
                           "old": it.get("total"), "new": hit["total"] if hit else None, "qty_invoice": hit["qty"] if hit else 0,
-                          "free": bool(hit and hit.get("free"))})
+                          "free": gift_(hit or it)})
         for x in list(free):        # the color is on the invoice twice (spool and refill, or one as a gift), in the order once
             ln = next((ln for ln in lines if str(ln["id"]) == str(x["id"]) and ln["new"] is not None), None)
             if ln:
@@ -412,6 +418,8 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
                 n = min(n, x["qty_invoice"] - max(1, int(x["qty"] or 1)))
                 ln.update(new=round(x["new"] * n / x["qty_invoice"], 2), qty_invoice=n)
                 x.update(new=round(x["new"] - ln["new"], 2), qty_invoice=x["qty_invoice"] - n)
+        for ln in lines:
+            ln["free"] = ln["free"] and not ln["new"]
         res["lines"], res["extra"] = lines, free
         res["old"] = {"shipping": target.get("shipping") or 0, "credits_used": int(target.get("credits_used") or 0)}
         res["part"], res["rest_done"] = other_part(orders, inv, got), _rest_done(orders, inv, got)

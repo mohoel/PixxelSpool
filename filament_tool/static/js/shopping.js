@@ -77,10 +77,7 @@ $("#shopkpis").addEventListener("click", (e) => {
   const go = e.target.closest("[data-kgo]")?.dataset.kgo;
   if (go === "orders") shopWay(); else if (go === "budget") openOpt("ordset"); else if (go === "credits") openOpt("credwin");
 });
-$("#shopNew").onclick = async () => {
-  if ((insights?.shopping?.noted || []).some((p) => p.state !== "ordered" && p.state !== "soldout")) return orderDialog();
-  if (await ask(L("An order is recorded from the shopping list, and it is empty. Put the colors on it first: tap + at a color."), { title: L("Record an order"), ok: L("To the colors") })) showView("catalog");
-};
+$("#shopNew").onclick = () => orderDialog();
 $("#shopAdd").onclick = () => shopDialog();
 $("#invImport").onclick = async () => { const f = await invoicePick(true); if (f.length) invoiceRun(f, "", ordData?.orders || []); };
 $("#ordHelp").onclick = () => ordHelp();
@@ -130,7 +127,7 @@ function ordHelp() {
   const card = (ico, t, txt) => `<div class="advcard ordhelpc"><span class="advico" aria-hidden="true">${icon(ico)}</span><div class="grow"><b>${esc(t)}</b><p class="sub">${esc(txt)}</p></div></div>`;
   const sh = ordSheet(L("How orders, credits and invoices work"), esc(L("PixxelSpool keeps track of what your filament really cost: from the order to the spool in the AMS.")),
     `<div class="ordhelp">
-      ${card("list", L("1. Record the order"), L("Tick the colors on the shopping list and choose “Record an order”. Enter the prices per line as in the cart, shipping, redeemed credits and store credit. PixxelSpool works out the price of every spool."))}
+      ${card("list", L("1. Record the order"), L("Tick the colors on the shopping list and choose “Record an order”. What was not on it you add there, free spools too. Enter the prices per line as in the cart, shipping, redeemed credits and store credit. PixxelSpool works out the price of every spool."))}
       ${card("truck", L("2. Spools arrive"), L("When you scan a new spool, PixxelSpool sees that it comes from the order and gives it its price. Once everything has arrived, the delivery day is set."))}
       ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Paste history” the credits of every order, rewards and vouchers.", CUR()))}
       ${card("file", L("4. Invoices"), L("The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read."))}

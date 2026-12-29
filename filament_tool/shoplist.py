@@ -148,6 +148,24 @@ def parcel_parts(e: dict, got: int, parcels: dict) -> list:
     return out
 
 
+def price_info(conn: sqlite3.Connection, st: dict) -> tuple:
+    """(list prices per line, prices last paid in the cart) for price_hints."""
+    from .queries import line_info
+    info = line_info().get("lines") or {}       # #172: shop list price (spool / refill) for the volume discount
+    if str(st.get("currency") or "€").strip() not in ("€", "EUR"):
+        info = {}       # the shop prices are euros: not with another currency (only the user's own prices count)
+    return info, _cart_prices(conn, st)
+
+
+def price_hints(conn: sqlite3.Connection, p, info: dict, cart: dict) -> dict:
+    """BES-5: suggested cart price per spool: as in the last order, else the list price, else the last one paid."""
+    li = {} if p["brand"] else info.get(p["line"]) or {}
+    first = lambda *v: next((x for x in v if x is not None), None)
+    hint = first(cart.get((p["line_id"], False)), li.get("uvp"))
+    return {"price_hint": hint if hint is not None else brands.last_price(conn, p["id"]),
+            "price_hint_refill": first(cart.get((p["line_id"], True)), li.get("uvp_refill")), "uvp": li.get("uvp"), "uvp_refill": li.get("uvp_refill")}
+
+
 def noted(conn: sqlite3.Connection, st: dict) -> list:
     """Colors put on the shopping list by hand. An entry is done once a new spool of that color has been added."""
     out, keep, came = [], [], []
@@ -155,11 +173,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
     got = items_got(conn, lst)
     orders = {o.get("id"): o for o in st.get("orders") or [] if isinstance(o, dict)}
     parcels = {x.get("id"): x for x in st.get("parcels") or []}
-    from .queries import line_info
-    info = line_info().get("lines") or {}     # #172: shop list price (spool / refill) for the volume discount
-    if str(st.get("currency") or "€").strip() not in ("€", "EUR"):
-        info = {}       # the shop prices are euros: not with another currency (only the user's own prices count)
-    cart = _cart_prices(conn, st) if lst else {}
+    info, cart = price_info(conn, st) if lst else ({}, {})
     for e, g in zip(lst, got):
         p = conn.execute("SELECT p.*, l.name AS line, l.brand, l.shop_url FROM products p JOIN lines l ON l.id = p.line_id "
                          "WHERE p.id = ?", (e["id"],)).fetchone()
@@ -181,13 +195,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
                     # beta.15: colors Bambu Lab sells only one way are always bought that way
                     "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(e.get("refill"))),
                     "price": e.get("price"), "order": e.get("order") or "",
-                    # BES-5: suggested cart price per spool: as in the last order, else the list price, else the last one paid
-                    "price_hint": next((v for v in (cart.get((p["line_id"], False)), None if p["brand"] else (info.get(p["line"]) or {}).get("uvp"))
-                                        if v is not None), None) or brands.last_price(conn, e["id"]),
-                    "price_hint_refill": next((v for v in (cart.get((p["line_id"], True)), None if p["brand"] else (info.get(p["line"]) or {}).get("uvp_refill"))
-                                               if v is not None), None),
-                    "uvp": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp"),
-                    "uvp_refill": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp_refill"),
+                    **price_hints(conn, p, info, cart),
                     **({"order_date": o.get("date"), "order_total": o.get("total"), "order_invoice": bool(o.get("invoice"))} if o else {}),
                     **({"parcel": parcels[part]} if part in parcels else {})})
     if len(keep) != len(lst):

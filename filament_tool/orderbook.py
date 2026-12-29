@@ -52,6 +52,8 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     really paid per spool; it is filled in when the new spool is scanned. The credits balance changes by
     earned − used. gift: store credit or a gift card redeemed (money, not credits): it lowers the prices like the
     credits but leaves the credits balance alone. The entries become "ordered".
+    An item with "added" was put into the order by hand and need not be on the list; what is noted of its color goes down by as many.
+    "free": given away by the shop, costs nothing.
     inv: the shop invoice read for this order (invoice.read): the order gets its day and shop order number, and
     colors on the invoice that are not on the list are added to it (as ordered)."""
     ship, used, earned = number(shipping, 0, settings.most(1000), "shipping"), int(number(credits_used, 0, 10 ** 7, "credits")), int(number(credits_earned, 0, 10 ** 7, "credits"))
@@ -78,15 +80,17 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
             pid, qty = int(it["id"]), max(1, min(99, int(it.get("qty") or 1)))
         except (TypeError, ValueError, KeyError):
             continue
-        if pid not in by:
+        if pid not in by and not (it.get("added") and conn.execute("SELECT 1 FROM products WHERE id = ?", (pid,)).fetchone()):
             raise ValueError("Color not found")
         # #67: the price of the whole line as in the shop cart (2 spools with volume discount: 21.19 for both);
         # "price" per spool is still accepted
         total = brands._price(it.get("total")) if it.get("total") not in (None, "") else None
         if total is None and it.get("price") not in (None, ""):
             total = round(brands._price(it.get("price")) * qty, 2)
+        if free := bool(it.get("free")) and not total:
+            total = 0.0
         rows.append({"id": pid, "qty": qty, "total": total, "price": round(total / qty, 4) if total is not None else None,
-                     "refill": bool(it.get("refill"))})
+                     "refill": bool(it.get("refill")), "free": free, "added": bool(it.get("added"))})
     if not rows:
         raise ValueError("Nothing selected")
     alien = [{"id": f"u{n}", "name": u["name"][:80], "qty": int(u.get("qty") or 1), "total": round(float(u.get("total") or 0), 2)}
@@ -109,17 +113,22 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     for r in rows:
         if m := same.get(r["id"]):
             both = [x for x in (m, r) if x["paid"] is not None]
-            m.update(qty=m["qty"] + r["qty"], refill=m["refill"] and r["refill"],
+            m.update(qty=m["qty"] + r["qty"], refill=m["refill"] and r["refill"], added=m["added"] and r["added"],
                      paid=round(sum(x["paid"] * x["qty"] for x in both) / sum(x["qty"] for x in both), 4) if both else None)
         else:
             same[r["id"]] = dict(r)
-    new = []
+    new, now = [], datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for e, got in zip(lst, shoplist.items_got(conn, lst)):
-        r = same.get(e["id"]) if shoplist.open_entries(e) else None
+        r = same.pop(e["id"], None) if shoplist.open_entries(e) else None
+        if r and r["added"] and int(e.get("qty") or 0) > got + r["qty"]:       # noted for more than was added by hand: the rest stays noted
+            new.append({**e, "qty": int(e["qty"]) - got - r["qty"], "since": now})
         if r:
             e = {**{k: v for k, v in e.items() if k not in ("price", "cart")}, "state": "ordered", "qty": min(99, r["qty"]),
-                 "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "refill": r["refill"], "order": oid, **({"price": r["paid"]} if r["paid"] is not None else {})}
+                 "since": now, "refill": r["refill"], "order": oid, **({"price": r["paid"]} if r["paid"] is not None else {})}
         new.append(e)
+    for r in same.values():             # added by hand, was not on the list
+        new.append({"id": r["id"], "since": now, "state": "ordered", "qty": min(99, r["qty"]), "refill": r["refill"], "order": oid,
+                    **({"price": r["paid"]} if r["paid"] is not None else {})})
     total = creditbook.due(subtotal, extra)
     balance = int(st.get("credits") or 0)
     day = (inv or {}).get("date") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str((inv or {}).get("date") or "")) else None
@@ -127,7 +136,7 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
              "credits_taken": min(balance, used), "credits_earned": earned, "credits_booked": earned == 0, "subtotal": subtotal, "total": total,
              **({"gift": gift} if gift else {}),
              "items": [{"id": r["id"], "name": names[r["id"]], "qty": r["qty"], "total": r["total"],
-                       "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"]} for r in rows]
+                       "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"], **({"free": True} if r["free"] else {})} for r in rows]
              + [{**a, "price": round(a["total"] / max(1, a["qty"]), 2), "paid": paid(a["total"] / max(1, a["qty"]), subtotal, extra), "refill": False} for a in alien]}
     if inv is not None:
         free = {it["id"] for it in billing.inv_items(conn, inv)["items"] if it.get("free")}
@@ -609,7 +618,7 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
             or next((it for it in free if bool(it.get("refill")) == refill), None) or (free[0] if free else None)
         name = prev.get("name") if prev and prev.get("name") else f"{p['line']} {settings.color_name(p)}".strip()
         total = brands._price(ln.get("total")) if ln.get("total") not in (None, "") else None
-        items.append({**{a: b for a, b in (prev or {}).items() if a not in ("paid",)}, "id": pid, "name": name, "qty": qty, "total": total,
+        items.append({**{a: b for a, b in (prev or {}).items() if a not in ("paid", "free")}, **({"free": True} if ln.get("free") and not total else {}), "id": pid, "name": name, "qty": qty, "total": total,
                       "refill": refill, **({"paid": prev.get("paid")} if prev and "paid" in prev else {})})
         x = sums.setdefault(pid, {"qty": 0, "refill": refill, "name": name, "used": [], "grew": False})
         x["qty"] += qty
@@ -1007,8 +1016,13 @@ def next_order(conn: sqlite3.Connection, product_id: int, order: Optional[str] =
         return None
     e = min(miss, key=lambda e: (e.get("order") or "", e["since"]))
     r = conn.execute("SELECT sold_as FROM products WHERE id = ?", (product_id,)).fetchone()
-    sold = r["sold_as"] if r else None
-    return {"order": e.get("order") or "", "price": e.get("price"), "refill": sold == "refill" or (sold != "spool" and bool(e.get("refill")))}
+    sold, refill = r["sold_as"] if r else None, bool(e.get("refill"))
+    o = next((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and e.get("order") and o.get("id") == e["order"]), {})
+    ways = {k: sum(max(1, int(it.get("qty") or 1)) for it in o.get("items") or [] if str(it.get("id")) == str(product_id) and bool(it.get("refill")) == k) for k in (False, True)}
+    if all(ways.values()):      # ordered with spool and as a refill: as many of each as were ordered, those with a spool first
+        here = conn.execute("SELECT COUNT(*) FROM spools WHERE order_id = ? AND product_id = ? AND NOT bought_refill", (e["order"], product_id)).fetchone()[0]
+        refill = here >= ways[False]
+    return {"order": e.get("order") or "", "price": e.get("price"), "refill": sold == "refill" or (sold != "spool" and refill)}
 
 
 @settings.changes

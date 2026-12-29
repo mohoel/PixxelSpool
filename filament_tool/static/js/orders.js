@@ -143,16 +143,15 @@ function orderDialog(ed = null) {
   const o0 = ed?.order, inOrd = new Set((ed?.lines || []).map((p) => p.id));
   const open = (insights?.shopping?.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout" && !inOrd.has(p.id));
   const all = ed ? [...ed.lines.map((p) => ({ ...p, ordLine: true })), ...open] : open;
-  if (!all.length) return;
   const inCart = all.some((p) => p.state === "cart");
-  const num = numOf;
-  const rowHtml = (p) => `<li data-oi="${p.id}"${p.free ? ' data-free="1"' : ""} data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
-      <label class="ordchk"${p.arrived ? ` title="${esc(L("Spools of it have arrived already: it stays part of the order."))}"` : ""}><input type="checkbox" ${(ed ? p.ordLine : !inCart || p.state === "cart") ? "checked" : ""}${p.arrived ? " disabled" : ""}>${sw(p)}<span class="grow"><span class="oname">${esc(p.line)} ${esc(cname(p))}</span>
+  const num = numOf, gratis = (p) => !!p.free && !+p.total;      // given away by the shop: no price to type in
+  const rowHtml = (p) => `<li data-oi="${p.id}"${gratis(p) ? ' data-free="1"' : ""}${p.added ? ' data-added="1"' : ""} data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
+      <label class="ordchk"${p.arrived ? ` title="${esc(L("Spools of it have arrived already: it stays part of the order."))}"` : ""}><input type="checkbox" ${p.added || (ed ? p.ordLine : !inCart || p.state === "cart") ? "checked" : ""}${p.arrived ? " disabled" : ""}>${sw(p)}<span class="grow"><span class="oname">${esc(p.line)} ${esc(cname(p))}</span>
         <span class="ometa"><span class="sub">${esc(p.bambu_no ?? "")}</span>${p.arrived ? `<span class="oarr">${esc(L("{0} arrived", p.arrived))}</span>` : ""}<button type="button" class="small rfl${p.refill ? " on" : ""}" data-orf aria-pressed="${p.refill ? "true" : "false"}"${p.sold_as === "spool" ? " hidden" : p.sold_as === "refill" ? " disabled" : ""}>${p.refill ? "✓ " : ""}${L("Refill")}</button></span></span></label>
       <span class="ordf">${ceStep(`class="oq"${p.arrived ? ` data-min="${p.arrived}"` : ""} aria-label="${esc(L("Number of spools"))}"`, p.qty || 1, p.arrived || 1, 99)}
-      ${p.ordLine   // a line of the order being edited: its price as recorded, it follows the number of spools until typed
+      ${gratis(p) ? `<input class="op" type="hidden" value="0"><span class="ofree">${L("Free")}</span>` : p.ordLine   // a line of the order being edited: its price as recorded, it follows the number of spools until typed
         ? `<input class="op" inputmode="decimal" data-money data-follow="1" data-unit="${p.total != null ? p.total / (p.qty || 1) : ""}" value="${esc(p.total != null ? priceStr(p.total) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`
-        : `<input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" data-unitr="${p.price_hint_refill ?? ""}" value="${esc(((u) => u != null ? priceStr(u * (p.qty || 1)) : "")(p.refill && p.price_hint_refill != null ? p.price_hint_refill : p.price_hint))}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`}<span class="sub">${esc(CUR())}</span><span class="obulk" hidden></span></span>
+        : `<input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" data-unitr="${p.price_hint_refill ?? ""}" value="${esc(((u) => u != null ? priceStr(u * (p.qty || 1)) : "")(p.refill && p.price_hint_refill != null ? p.price_hint_refill : p.price_hint))}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`}${gratis(p) ? "" : `<span class="sub">${esc(CUR())}</span>`}<span class="obulk" hidden></span></span>
       <span class="ordgrip" title="${esc(L("Hold and drag to match your order"))}" aria-hidden="true">${icoSvg("grip")}</span></li>`;
   // laid out like the print archive: an invoice card, the lines on one surface, tiles for shipping, credits and total
   const w = winFrame(`orderdlg ordnew${ed ? " ordedit" : ""}`, `<h3>${ed ? L("Edit order") : L("Record an order")}</h3>
@@ -161,6 +160,8 @@ function orderDialog(ed = null) {
     <div class="ordcols">
     <div class="oa-list">
     <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
+    <p class="sub ordnone" id="oNone">${L("Your shopping list is empty. Add here what you ordered, or read in the invoice.")}</p>
+    <div class="ordadd"><button type="button" class="small" data-oadd="">${icon("plus")}<span>${L("Add spool")}</span></button><button type="button" class="small" data-oadd="free">${icon("plus")}<span>${L("Add free spool")}</span></button></div>
     <p class="sub ordhint">${L("Price of the whole line as in the cart, with volume discount.")}</p>
     ${ed?.extra?.length ? `<p class="sub ordhint">${esc(L("Not in the catalog yet: {0}", extraNames))}</p>` : ""}
     <div class="ordrestbox" id="oRestBox" hidden><h4>${L("Not on this invoice")}</h4><p class="sub">${L("They stay on your shopping list.")}</p>
@@ -188,9 +189,9 @@ function orderDialog(ed = null) {
   // #172: volume discount: prices nobody typed are the list price minus the step reached (per line or over all lines)
   const applyBulk = () => {
     const c = bulkCfg(), rs = rows(), cnt = {};
-    for (const x of rs) if (x.on && bulkOn(x.li.dataset.line, x.li.dataset.brand)) cnt[bulkKey(x.li.dataset.line)] = (cnt[bulkKey(x.li.dataset.line)] || 0) + x.qty;
+    for (const x of rs) if (x.on && !x.li.dataset.free && bulkOn(x.li.dataset.line, x.li.dataset.brand)) cnt[bulkKey(x.li.dataset.line)] = (cnt[bulkKey(x.li.dataset.line)] || 0) + x.qty;
     for (const x of rs) {
-      const tag = x.li.querySelector(".obulk"), on = x.on && bulkOn(x.li.dataset.line, x.li.dataset.brand);
+      const tag = x.li.querySelector(".obulk"), on = x.on && !x.li.dataset.free && bulkOn(x.li.dataset.line, x.li.dataset.brand);
       const pct = on ? bulkRate(cnt[bulkKey(x.li.dataset.line)] || 0) : 0;
       // refills have their own list price (3 € less at Bambu Lab)
       const op = x.li.querySelector(".op"), uvp = parseFloat(x.refill ? x.li.dataset.uvpr : x.li.dataset.uvp);
@@ -206,6 +207,7 @@ function orderDialog(ed = null) {
   const extraSum = () => extras.reduce((a, x) => a + (+x.total || 0), 0);
   const sum = () => {
     applyBulk();
+    wrap.querySelector("#oNone").hidden = !!wrap.querySelector("[data-oi]");
     const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0) + extraSum(), ship = num($("#oShip").value), used = credInt($("#oUsed").value), gift = num($("#oGift").value);
     // with an invoice the credits earned are estimated (it does not say them): rate × paid for the spools, rounded up
     const eo = $("#oEarn"); if (eo.dataset.rate) eo.value = String(Math.ceil(+eo.dataset.rate * Math.max(0, sub - credVal(used, inv0)) - 1e-6));
@@ -237,6 +239,16 @@ function orderDialog(ed = null) {
     i.value = Math.min(+i.max, Math.max(+i.min, (parseInt(i.value, 10) || 1) + +b.dataset.step)); i.dispatchEvent(new Event("input", { bubbles: true })); });
   // the shop invoice: fills in the lines (ticked, number, price, refill), shipping and credits; colors that are not on
   // the shopping list come in as lines of their own. Each line says where it stands with the invoice.
+  // a color that was not on the shopping list, or one a second time: bought, or given away by the shop
+  const addSpool = async (free) => {
+    const id = await orderColor(free); if (!id || wrap._gone) return;
+    let p; try { p = await api(`api/orders/color/${id}`); } catch (err) { return toast(tr(err.message)); }
+    if (wrap._gone) return;
+    // the same color is in the list with a spool: the second one is the refill, and the other way round
+    const twin = rows().find((x) => x.id === id && x.on && !x.li.dataset.free);
+    const ul = wrap.querySelector("#oItems"); ul.insertAdjacentHTML("beforeend", rowHtml({ ...p, added: true, ...(free ? { free: true, total: 0 } : p.sold_as || !twin ? {} : { refill: !twin.refill }) }));
+    const li = ul.lastElementChild; sum(); li.classList.add("onew"); li.scrollIntoView({ block: "nearest", behavior: CALM.matches ? "auto" : "smooth" });
+  };
   let invTok = "", invPaid = null;
   const invMsg = (html) => { wrap.querySelector("#oInvMsg").innerHTML = html; };
   const tag = (li, cls, text) => { li.querySelector(".oinvtag")?.remove();
@@ -290,22 +302,24 @@ function orderDialog(ed = null) {
     wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();     // a second invoice replaces the first
     const ul = wrap.querySelector("#oItems"), seen = new Set();
     for (const it of d.items) {
-      let li = ul.querySelector(`[data-oi="${it.id}"]`);
-      if (!li) { ul.insertAdjacentHTML("beforeend", rowHtml({ ...it, state: "cart" })); li = ul.lastElementChild; li.dataset.frominv = "1"; tag(li, "new", L("Taken from the invoice")); }
+      // the line of this color not filled in yet: as a refill or with a spool as on the invoice, a free one only for a free one
+      const mine = [...ul.querySelectorAll(`[data-oi="${it.id}"]`)].filter((x) => !seen.has(x) && !!x.dataset.free === (!!it.free && !it.total));
+      let li = mine.find((x) => x.querySelector("[data-orf]").classList.contains("on") === !!it.refill) || mine[0];
+      if (!li) { ul.insertAdjacentHTML("beforeend", rowHtml({ ...it, added: true, state: "cart" })); li = ul.lastElementChild; li.dataset.frominv = "1"; tag(li, "new", L("Taken from the invoice")); }
       else {
         tag(li, "ok", "✓ " + L("As on the invoice"));
         if (!li.dataset.frominv && !linesWas.has(li)) linesWas.set(li, { on: li.querySelector("input[type=checkbox]").checked, qty: li.querySelector(".oq").value,
           price: li.querySelector(".op").value, auto: !!li.querySelector(".op").dataset.auto, refill: li.querySelector("[data-orf]").classList.contains("on") });
       }
-      seen.add(String(it.id));
+      seen.add(li);
       li.querySelector("input[type=checkbox]").checked = true;
       li.querySelector(".oq").value = it.qty;
-      const op = li.querySelector(".op"); op.value = priceStr(it.total); delete op.dataset.auto;
+      const op = li.querySelector(".op"); if (!li.dataset.free) op.value = priceStr(it.total); delete op.dataset.auto;
       const rf = li.querySelector("[data-orf]");
       if (!rf.disabled) { rf.classList.toggle("on", !!it.refill); rf.setAttribute("aria-pressed", !!it.refill); rf.textContent = (it.refill ? "✓ " : "") + L("Refill"); }
     }
     const rest = wrap.querySelector("#oRest");
-    for (const li of [...ul.querySelectorAll("[data-oi]")]) if (!seen.has(li.dataset.oi)) {
+    for (const li of [...ul.querySelectorAll("[data-oi]")]) if (!seen.has(li) && !(li.dataset.free && li.dataset.added)) {      // (a free spool added by hand stays: it need not be on the invoice)
       const cb = li.querySelector("input[type=checkbox]"); li.dataset.was = cb.checked ? "1" : ""; cb.checked = false; tag(li, "", ""); rest.append(li); }
     wrap.querySelector("#oRestBox").hidden = !rest.children.length;
     costsWas ??= [$("#oShip").value, $("#oUsed").value];
@@ -359,10 +373,10 @@ function orderDialog(ed = null) {
     requestAnimationFrame(roll);
     const up = (ev) => { if (ev.pointerId !== e.pointerId) return; on = false; li.classList.remove("dragging");
       // keep the order for next time (and in the shopping list)
-      if (!ed) api("api/shoplist/order", { method: "POST", body: { ids: [...ul.children].map((x) => +x.dataset.oi) } }).then((r) => { insights = r; drawInsights(); }).catch(() => {}); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
+      if (!ed) api("api/shoplist/order", { method: "POST", body: { ids: [...new Set([...ul.children].filter((x) => !x.dataset.added).map((x) => +x.dataset.oi))] } }).then((r) => { insights = r; drawInsights(); }).catch(() => {}); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
-  const itemsNow = () => rows().filter((x) => x.on).map(({ li, id, qty, total, refill }) => ({ id, qty, total, refill, ...(li.dataset.free ? { free: true } : {}) }));
+  const itemsNow = () => rows().filter((x) => x.on).map(({ li, id, qty, total, refill }) => ({ id, qty, total, refill, ...(li.dataset.free ? { free: true } : {}), ...(li.dataset.added ? { added: true } : {}) }));
   // editing: only what was changed here is sent, another device may have changed the rest meanwhile. The colors go along
   // with those the window opened with: the server refuses them when they are others by now
   const edNow = () => ({ date: $("#oDay").value, items: itemsNow(), shipping: $("#oShip").value.trim(), gift: $("#oGift").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() });
@@ -375,6 +389,7 @@ function orderDialog(ed = null) {
     const rf = e.target.closest("[data-orf]");
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
     if (e.target.closest("[data-oinvx]")) return dropInvoice();
+    const ad = e.target.closest("[data-oadd]"); if (ad) return addSpool(!!ad.dataset.oadd);
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     // bring the credits up to date with the Bambu Lab shop without leaving the order
     const cc = e.target.closest("[data-ocrcmp]");
@@ -402,6 +417,25 @@ function orderDialog(ed = null) {
   if (ed) edWas = edNow();
 }
 const LIST_SEP = ", ";
+// any color of the catalog for a line of an order, by its line; one no longer sold only shows when searched for. Resolves its id, 0: none
+async function orderColor(free) {
+  if (!products) try { products = await api("api/products"); } catch (err) { toast(tr(err.message)); return 0; }
+  const by = new Map();
+  for (const p of products || []) { const k = (p.brand ? "1" : "0") + p.line; by.set(k, [...(by.get(k) || []), p]); }
+  const row = (p) => `<button type="button" class="qpick" data-ocol="${p.id}" data-find="${esc(`${p.line} ${cname(p)} ${p.name_en || ""} ${p.name_de || ""} ${p.bambu_no || ""} ${p.sku || ""}`.toLowerCase())}"${p.discontinued ? ' data-old="1" hidden' : ""}>${sw(p)}<span class="grow"><b>${esc(cname(p))}</b><small>${esc([p.line, p.bambu_no || p.sku, p.discontinued ? L("no longer available") : ""].filter(Boolean).join(" · "))}</small></span></button>`;
+  const sh = ordSheet(L(free ? "Add free spool" : "Add spool"), esc(L(free ? "Which color did the shop give you for free?" : "Which color did you order? It does not have to be on your shopping list.")),
+    `<label class="arcsearch">${icon("search")}<input type="search" class="ocfind" placeholder="${esc(L("Color, line or number"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>
+     <div class="oclist">${[...by].sort(([a], [b]) => a.localeCompare(b)).map(([k, ps]) => `<h4 class="rsec">${esc(k.slice(1))}</h4><div class="optcard qpicks">${ps.map(row).join("")}</div>`).join("")}</div><p class="sub ocnone" hidden>${L("No color found.")}</p>`,
+    `<span class="grow"></span><button data-ox>${L("Cancel")}</button>`, "ordsmall qpickdlg");
+  const find = sh.wrap.querySelector(".ocfind"), show = () => {
+    const t = find.value.trim().toLowerCase().split(/\s+/).filter(Boolean); let n = 0;
+    for (const c of sh.wrap.querySelectorAll(".qpicks")) { let k = 0; for (const b of c.children) { b.hidden = t.length ? !t.every((x) => b.dataset.find.includes(x)) : !!b.dataset.old; k += !b.hidden; } c.hidden = c.previousElementSibling.hidden = !k; n += k; }
+    sh.wrap.querySelector(".ocnone").hidden = !!n;
+  };
+  find.addEventListener("input", show); show(); if (matchMedia("(hover: hover)").matches) find.focus();
+  sh.wrap.addEventListener("click", (e) => { const b = e.target.closest("[data-ocol]"); if (b) sh.close(+b.dataset.ocol); });
+  return new Promise((done) => sh.then((v) => done(+v || 0)));
+}
 // credits used in an order: once explain how they lower the price of each spool (until "don't show again")
 async function creditsInfo() {
   if (pref("creditsInfoOff", "") === "1") return;
