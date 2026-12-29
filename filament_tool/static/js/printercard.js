@@ -162,7 +162,7 @@ function jobTiles(p) {
     foot = [day, leftTxt(m, p.progress ?? 0)].filter(Boolean).map(esc).join(" · ");
   }
   return detTiles(detTile(L("Progress"), pct != null ? `${pct} %` : "–", { foot: pct != null ? `<span class="dbar"><i style="width:${pct}%"></i></span>` : "" }),
-    p.calibration ? detTile(L("Time left"), m ? fmtMin(m) : "–", { foot: m ? esc(L("at most")) : "" }) : detTile(L("Ends"), end, { foot }));
+    p.calibration ? detTile(L("Time left"), m ? fmtMin(m) : "–", { foot: m ? esc(L("estimated")) : "" }) : detTile(L("Ends"), end, { foot }));
 }
 // a printer that is switched off: when it was last there
 const seenAt = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear() === new Date().getFullYear() ? fmtDayShort(d) : fmtDay(d)} ${fmtTime(d)}`; };
