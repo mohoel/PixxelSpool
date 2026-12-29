@@ -29,7 +29,7 @@ var sp = (id, line, name_en, hex, g, o) => ({ ...secret, id, product_id: id, lin
 var spools = [sp(1, "PLA Basic", "Jade White", "#ffffffFF", 640, { ams_slot: "AMS 1 · Slot 1", printer_id: "p1" }), sp(2, "PLA Matte", "Dark | Red", "#BB3D43", null, { ams_slot: "AMS 1 · Slot 2", printer_id: "p2" }),
   sp(3, "PLA Basic", "Black", "#000000", 1000), sp(3, "PLA Basic", "Black", "#000000", null), sp(4, "PETG HF", "Blue", "#0000FF", 0, { used_up: true }), sp(5, "ABS", "Green", "#00FF00", 500, { status: "empty" })];
 var allSpools = () => spools, gramsLeft = (s) => s.g, spoolPrice = (s) => s.line_price;
-var printerData = { printers: [{ ...secret, id: "p1", model: "H2C", printer_name: "SECRET10", status: "ok", mounted: [{ diameter: 0.4, sn: "SECRET3" }, { diameter: 0.6 }] }, { ...secret, id: "p2", model: "A1", status: "ok", mounted: [{ diameter: 0.4 }] }] };
+var printerData = { printers: [{ ...secret, id: "p1", model: "H2C", printer_name: "SECRET10", status: "ok", connected: true, mounted: [{ diameter: 0.4, sn: "SECRET3" }, { diameter: 0.6 }] }, { ...secret, id: "p2", model: "A1", status: "ok", connected: true, mounted: [{ diameter: 0.4 }] }] };
 var overview = { ams: [{ ...secret, name: "AMS 1 · Slot 1", kind: "pro", printer: "p1", spool: spools[0] }, { ...secret, name: "AMS 1 · Slot 3", kind: "pro", printer: "p1", type: "PETG", color: "#112233FF", remain: 50, tray_weight: 1000 }, { ...secret, name: "AMS 1 · Slot 2", kind: "lite", printer: "p2", spool: spools[1] }] };
 var insights = { shopping: { noted: [{ ...secret, qty: 2, line: "PLA Basic", name_en: "Red" }, { ...secret, qty: 1, line: "PLA Basic", name_en: "Ordered one", state: "ordered" }] } };
 var api = async (u) => u.includes("stats") ? { months: [{ month: "2026-12", prints: 3, grams: 120, spent: 99 }] } : { prints: [{ ...secret, ts: "2026-12-27 10:00:00", name: "Vase.gcode.3mf", state: "failed", grams: 12, archive: "SECRET11", detail: [{ slot: "SECRET12" }] }] };
@@ -41,6 +41,7 @@ var out = {};
   TC.from = "some"; out.none = await tcText();
   TC.from = "all"; for (const k of ["list", "used", "prints", "prices"]) TC.on.model.add(k); out.full = await tcText();
   TC.kind = "ask"; TC.wish = "Is it enough?"; for (const k of ["printer", "list", "used", "prints", "prices"]) TC.on.ask.add(k); out.ask = await tcText();
+  printerData.printers = [{ ...secret, id: "p1", model: "H2C", printer_name: "SECRET10", status: "error", connected: false }, printerData.printers[1]]; out.away = await tcText();
   overview = null; printerData = null; insights = null; spools = []; api = () => Promise.reject(new Error("off")); out.bare = await tcText();
 })();
 """ % "\n".join([const("manual.js", "BAMBU_BRAND"), const("spoolpage.js", "PAGE_KIND"), const("ams.js", "isExt"), const("ams.js", "unitOf"), const("archive.js", "fileStem"),
@@ -54,7 +55,7 @@ JSON.stringify(ObjC.deepUnwrap(c.evaluateScript("out").toDictionary))""")
     open(file, "w", encoding="utf-8").write(text)
     r = subprocess.run([*run, file], capture_output=True, text=True, timeout=60)
     got = json.loads(r.stdout or "{}")
-    ok("seven texts were made", len(got) == 7 and all(got.values()), r.stderr or got)
+    ok("eight texts were made", len(got) == 8 and all(got.values()), r.stderr or got)
     whole = json.dumps(got, ensure_ascii=False)
     ok("no serial number, address, code, place, order, note or own name", "SECRET" not in whole, re.findall(r".{60}SECRET\d+", whole)[:3])
     ok("all colors at first", all(x in got["start"] for x in ("Jade White", "Dark Red")), got["start"])
@@ -76,5 +77,6 @@ JSON.stringify(ObjC.deepUnwrap(c.evaluateScript("out").toDictionary))""")
     ok("no hex colors from a list that is not there", "hex color" in m and "hex color" not in got["none"] and "Give each part a clear name." in got["none"], got["none"])
     ok("a question starts with the question and has no 3D part", a.startswith("Is it enough?\n") and "3D Builds" not in a and "3MF" not in a and "Please:\n- Answer from this data" in a, a)
     ok("every printer in a question", a.count("Bambu Lab H2C") == 1 and a.count("Bambu Lab A1") == 1, a)
+    ok("one that is switched off: its model, and nothing about its AMS", "\nBambu Lab H2C\nBambu Lab A1, nozzle" in got["away"], got["away"])
     ok("an empty app gives the question alone", got["bare"].startswith("Is it enough?") and "|" not in got["bare"], got["bare"])
 done()

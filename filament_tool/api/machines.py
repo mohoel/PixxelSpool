@@ -415,7 +415,7 @@ async def printer_firmware_send(pid: str, request: Request, name: str = ""):
 
 def _fw_send(pid: str, tmp: str, name: str) -> None:
     cfg = bambu.get(pid) or {}
-    name = fwfile.checked(tmp, name, bambu.model_name(cfg.get("serial") or ""))
+    name = fwfile.checked(tmp, name, bambu.model_name(cfg.get("serial") or ""), firmware.installed(_fw_printer(pid).snapshot()))
     with printfiles._reprint_lock:      # nothing is started on it meanwhile
         t = _fw_printer(pid)
         fwfile.ready(t)
@@ -561,7 +561,7 @@ UNCLEAR = "PixxelSpool does not understand what the printer reports"      # the 
 
 
 def _printer_card(pid: str, t) -> dict:
-    head = {"id": pid, "printer_name": bambu.name_of(pid), "status": t.state.get("status", "off"), "detail": t.state.get("detail", ""),
+    head = {"id": pid, "printer_name": bambu.name_of(pid), "model": bambu.model_name(t._serial), "status": t.state.get("status", "off"), "detail": t.state.get("detail", ""),
             "offline": bool(t.state.get("offline")), "seen": t.state.get("seen"),
             "image": bambu.image_version(pid), "updating": firmware.run(pid, t)}
     plug = ((live.ha.state.get("plugs") if live.ha else None) or {}).get(pid)

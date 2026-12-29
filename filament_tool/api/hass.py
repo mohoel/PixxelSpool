@@ -119,7 +119,11 @@ _dyed: dict = {}        # printer -> (picture and colors, the bytes)
 def _ha_dyed(pid: str, pic) -> tuple:
     """(what tells the picture apart, its colors): the print in the colors it is really printed in, not those of its file."""
     cols = [c[:3] for c in machines.tint(pid)]
-    return f"{pic.stem}-{int(pic.stat().st_mtime)}" + (f"-{zlib.crc32(json.dumps(cols).encode()):08x}" if cols else ""), cols
+    try:
+        at = int(pic.stat().st_mtime)
+    except OSError:        # deleted just now
+        at = 0
+    return f"{pic.stem}-{at}" + (f"-{zlib.crc32(json.dumps(cols).encode()):08x}" if cols else ""), cols
 
 
 def _ha_picture(pid: str):

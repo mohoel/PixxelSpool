@@ -8,9 +8,10 @@ const tcPrinters = () => (printerData?.printers || []).filter((p) => p.status !=
 const tcPrinter = () => tcPrinters().find((p) => p.id === TC.printer) || tcPrinters()[0];
 // "Bambu Lab H2C, nozzle 0.4 mm, AMS 2 Pro + AMS HT"
 function tcPrinterLine(p) {
+  if (!p.connected) return `Bambu Lab ${p.model || ""}`.trim();      // switched off: its nozzle and AMS are not known now. Never its name, that is the user's own
   const m = (x) => String(x).replace(".", DEC()), noz = (p.mounted || []).filter((n) => n.diameter), ds = noz.map((n) => m(n.diameter));
   const units = [...new Map((overview?.ams || []).filter((t) => t.printer === p.id && !isExt(t)).map((t) => [unitOf(t), PAGE_KIND[t.kind] || "AMS"])).values()], by = [...new Set(units)].map((k) => { const n = units.filter((x) => x === k).length; return n > 1 ? `${n}× ${k}` : k; });
-  return [`Bambu Lab ${p.model || p.printer_name || ""}`.trim(), !ds.length ? "" : noz.length > 1 ? L("two nozzles, left {0} mm, right {1} mm", ds[0], ds[1]) : L("nozzle {0} mm", ds[0]), by.join(" + ") || L("without AMS")].filter(Boolean).join(", ");
+  return [`Bambu Lab ${p.model || ""}`.trim(), !ds.length ? "" : noz.length > 1 ? L("two nozzles, left {0} mm, right {1} mm", ds[0], ds[1]) : L("nozzle {0} mm", ds[0]), by.join(" + ") || L("without AMS")].filter(Boolean).join(", ");
 }
 const tcStock = () => allSpools().filter((s) => s.status !== "empty" && !usedUp(s));
 function tcSpools() {
