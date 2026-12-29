@@ -21,6 +21,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Firmware aktualisieren:** Das Fenster eines Druckers erklärt, wie es geht. Im LAN-Modus kopiert PixxelSpool die Datei von Bambu Lab für dich auf den Drucker. Während der Installation siehst du, wie weit er ist, und PixxelSpool startet nichts auf ihm.
 - **Trockenmittel im AMS:** PixxelSpool erinnert dich ans Wechseln, für jedes AMS alle paar Wochen. Du stellst es direkt am AMS ein (Regler neben seinem Namen). Wunsch von @mohoel.
 - **Gelöschte Rollen wiederherstellen:** Das geht 30 Tage lang, mit Verlauf, Wiegungen und Drucken, gleich mit „Rückgängig“ oder später unter Lager › Gelöscht.
+- **Gehäuse für den Handleser:** zum Selbstdrucken für den ESP32 DevKitC mit 38 Pins, mit oder ohne Summer. Zwei Teile, ohne Schrauben und Kleber. Die Dateien liegen auf [MakerWorld](https://makerworld.com/en/models/3960727), auch die Bauseite des Lesers führt dorthin.
 - **Bestellungen:** Du kannst jetzt mehr erfassen und nachtragen.
   - Jede Farbe des Katalogs, dieselbe Farbe mit Spule und als Refill, und Gratisrollen.
   - Bestellungen bei Bambu Lab ohne Filament auch ohne Rechnung.

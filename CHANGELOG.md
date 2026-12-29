@@ -21,6 +21,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Updating the firmware:** the window of a printer explains how. In LAN-only mode PixxelSpool copies the file from Bambu Lab onto the printer for you. While it is being installed you see how far it is, and PixxelSpool starts nothing on that printer.
 - **Desiccant in the AMS:** PixxelSpool reminds you to change it, for each AMS every few weeks. You set it right at the AMS (the sliders next to its name). Wish of @mohoel.
 - **Restoring deleted spools:** possible for 30 days, with their history, weighings and prints, either right away with “Undo” or later under Storage › Deleted.
+- **A case for the handheld reader:** print it yourself for the ESP32 DevKitC with 38 pins, with or without a buzzer. Two parts, no screws, no glue. The files are on [MakerWorld](https://makerworld.com/en/models/3960727), the build page of the reader leads there, too.
 - **Orders:** you can record and add more now.
   - Any color of the catalog, the same color with a spool and as a refill, and free spools.
   - Orders from Bambu Lab without filament, also without an invoice.
