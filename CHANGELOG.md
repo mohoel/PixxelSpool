@@ -128,6 +128,8 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Filament Track Switch taken off:** PixxelSpool notices it now. Each AMS and external spool belongs to its nozzle again, and a file that needs the switch no longer starts without it.
 - **Filament Track Switch connected:** loading a spool from the AMS now names the nozzle the file was sliced for.
 - **More colors than slots:** the queue and the window before a print now say how many colors it needs and how many slots there are, for each nozzle on printers with two, and what helps.
+- **Spool scanned while a window was open:** Its card opened behind the window, only the beep was heard. PixxelSpool now says which spool it is, with “Show”. “Put in the spools” tells you right away whether it is the right one and for which slot.
+- **Tag not readable:** The reader’s error sound now comes with the reason on the screen.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

@@ -75,8 +75,8 @@ function connectLive() {
       const clock = clocks().find((c) => !hadClock.has(c.id));
       if (clock && view === "tools") drawWreaders().then(() => { if (!document.querySelector(".dlgwrap > .dlg:not(.listdlg)")) setupClock(clock.id); });
     }
-    if (msg.type === "scan") { beep(true); if (msg.result?.spool?.link_missing) linkAwait(msg.result.spool.id); await orSay(refresh()); handleScan({ ...msg.result, scale: msg.scale }); }
-    if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
+    if (msg.type === "scan") { beep(true); if ($("#toast").textContent === connectLive.bad) $("#toast").hidden = true; if (msg.result?.spool?.link_missing) linkAwait(msg.result.spool.id); await orSay(refresh()); handleScan({ ...msg.result, scale: msg.scale }); }
+    if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); else toast(connectLive.bad = tr(msg.detail)); }      // a sound alone does not say what is wrong
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
     if (msg.type === "sticker") { beep(msg.state === "ok"); stickerState(msg); }
     if (msg.type === "restuck" && restick?.id === msg.id) restick.win.close();      // answered on another screen
@@ -89,7 +89,7 @@ function connectLive() {
       try { await api(`api/spools/${msg.spool.id}/return/undo`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }
       await refresh(); } }, 15000);
     // a spool scanned just before went into an AMS slot without a Bambu tag: assigned there by itself
-    if (msg.type === "autoassign" && spoolPage?.id !== msg.spool.id && !window.Loading?.on) {      // that page, or the window that puts in the spools, shows it itself
+    if (msg.type === "autoassign" && spoolPage?.id !== msg.spool.id && !window.Loading?.on?.mine(msg.spool)) {      // that page, or the window that puts in the spools, shows it itself
       beep("place");
       const note = (more) => toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + traySlot(msg.slot, msg.printer)),   // DRU-5
         [...more, { label: L("Undo"), run: async () => {

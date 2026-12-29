@@ -98,9 +98,16 @@ async function openLoad() {
     if (b.dataset.ld === "past" && t && c.unload[loadGid(t)]) c.unload[loadGid(t)].past = true;
     if (b.dataset.ld === "go") c.begun = true;
     if (b.dataset.ld === "later") { c.later = [...c.later.filter((id) => id !== c.at), c.at]; c.at = c.pick = null; c.note = ""; }
-    if (b.dataset.ld === "out" && t) { if (!isExt(t) && t.occupied === true) c.note = L("The AMS still sees a spool there. Pull it all the way out."); else { c.out[loadGid(t)] = true; c.note = ""; } }
+    if (b.dataset.ld === "out" && t) { if (!isExt(t) && t.occupied === true) { c.note = L("The AMS still sees a spool there. Pull it all the way out."); c.early = true; } else { c.out[loadGid(t)] = true; c.note = ""; } }
     loadDraw();
   });
+}
+// a spool held to the reader while the window is open: it answers and goes to that spool, its card would open behind it
+function loadScanned(r) {
+  const c = loadWin, sp = r.spool; if (!sp) { toast(L("PixxelSpool does not know this spool yet. Close this window to add it.")); return false; }
+  const goes = loadGoes().filter((y) => loadSpool(y.spool)), same = (y) => loadSpool(y.spool).product_id === sp.product_id, x = goes.find((y) => y.spool === sp.id) || goes.find((y) => !y.in && same(y)) || goes.find(same), t = x && loadTray(x), at = t ? traySlot(t.name, t.printer) : "";
+  if (!x || x.in || c.flash || c.busy) { if (!c.busy) { c.note = ""; loadDraw(); } beep(!!x); toast(!x ? L("{0} is not needed for the next prints.", loadName(sp)) : x.in ? L("{0} is in {1} already.", loadName(sp), at) : L("This is the right one for {0}.", at)); return true; }
+  $("#toast").hidden = true; c.begun = true; c.early = false; c.at = c.pick = x.spool; c.now = `${x.spool} ${loadStage(x)}`; c.note = L("This is the right one for {0}.", at); loadDraw(); return true;
 }
 async function loadSay(ids) {
   const c = loadWin; if (!c || c.busy) return;
@@ -184,7 +191,7 @@ function loadCard(goes, open, x, what) {
   if (c.flash) return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread done">${LOAD_TICK}<span>${esc(L("Recognized"))}</span></div>`;
   const later = open.some((y) => y.spool !== x.spool && loadStage(y) !== "busy") ? `<button type="button" class="ldlink" data-ld="later">${esc(L("Later"))}</button>` : "", say = (text) => `<p class="sub" role="status">${esc(c.note || text)}</p>`;
   if (what === "busy") return `${head}${loadWay(shelf(s), at(x))}<p class="sub">${esc(x.until > Date.now() ? L("The print still needs this slot, until about {0}.", when(x)) : L("The print still needs this slot."))}</p>${go("close", L("Close"))}`;
-  if (what === "out") { const o = t.spool || t.match, n = loadName(o); if (t.spool) c.olds[loadGid(x)] = t.spool; return `${over}<h2>${esc(o ? L("Take out {0}", n.length < 24 ? loadNb(n) : n) : L("Take out the spool"))}</h2>${loadWay(at(x), shelf(t.spool), true)}${say(shelf(s) ? L("It makes room for {0} from {1}.", loadName(s), loadNb(shelf(s))) : L("It makes room for {0}.", loadName(s)))}${go("out", L("It is out"))}${c.note ? `<button type="button" class="ldlink" data-ld="swap">${esc(L("The new one is in already"))}</button>` : later}`; }
+  if (what === "out") { const o = t.spool || t.match, n = loadName(o); if (t.spool) c.olds[loadGid(x)] = t.spool; return `${over}<h2>${esc(o ? L("Take out {0}", n.length < 24 ? loadNb(n) : n) : L("Take out the spool"))}</h2>${loadWay(at(x), shelf(t.spool), true)}${say(shelf(s) ? L("It makes room for {0} from {1}.", loadName(s), loadNb(shelf(s))) : L("It makes room for {0}.", loadName(s)))}${go("out", L("It is out"))}${c.note && c.early ? `<button type="button" class="ldlink" data-ld="swap">${esc(L("The new one is in already"))}</button>` : later}`; }
   if (what === "feeding") {
     const p = loadMachine(x), f = p?.feeding, m = loadAsks(p), n = LOAD_FEED.indexOf(f?.step), spot = `<div class="ldover">${esc([goes.length > 1 ? L("Spool {0} of {1}", goes.filter((y) => y.in).length + 1, goes.length) : "", at(x)].filter(Boolean).join(" · "))}</div>`;
     return `${spot}<h2>${esc(L(f?.load ? "Loading filament" : "Unloading filament"))}</h2>${f?.load ? "" : `<div class="ldsteps" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${n > i ? "ok" : n === i || n < 0 && !i ? "now" : ""}"></i>`).join("")}</div>`}${m ? `<p class="sub ldasks" role="status">${esc(m.text || m.code)}</p>${pmAnswers(p, m)}`

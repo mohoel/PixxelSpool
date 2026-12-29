@@ -128,6 +128,8 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Filament Track Switch abgenommen:** PixxelSpool merkt das jetzt. Jedes AMS und jede externe Spule gehört wieder zu ihrer Düse, und eine Datei, die den Switch braucht, startet nicht mehr ohne ihn.
 - **Filament Track Switch angeschlossen:** Beim Laden einer Rolle aus dem AMS wird jetzt die Düse genannt, für die die Datei geslict ist.
 - **Mehr Farben als Plätze:** Die Warteschlange und das Fenster vor dem Druck sagen dir jetzt, wie viele Farben er braucht und wie viele Plätze da sind, bei zwei Düsen je Düse, und was hilft.
+- **Rolle gescannt, während ein Fenster offen war:** Ihre Karte öffnete sich dahinter, zu hören war nur der Ton. Jetzt sagt PixxelSpool, welche Rolle es ist, mit „Zeigen“. „Rollen einlegen“ sagt dir gleich, ob es die richtige ist und für welchen Platz.
+- **Tag nicht lesbar:** Zum Fehlerton des Lesers steht jetzt auch der Grund auf dem Bildschirm.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

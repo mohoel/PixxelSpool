@@ -759,7 +759,11 @@ function handleScan(r) {
     });
     return;
   }
-  showScan(r);
+  if ((window.Loading?.on || (loadWin ? { scanned: loadScanned } : null))?.scanned(r)) return;      // "Put in the spools" is open
+  // the card of a spool opens on the page. Under a window nobody sees it: said there, with the way to it
+  const over = winTop(); showScan(r); if (!over || winTop() !== over || r.kind === "duplicate" || spoolPage && spoolPage.id === r.spool?.id) return;
+  const s = r.spool, at = s?.ams_slot ? amsWhere(s) : s?.slot_id ? L("Slot {0}", unbroken(s.slot_id)) : "";
+  toast(s ? [`${s.line} ${cname(s)}`, at].filter(Boolean).join(" · ") : L("New spool detected"), { label: L("Show"), run: () => { closeWins(); closeSpoolPage(); revealPanel(); } });
 }
 function showScan(r) {
   missedNew(r.tag);
@@ -784,7 +788,7 @@ function showScan(r) {
   else if (r.kind === "duplicate") { panel = null; render(); noPlace(r.msg, title(r.product)); }
   else if (r.kind === "unmapped") { panel = { kind: "unmapped", tag: r.tag, candidates: r.candidates }; render(); }
   else if (r.kind === "plain") { panel = { kind: "plain", tag: r.tag, unlinked: r.unlinked, msg: r.msg ? tr(r.msg) : "" }; render(); }
-  if (r.scale && (r.kind === "known" || r.kind === "linked") && r.spool.status !== "empty") weighing.scanned(r.scale, r.spool);
+  if (r.scale && !winTop() && (r.kind === "known" || r.kind === "linked") && r.spool.status !== "empty") weighing.scanned(r.scale, r.spool);
   if (r.kind === "known" && r.sticker) askRestick(r.spool, r.sticker);
 }
 

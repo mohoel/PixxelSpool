@@ -40,4 +40,13 @@ for n, text in (("before a print", src), ("of the queue", queue)):
     ok(f"window {n}: one button for each step", 'go("out", L("It is out"))' in text and 'go("swap"' not in text and '"swap"' in text.replace("'", '"'), n)
 ok("the place of the old spool is still said while the new one goes in", "both(sp, home, true)" in src and "both(sp, home)}" in src and "olds[at.gid] = { o, to" in src and "c.olds[loadGid(x)]" in queue)
 ok("out and in while nobody looked: what lies there now is not the old one", "lain[g] && !t.spool" in src and "c.lain[g] && !t.spool" in queue)
+# a spool held to the reader: its card opens on the page, under a window nobody sees it and only the sound was left
+scan, live = (JS / "spool.js").read_text(encoding="utf-8"), (JS / "live.js").read_text(encoding="utf-8")
+handle = re.search(r"\nfunction handleScan\(r\) \{(.*?)\n\}", scan, re.S).group(1)
+ok("both windows answer a scan themselves", "window.Loading?.on" in handle and "loadScanned" in handle and "function loadScanned(r)" in queue and "changed: paint, scanned," in src)
+ok("needed: its step comes up; in already or not needed: that is said", all(w in src and w in queue for w in ('"This is the right one for {0}."', '"{0} is in {1} already."')) and '"{0} is not needed for this print."' in src and '"{0} is not needed for the next prints."' in queue)
+ok("under any other window it is said, with the way to the card", "const over = winTop(); showScan(r);" in handle and "closeWins(); closeSpoolPage(); revealPanel();" in handle)
+ok("its weight is not counted on a card nobody sees", "if (r.scale && !winTop() &&" in scan)
+ok("a tag that could not be read says so", "else toast(connectLive.bad = tr(msg.detail))" in live)
+ok("a spool nobody asked for in the slot that was named is mentioned", "strangers.add(lies.spool.id)" in src)
 done()

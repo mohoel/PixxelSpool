@@ -18,8 +18,8 @@
   M.open = (c) => {
     if (M.on) return M.on;
     // slots chosen by hand, slots said to be empty, spools said to be in, spools whose slot was needed, spools taken off a holder, slots whose filament was told to come out of the nozzle, holders whose filament was told to go in, spools announced or assigned, and since when something lies in a slot that was seen empty (0: still empty)
-    const own = {}, out = {}, tapped = {}, moved = new Set(), off = new Set(), unload = {}, load = {}, given = new Set(), came = {}, declined = new Set(), olds = {}, lain = {};      // olds: what came out of a slot and where it goes, still said while the new one goes in; lain: who lay in each slot
-    let at = null, flash = null, picking = false, shown = "", closed = false, timer = 0, told = null, first = true, note = "", before = "", busy = false, keep = false, feeding = false, tall = [0, 0];
+    const own = {}, out = {}, tapped = {}, moved = new Set(), off = new Set(), unload = {}, load = {}, given = new Set(), came = {}, declined = new Set(), olds = {}, lain = {}, named = new Set(), strangers = new Set();      // olds: what came out of a slot and where it goes, still said while the new one goes in; lain: who lay in each slot
+    let at = null, flash = null, picking = false, shown = "", closed = false, timer = 0, told = null, first = true, note = "", early = false, before = "", busy = false, keep = false, feeding = false, tall = [0, 0];
     const lay = {};      // where each spool lay when it was its turn: in the AMS of another printer since then, it went into the wrong one
     const w = winFrame("loaddlg", `<div class="ldhalo" aria-hidden="true"></div><canvas role="img" aria-label="${esc(L("Put in the spools"))}"></canvas><div class="ldtags"></div><div class="ldflat"></div>
       <div class="ldtop"><button type="button" class="ldpill srglass" data-ox aria-label="${esc(L("Close"))}">${icoSvg("x")}<span>${esc(L("Put in the spools"))}</span></button></div>
@@ -167,7 +167,7 @@
         if (what === "other") return swapFor(at, over);
         if (what === "out") { const o = t.spool || t.match, next = o && l.find((x) => !x.ok && x.sp?.id === o.id && x.gid !== at.gid), hm = shelf(o?.slot_id); if (t.spool) moved.add(t.spool.id);
           const to = !o ? L("PixxelSpool does not know it.") : next ? L("Goes into {0} next", where(next.gid)) : hm ? L("Back to: {0}", whole(hm)) : L("Back into the storage"); olds[at.gid] = { o, to, color: t.color };
-          return `<div class="ldover">${esc(L("Spool {0} of {1}", n, l.length))} · ${esc(whole(slot))}</div><h2>${esc(L("Take out the spool"))}</h2>${both(sp, home, true)}<p class="sub" role="status">${esc(note || (ext(t) ? L("The holder has no sensor: tap when it is out.") : L("Once it is out, it goes on here by itself.")))}</p>${go("out", L("It is out"))}${note ? link("swap", L("The new one is in already")) : alts(t)}`; }
+          return `<div class="ldover">${esc(L("Spool {0} of {1}", n, l.length))} · ${esc(whole(slot))}</div><h2>${esc(L("Take out the spool"))}</h2>${both(sp, home, true)}<p class="sub" role="status">${esc(note || (ext(t) ? L("The holder has no sensor: tap when it is out.") : L("Once it is out, it goes on here by itself.")))}</p>${go("out", L("It is out"))}${note && early ? link("swap", L("The new one is in already")) : alts(t)}`; }
         const steps = (n) => `<div class="ldsteps" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${n > i ? "ok" : n === i || n < 0 && !i ? "now" : ""}"></i>`).join("")}</div>`;
         // the printer asks for something: what it says and its buttons, else where it is
         const does = (f, hint) => { const m = asks(); return m ? `<p class="sub ldasks" role="status">${esc(m.text || m.code)}</p>${pmAnswers(machine(), m)}` : `${spin(f?.step ? tr(f.step) : L("One moment …"))}<p class="sub">${esc(hint)}</p>`; };
@@ -198,7 +198,11 @@
       const just = !begin && at && l.find((x) => x.id === at.id && x.ok && (!at.ok || fed(x) === "ok"));
       if (just && !flash) { flash = { id: at.id, gid: just.gid, sp: at.sp, name: name(at.sp), chip: at.sp.chip && !ext(trayAt(at.gid)), fed: at.ok }; if (at.ok) (load[at.gid] ||= {}).done = true; note = ""; beep("place"); setTimeout(() => { flash = at = told = null; paint(); }, 1500); }
       const next = flash ? null : todo.find((x) => x.id === at?.id) || todo[0] || feeds.find((x) => x.id === at?.id) || feeds[0] || null; if (next?.id !== at?.id && !flash) { note = ""; picking = false; }
-      if (!flash) { at = next; if (at?.step) own[at.id] ??= (at.sp.chip ? null : at.step.may.find(strange)) ?? at.gid; if (at) at = items().find((x) => x.id === at.id); } first = false; const what = at && !flash && c.state().printer ? stage(at) : flash ? "ok" : null;
+      if (!flash) { at = next; if (at?.step) own[at.id] ??= (at.sp.chip ? null : at.step.may.find(strange)) ?? at.gid; if (at) at = items().find((x) => x.id === at.id);
+        // a spool nobody asked for went into the slot that was named: it is said, not only another slot named
+        if (at && !at.ok && at.gid != null) named.add(at.gid);
+        const lies = at && !at.ok && trays().find((t) => { const g = gidOf(t), sp = t.spool; return named.has(g) && g !== at.gid && came[g] && sp && !t.reading && !strangers.has(sp.id) && !declined.has(sp.id) && !items().some((x) => alike(t, x.sp)); });
+        if (lies && !instead(at)) { strangers.add(lies.spool.id); note = L("{0} is not needed for this print.", name(lies.spool)); keep = true; beep(false); } } first = false; const what = at && !flash && c.state().printer ? stage(at) : flash ? "ok" : null;
       if (at?.sp && !flash && astray(at.sp)) { if (said.lost !== at.sp.id) { said.lost = at.sp.id; beep(false); } } else said.lost = 0;
       const now = `${at?.id} ${what}`; if (now !== before) { if (before && !keep) note = ""; before = now; } keep = false;      // what was said about the step before is over
       if (at && !flash && !busy && tapped[at.id] && !at.sp.chip) { const t = trayAt(at.gid); if (t && !ext(t) && !bare(t) && !t.spool && t.assignable && !t.reading) return take(at); }      // said to lie there before the AMS saw it: told now, not asked again
@@ -233,7 +237,7 @@
       stay: () => { const sp = trayAt(at.gid)?.spool; return sp ? change(at, sp.product_id) : paint(); },
       use: () => { const x = asked(), t = x && instead(x); return t ? change(x, t.spool.product_id) : paint(); }, keep: () => { const x = asked(), t = x && instead(x); if (t) declined.add(t.spool.id); paint(); },
       close: () => w.close(), pick: () => pick(true), nopick: () => pick(false), again: () => { delete tapped[at.id]; if (came[at.gid]) came[at.gid] = Date.now(); note = ""; paint(); },
-      out: () => { const t = trayAt(at.gid); if (!ext(t) && t.occupied === true) { note = L("The AMS still sees a spool there. Pull it all the way out."); return paint(); } out[at.gid] = true; note = ""; paint(); },
+      out: () => { const t = trayAt(at.gid); if (!ext(t) && t.occupied === true) { note = L("The AMS still sees a spool there. Pull it all the way out."); early = true; return paint(); } out[at.gid] = true; note = ""; paint(); },
       swap: () => { const x = at, t = trayAt(x.gid);      // the AMS never saw the slot empty
         c.prefer(x.id, x.sp.product_id); out[x.gid] = true; note = "";      // out and in at once: one with a tag reads the printer, of another it is told what lies there now
         if (ext(t) || !x.sp.chip && !bare(t) && t.assignable && !t.reading) return take(x); tapped[x.id] = Date.now(); paint(); },
@@ -254,7 +258,17 @@
       catch (e) { delete tapped[x.id]; note = tr(e.message); keep = true; beep(false); }
       busy = false; paint();
     }
-    const pick = (on) => { picking = on; paint().then(() => { if (on) (w.box.querySelector(two ? ".ldbar.on" : ".ldslot.on") || w.box.querySelector(two ? ".ldbar" : ".ldslot"))?.focus({ preventScroll: true, focusVisible: false }); }); };
+    // a spool held to the reader: its card would open behind this window, so this window answers, and goes to its step
+    const scanned = (r) => {
+      const sp = r.spool; if (!sp) { toast(L("PixxelSpool does not know this spool yet. Close this window to add it.")); return false; }
+      const l = items(), same = (x) => x.sp?.product_id === sp.product_id, x = l.find((y) => y.sp?.id === sp.id) || l.find((y) => !y.ok && same(y)) || l.find(same);
+      const free = !flash && !busy && (!at || at.ok || OPEN.includes(stage(at)));
+      if (!x || x.ok || !free) { if (free) { note = ""; paint(); } beep(!!x); toast(!x ? L("{0} is not needed for this print.", name(sp)) : x.ok ? L("{0} is in {1} already.", name(sp), where(x.gid)) : L("This is the right one for {0}.", where(x.gid))); return true; }
+      if (said.id && said.id !== x.sp.id) { api(`api/spools/${said.id}/ams`, { method: "DELETE" }).catch(() => {}); given.delete(said.id); said = { id: 0, at: 0 }; }
+      if (x.sp.id !== sp.id) { said = { id: x.sp.id, at: Date.now() }; given.add(sp.id); }      // another one of the same filament: the one that was scanned is the one that goes in
+      $("#toast").hidden = true; at = x; own[x.id] ??= x.gid; picking = early = false; note = L("This is the right one for {0}.", where(own[x.id])); keep = true; paint(); return true;
+    };
+    const pick = (on) => { picking = on; if (on) note = ""; paint().then(() => { if (on) (w.box.querySelector(two ? ".ldbar.on" : ".ldslot.on") || w.box.querySelector(two ? ".ldbar" : ".ldslot"))?.focus({ preventScroll: true, focusVisible: false }); }); };
     w.box.addEventListener("click", (e) => {
       const g = e.target.closest("button[data-gid]"); if (g && at && (picking || OPEN.includes(stage(at)))) return choose(+g.dataset.gid); if (g) return;
       const v = e.target.closest("[data-ldview]"); if (v) return view(v.dataset.ldview);
@@ -273,7 +287,7 @@
     const seen = () => { if (!document.hidden) { scene?.wake(); c.sync().then(paint); } }; document.addEventListener("visibilitychange", seen);
     w.then(() => { closed = true; M.on = null; c.closed?.(); clearTimeout(timer); sized.disconnect(); theme.disconnect(); document.removeEventListener("visibilitychange", seen); if (said.id) api(`api/spools/${said.id}/ams`, { method: "DELETE" }).catch(() => {}); });
     w.gone = () => scene?.stop();
-    M.on = { close: () => w.close(), changed: paint, get scene() { return scene; }, box: w.box, now: () => at && { step: stage(at), gid: spot(stage(at)), spool: at.sp?.id, printer: c.state().pid } }; room(); paint();
+    M.on = { close: () => w.close(), changed: paint, scanned, mine: (sp) => items().some((x) => x.sp && (x.sp.id === sp.id || x.sp.product_id === sp.product_id)), get scene() { return scene; }, box: w.box, now: () => at && { step: stage(at), gid: spot(stage(at)), spool: at.sp?.id, printer: c.state().pid } }; room(); paint();
     return M.on;
   };
 })(Loading);
