@@ -86,7 +86,7 @@ async function openLoad() {
     const v = e.target.closest("[data-ldview]"); if (v) return view(v.dataset.ldview);
     const x = under(e); if (x) { c.at = c.pick = x.spool; c.note = ""; return loadDraw(); }
     const back = e.target.closest("[data-ldback]"), b = e.target.closest("[data-ld]");
-    if (back) { back.disabled = true; back.classList.add("on"); return orSay(api(`api/spools/${back.dataset.ldback}/return`, { method: "POST" }).then(refresh, (err) => { back.disabled = false; back.classList.remove("on"); throw err; })); }
+    if (back) { const s = loadSpool(+back.dataset.ldback); back.disabled = true; back.classList.add("on"); if (s) back.querySelector(".grow").innerHTML = loadBack(s, true); return orSay(api(`api/spools/${back.dataset.ldback}/return`, { method: "POST" }).then(refresh, (err) => { back.disabled = false; back.classList.remove("on"); if (s) back.querySelector(".grow").innerHTML = loadBack(s); throw err; })); }
     if (!b || b.disabled || e.detail && performance.now() - c.drawn < 350) return; const now = loadGoes().find((y) => y.spool === c.at), t = now && loadTray(now);
     if (b.dataset.ld === "close") return w.close();
     if (b.dataset.ld === "in") { delete c.swap[c.at]; return loadSay([c.at]); }
@@ -178,13 +178,15 @@ function loadBars(goes, x, what) {
 
 // ------------------------------------------------------------ the card
 const loadWay = (a, b, first) => `<div class="ldway">${a ? `<span${first ? ' class="to"' : ""}>${esc(loadNb(a))}</span>` : ""}${a && b ? '<svg class="ldarrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>' : ""}${b ? `<span${first ? "" : ' class="to"'}>${esc(loadNb(b))}</span>` : ""}</div>`;
+// What to do with the spool that came out, and once it is ticked, where it is
+const loadBack = (s, done) => { const at = s.slot_id && `<b>${esc(unbroken(s.slot_id))}</b>`; return at ? L(done ? "{0} is back on slot {1}" : "Put {0} back on slot {1}", esc(cname(s)), at) : esc(L(done ? "{0} is back in the storage" : "Put {0} back into the storage", cname(s))); };
 const LOAD_TICK = '<svg class="ldtick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7.5"/></svg>';
 function loadCard(goes, open, x, what) {
   const c = loadWin, go = (act, label) => `<button type="button" class="ldgo" data-ld="${act}">${esc(label)}</button>`, at = (y) => { const t = loadTray(y); return t ? traySlot(t.name, t.printer) : tr(y.slot); }, of = (y) => (c.pids.length > 1 ? loadTray(y)?.printer_name || "" : "");
   const to = (y) => [prnName(y.printer), at(y)].filter(Boolean).join(" · "), shelf = (s) => (!s?.slot_id ? "" : c.win.box.clientWidth < 430 && LANG !== "de" ? unbroken(s.slot_id) : L("Slot {0}", unbroken(s.slot_id))), when = (y) => fmtTime(new Date(y.until));
   if (!open.length && !c.flash) {
     const back = c.outs.map(loadSpool).filter((s) => s && !s.ams_slot && !usedUp(s) && (s.needs_return || c.back.has(s.id))); c.back = new Set(back.map((s) => s.id));
-    return `<h2>${esc(L("All loaded"))}</h2><p class="sub">${esc(loadFor(c.prints))}</p>${back.length ? `<div class="ldlist">${back.map((s) => `<button type="button" class="ldback${s.needs_return ? "" : " on"}" data-ldback="${s.id}"${s.needs_return ? "" : " disabled"}>${sw(s)}<span class="grow">${s.slot_id ? L("{0} goes back to {1}", esc(cname(s)), `<b>${esc(unbroken(s.slot_id))}</b>`) : esc(L("{0} goes back into the storage", cname(s)))}</span><i class="ldcheck" aria-hidden="true">${icoSvg("tick")}</i></button>`).join("")}</div>` : ""}${go("close", L("Done"))}`;
+    return `<h2>${esc(L("All loaded"))}</h2><p class="sub">${esc(loadFor(c.prints))}</p>${back.length ? `<div class="ldlist">${back.map((s) => `<button type="button" class="ldback${s.needs_return ? "" : " on"}" data-ldback="${s.id}"${s.needs_return ? "" : " disabled"}>${sw(s)}<span class="grow">${loadBack(s, !s.needs_return)}</span><i class="ldcheck" aria-hidden="true">${icoSvg("tick")}</i></button>`).join("")}</div>` : ""}${go("close", L("Done"))}`;
   }
   if (!c.begun) return `<h2>${esc(loadTitle(open.length))}</h2><p class="sub">${esc(loadFor(c.prints))}</p><ul class="ldlist">${open.map((y) => { const s = loadSpool(y.spool), from = shelf(s); return `<li>${sw(s)}<span class="grow"><b>${esc(loadName(s))}</b><small>${esc(`${from ? from + " → " : ""}${to(y)}`)}</small>${loadInstead(y) ? `<small>${esc(loadInstead(y))}</small>` : ""}</span></li>`; }).join("")}</ul>${go("go", L("Let's go"))}`;
   const s = loadSpool(x.spool), t = loadTray(x), over = goes.length > 1 ? `<div class="ldover">${esc([L("Spool {0} of {1}", goes.filter((y) => y.in && y.spool !== x.spool).length + 1, goes.length), of(x)].filter(Boolean).join(" · "))}</div>` : "", head = `${over}<h2>${esc(loadName(s))}</h2>${loadInstead(x) ? `<p class="sub" style="margin:-6px 0 14px">${esc(loadInstead(x))}</p>` : ""}`;
@@ -204,7 +206,7 @@ function loadCard(goes, open, x, what) {
   if (what === "reading") return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread" role="status"><i class="ldspin"></i><span>${esc(L("The printer is reading the spool …"))}</span></div>`;
   if (what === "ask") return `${head}${loadWay("", at(x))}${say(L("The printer does not recognize this spool. Is it the right one?"))}${go("in", L("Yes, take it over"))}${later}`;
   const wrong = wrongPrn(s, x.printer);
-  const old = c.olds[loadGid(x)], back = old && old.id !== s.id && !goes.some((y) => y.spool === old.id) ? `<p class="sub">${old.slot_id ? L("{0} goes back to {1}", esc(cname(old)), `<b>${esc(unbroken(old.slot_id))}</b>`) : esc(L("{0} goes back into the storage", cname(old)))}</p>` : "";      // one way to the shelf
+  const old = c.olds[loadGid(x)], back = old && old.id !== s.id && !goes.some((y) => y.spool === old.id) ? `<p class="sub">${loadBack(old)}</p>` : "";      // one way to the shelf
   return `${head}${loadWay(s.ams_slot ? amsWhere(s) : shelf(s), to(x))}${back}${wrong ? `<p class="ldwarn" role="alert">${inIcon("alert")} ${esc(wrong)}</p>` : say(t && isExt(t) ? L("The holder has no sensor: tap when it hangs there.") : L("It ticks itself off as soon as the printer recognizes it."))}${go("in", L("It is in"))}${later}`;
 }
 async function loadDraw() {

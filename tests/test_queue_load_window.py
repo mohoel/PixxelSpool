@@ -63,4 +63,7 @@ if run:
     ok("put into the slot of another one: that one takes the slot left free", got.get("other") == [["bambu:1", True], ["bambu:0", False], ["bambu:0", False]], got)
     ok("swapped, and the AMS never said empty: the new spool stays in the picture", got.get("left") == [], got)
     ok("in the picture: the AMS of both printers, named as on the card, no holder nobody needs", got.get("units") == [[0, "A · AMS 1", 1, [0, 1]], [1, "B · AMS 1", 0, [1000]]], got)
+js, de = SRC, (ROOT / "filament_tool/locales/de.json").read_text(encoding="utf-8")
+ok("the old spool: first what to do with it, once ticked where it is", js.count("loadBack(s, !s.needs_return)") == 1 and js.count("loadBack(s, true)") == 1
+   and '"Put {0} back on slot {1}": "Leg {0} zurück auf Platz {1}"' in de and '"{0} is back on slot {1}": "{0} liegt wieder auf Platz {1}"' in de)
 done()
