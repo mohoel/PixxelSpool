@@ -55,7 +55,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **The right color, the right filament:** some prints could start with the wrong spool.
   - When the filament you chose is not loaded, the print no longer uses the color of the file.
   - Two colors replaced with the same filament are both printed with it.
-  - “Print again” no longer suggests the spool of another color.
+  - “Print again” no longer suggests the spool of another color, nor asks about one that cannot be it.
   - When a print needs more colors than there are slots, PixxelSpool tells you beforehand.
 - **Print queue:** it counts and starts more reliably.
   - It no longer starts a print the filament is clearly not enough for, and takes off what the running print still needs.

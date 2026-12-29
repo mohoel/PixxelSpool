@@ -55,7 +55,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Richtige Farbe, richtiges Filament:** Einige Drucke konnten mit der falschen Rolle starten.
   - Ist das gewählte Filament nicht eingelegt, wird nicht mehr in der Farbe der Datei gedruckt.
   - Ersetzt du zwei Farben durch dasselbe Filament, werden beide damit gedruckt.
-  - „Erneut drucken“ schlägt nicht mehr die Rolle einer anderen Farbe vor.
+  - „Erneut drucken“ schlägt nicht mehr die Rolle einer anderen Farbe vor und fragt nicht nach einer, die nicht passen kann.
   - Braucht ein Druck mehr Farben, als Plätze da sind, sagt dir PixxelSpool das vorher.
 - **Warteschlange:** Sie rechnet und startet zuverlässiger.
   - Sie startet nichts mehr, wofür das Filament klar nicht reicht, und zieht ab, was der laufende Druck noch braucht.

@@ -186,7 +186,9 @@ async function printAgain(sha, pre = {}) {
     const p = prn(), s = p && slotOf(p, st.slots[fe.id]); if (!p) return "";
     const free = (overview?.ams || []).filter((t) => t.printer === p.id && t.assignable && !t.spool && !t.reading && (t.type && t.type !== "Empty" || t.occupied === true && !isExt(t)));
     const of = (t) => (pl()?.filaments || []).find((x) => slotOf(p, st.slots[x.id])?.name === t.name);      // the first filament that prints from it
-    return free.filter((t) => s ? s.name === t.name && of(t) === fe : !of(t)).map((t) => `<p class="sub rphint"><span>${esc(s
+    // when nothing is chosen: once, and only where it could be that filament. A brown one the printer names is not the missing gold
+    const could = (x, t) => !t.type || t.type === "Empty" || sameType(x.type, t.type) && dist(x.color, String(t.color || "").slice(0, 7)) <= RP_TOL, first = (t) => (pl()?.filaments || []).find((x) => st.slots[x.id] === "" && could(x, t));
+    return free.filter((t) => s ? s.name === t.name && of(t) === fe : !of(t) && first(t) === fe).map((t) => `<p class="sub rphint"><span>${esc(s
       ? L("PixxelSpool does not know this spool, so nothing is subtracted from it.") : L("In {0} is a spool that is not assigned yet.", traySlot(t.name, p.id)))}</span><button type="button" class="small" data-rpassign="${esc(t.entity)}" data-fe="${fe.id}">${L("Assign spool")}</button></p>`).join("");
   };
   const rpHint = (fe) => rpUnknown(fe) + rpPlace(fe) + rpLeft(fe);
