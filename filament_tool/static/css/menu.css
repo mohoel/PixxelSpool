@@ -117,3 +117,4 @@ ul.shop li.fliplift { position: relative; z-index: 2; border-radius: 10px; backg
 .cerowt small { font-size: 12px; color: var(--quiet); }
 #cabmsg .msg ul { margin: 6px 0 0; padding-left: 18px; }
 
+.contchk button { white-space: nowrap; }

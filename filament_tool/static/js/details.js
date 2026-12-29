@@ -41,7 +41,8 @@ const contName = (c) => c ? (c.name || contKind(c.kind)) : L("open");
 const DRY_WHY = { open: "counts normally", humid: "counts normally (humidity above the limit)", dry_place: "counts half as fast (dry place)",
   container: "counts half as fast (in a container without desiccant)", sensor: "humidity below the limit",
   desiccant: "in a container with desiccant", vacuum: "vacuum-sealed" };
-const dryDue = (d) => { const n = d.limit - Math.floor(d.days); return n > 0 ? Lp(n, "in {0} day", "in {0} days") : n ? Lp(-n, "overdue by {0} day", "overdue by {0} days") : L("due now"); };
+// (a clock at half the speed needs twice the days)
+const dryDue = (d) => { const left = d.limit - Math.floor(d.days), n = left > 0 && d.rate ? Math.ceil(left / d.rate) : left; return n > 0 ? Lp(n, "in {0} day", "in {0} days") : n ? Lp(-n, "overdue by {0} day", "overdue by {0} days") : L("due now"); };
 // while the clock stands there are no days to wait for: the spool is dry where it is. Due before that, it took up moisture and stays due
 const dryText = (d) => d.why === "dryer" ? L("Being dried right now") : !d.rate && Math.floor(d.days) < d.limit ? L("Not needed, stored dry") : dryDue(d);
 const dryRows = (s) => {

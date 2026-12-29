@@ -130,6 +130,19 @@ function drawStoreOpts() {
 }
 // A–E: cans, dry boxes and vacuum bags. Saved right away (no "Apply" like the storages: they change no slot).
 let contsDraft = null;
+// the desiccant in the AMS: a reminder for each printer. An AMS lite is open, there is none in it
+const beadWeeks = (w0) => [0, 2, 4, 8, 12].map((w) => `<option value="${w}"${w0 === w ? " selected" : ""}>${w ? esc(Lp(w, "every week", "every {0} weeks")) : esc(L("never"))}</option>`).join("");
+function amsBeads() {
+  const ts = (overview?.ams || []).filter((t) => !isExt(t) && t.kind !== "lite"), pids = [...new Set(ts.map((t) => t.printer))]; if (!pids.length) return "";
+  return `<div class="cabedit contedit amsbeads"><div class="cehead"><span class="cetitle"><b>${esc(L("Desiccant in the AMS"))}</b></span></div>
+    ${pids.map((p) => { const d = SET().ams_desiccant?.[p], name = printerData?.printers?.find((x) => x.id === p)?.name || ts.find((t) => t.printer === p).printer_name || "AMS";
+      return `<div class="cegrid"><label>${esc(pids.length > 1 ? L("Remind me: {0}", name) : L("Remind me to check the desiccant"))}<select data-bead="${esc(p)}">${beadWeeks(d?.weeks || 0)}</select></label>
+        ${d ? `<label>${L("Last checked")}<span class="contchk">${esc(fmtDay(parseDay(d.at)))} <button type="button" class="small" data-beadok="${esc(p)}">${L("Checked today")}</button></span></label>` : ""}</div>`; }).join("")}</div>`;
+}
+async function beadSave(pid, weeks, at) {
+  try { await saveInto("ams_desiccant", pid, weeks ? { weeks, at } : null); toast(L("Saved")); } catch (e) { toast(tr(e.message)); }
+  drawConts();
+}
 function drawConts() {
   const box = $("#contsbox");
   // not while someone types; a button keeps the focus after a click (Chrome), there it has to be drawn again
@@ -147,12 +160,13 @@ function drawConts() {
         <label>${L("Spools in each")}${ceStep('data-cf="per"', c.per || 1, 1, 20)}</label>
       </div>
       ${c.kind === "vacuum" ? "" : `<div class="celist">${ceRow('data-cf="desiccant"', c.desiccant, L("With desiccant"), L("Silica gel or the like: drying never becomes due. Without it, it takes twice as long."))}</div>
-      ${c.desiccant ? `<div class="cegrid"><label>${L("Remind me to check the desiccant")}<select data-cf="check_weeks">${[0, 2, 4, 8, 12].map((w) => `<option value="${w}"${+c.check_weeks === w ? " selected" : ""}>${w ? esc(Lp(w, "every week", "every {0} weeks")) : esc(L("never"))}</option>`).join("")}</select></label>
+      ${c.desiccant ? `<div class="cegrid"><label>${L("Remind me to check the desiccant")}<select data-cf="check_weeks">${beadWeeks(+c.check_weeks || 0)}</select></label>
         ${c.id ? `<label>${L("Last checked")}<span class="contchk">${c.checked_at ? esc(fmtDay(parseDay(c.checked_at))) : "–"} <button type="button" class="small" data-cchk="${esc(c.id)}">${L("Checked today")}</button></span></label>` : ""}</div>` : ""}`}
     </div>`).join("")}
     <div class="actions contadd">${[["can", L("Add a can")], ["box", L("Add a dry box")], ["vacuum", L("Add a vacuum bag")]].map(([k, t]) =>
       `<button type="button" data-cadd="${k}">${contIco({ kind: k })}${esc(t)}</button>`).join("")}</div>
     ${list.length ? "" : `<p class="sub">${esc(L("You can add several, of different kinds."))}</p>`}
+    ${amsBeads()}
     ${(plan.put || []).length ? `<div class="contplan"><b>${L("Should go in first")}</b><span class="sub">${esc(L("Opened spools that suffer most from moisture and are rarely used. If one is already in there, tap “It’s inside”."))}</span>
       ${plan.put.map((sp) => `<div class="controw"><span>${name(sp)}</span><button type="button" class="small" data-cput="${sp.id}">${L("It’s inside")}</button></div>`).join("")}${plan.put.length > 1 ? `<div class="actions"><button type="button" class="small" id="contall">${L("All inside")}</button></div>` : ""}</div>` : ""}
     ${(plan.swap || []).length ? `<div class="contplan"><b>${L("Better swap")}</b><span class="sub">${esc(L("All full: the first one needs it more than the second one inside."))}</span>
@@ -178,6 +192,8 @@ function drawConts() {
   }));
   box.querySelectorAll("[data-cadd]").forEach((b) => (b.onclick = () =>
     save([...cur(), { kind: b.dataset.cadd, name: "", count: 1, per: 1, desiccant: b.dataset.cadd !== "vacuum", check_weeks: 0 }])));
+  box.querySelectorAll("[data-bead]").forEach((el) => (el.onchange = () => { el.blur(); beadSave(el.dataset.bead, +el.value, SET().ams_desiccant?.[el.dataset.bead]?.at || isoDay(new Date())); }));
+  box.querySelectorAll("[data-beadok]").forEach((b) => (b.onclick = () => beadSave(b.dataset.beadok, SET().ams_desiccant[b.dataset.beadok].weeks, isoDay(new Date()))));
   box.querySelectorAll("[data-cchk]").forEach((b) => (b.onclick = async () => {
     try { await api(`api/containers/${b.dataset.cchk}/checked`, { method: "POST" }); overview.settings = await api("api/settings"); drawConts(); toast(L("Saved")); }
     catch (e) { toast(e.message); }

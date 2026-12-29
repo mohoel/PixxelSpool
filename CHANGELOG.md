@@ -114,6 +114,8 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Failed prints:** a print cancelled before anything was printed no longer counts as a failed one. It stays in the history.
 - **Medal "First spaghetti":** it now needs a print that really went wrong. Cancelling one yourself is not enough.
 - **Damaged database:** after a power cut, for example, PixxelSpool now offers the newest healthy backup with its date, also when it could not start any more. Nothing is restored without your yes.
+- **Desiccant in the AMS:** PixxelSpool now reminds you to check it as well, per printer and every few weeks (Options › Storage › Cans and boxes). The reminder can also come as a push message. Wish of @mohoel.
+- **Dry the filament:** where a spool takes up moisture only half as fast, its card now names twice the days left.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

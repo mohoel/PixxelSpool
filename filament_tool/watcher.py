@@ -1367,13 +1367,15 @@ class Watcher(threading.Thread):
             low = shoplist.shopping(conn, st)["low"]
             dry = drying.drying(conn, st)
         new = False
-        # E: check the desiccant of cans and boxes every x weeks (only in the bell and under Today, never as push)
-        for c in st.get("containers") or []:
-            if c.get("check_weeks"):
-                last = c.get("checked_at") or ""
-                due = not last or (date.today() - date.fromisoformat(last)).days >= c["check_weeks"] * 7
-                if due:
-                    new |= notices.add("care", f"desiccant:{c['id']}:{last}", "Check the desiccant: {0}", [c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can")], "info", "opt:contstool")
+        # E: check the desiccant of cans, boxes and the AMS every x weeks (as a push only when chosen, and not at night)
+        waits = [(c["id"], c["check_weeks"], c.get("checked_at") or "", "Check the desiccant: {0}", c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can"))
+                 for c in st.get("containers") or [] if c.get("check_weeks") and c.get("desiccant")]
+        waits += [(pid, d["weeks"], d["at"], "Check the desiccant in the AMS: {0}", bambu.name_of(pid)) for pid, d in (st.get("ams_desiccant") or {}).items()]
+        due = [w for w in waits if not w[2] or (date.today() - date.fromisoformat(w[2])).days >= w[1] * 7]
+        notices.hide_done("desiccant:", {f"desiccant:{i}:{last}" for i, _, last, _, _ in due})      # checked since
+        if datetime.now().hour >= MORNING:
+            for i, _, last, tpl, name in due:
+                new |= notices.add("care", f"desiccant:{i}:{last}", tpl, [name], "info", "opt:contstool")
         notices.hide_done("low:", {f"low:{sp['id']}" for sp in low})        # there is a spare now, or it is used up
         for sp in low:
             new |= notices.add("stock", f"low:{sp['id']}", "Spool almost empty: {0} ({1} %), no spare in storage",

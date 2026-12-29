@@ -12,6 +12,7 @@ import re
 import sqlite3
 import threading
 import time
+from datetime import date
 from typing import Optional
 
 from . import __version__, db, jsonfile
@@ -82,6 +83,7 @@ DEFAULTS = {
     "ha_extra": [],           # entities that are off unless switched on here (keys of HA_EXTRA)
     "plugs": {},              # a plug of Home Assistant per printer: {printer id: "switch.…"}
     "meters": {},             # its energy sensor per printer, for the electricity of the prints: {printer id: "sensor.…"}
+    "ams_desiccant": {},      # remind of the desiccant in the AMS of a printer: {"printer id": {"weeks": 4, "at": "2026-12-29" (last checked)}}
     "ams_meters": {},         # the one of an AMS with a power supply of its own, for drying (amsdry.py): {"printer id:unit": "sensor.…"}
     "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
     "price_hour": None,       # what others pay per print hour, on top of filament and electricity (prices.py). None: not used yet
@@ -537,7 +539,7 @@ def _load() -> dict:
     if "news_seen" not in data and isinstance(data.get("new_models_seen"), list):
         data = {**data, "news_seen": [f"model-{m}" for m in data["new_models_seen"]]}     # its own list before 1.4.0-beta.1
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters", "ams_meters", "plate_ok") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters", "ams_meters", "ams_desiccant", "plate_ok") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -964,12 +966,19 @@ def simple(patch: dict) -> dict:
     return out
 
 
+def _is_day(v) -> bool:
+    try:
+        return bool(date.fromisoformat(v))
+    except (TypeError, ValueError):
+        return False
+
+
 def _into(cur: dict, change) -> dict:
     """{"plugs": {"p1": "switch.a1"}}: only these entries of a group, None takes one out. The others stay as they are now (another
     device may have chosen one at the same moment)."""
     out = {}
     for key, new in change.items() if isinstance(change, dict) else ():
-        if key in ("today", "climate", "plugs", "meters", "ams_meters", "room") and isinstance(new, dict):
+        if key in ("today", "climate", "plugs", "meters", "ams_meters", "ams_desiccant", "room") and isinstance(new, dict):
             out[key] = {k: v for k, v in {**(cur.get(key) or {}), **new}.items() if v is not None}
     return out
 
@@ -1032,6 +1041,9 @@ def save(patch: dict) -> dict:
         if isinstance(patch.get("ams_meters"), dict):
             cur["ams_meters"] = {str(k)[:20]: v for k, v in patch["ams_meters"].items()
                                  if re.fullmatch(r"p\d{1,3}:\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"sensor\.[\w.]{1,120}", v)}
+        if isinstance(patch.get("ams_desiccant"), dict):
+            cur["ams_desiccant"] = {str(k): {"weeks": min(52, max(1, int(v["weeks"]))), "at": str(v["at"])} for k, v in patch["ams_desiccant"].items()
+                                    if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, dict) and str(v.get("weeks")).isdigit() and int(v["weeks"]) and _is_day(v.get("at"))}
         if "kwh_price" in patch:
             from .brands import InventoryError
             try:

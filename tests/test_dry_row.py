@@ -50,4 +50,25 @@ ok("every reason has its words", reasons - {"dryer", "open"} <= set(words), (rea
 for lang in ("de", "es", "fr", "nl"):
     t = json.loads((ROOT / f"locales/{lang}.json").read_text(encoding="utf-8"))
     ok(f"{lang}: all said", all(t.get(x) for x in [*words.values(), "Dry the filament", "Being dried right now", "Not needed, stored dry"]))
+ok("at half the speed twice the days are left", 'n = left > 0 && d.rate ? Math.ceil(left / d.rate) : left' in js)
+
+# ------------------------------------------------------------ the desiccant in the AMS (wish of mohoel)
+from filament_tool import notices, push, watcher  # noqa: E402
+w = watcher.Watcher(lambda: {}, lambda p: p, lambda: None, lambda p: {}, lambda: None, lambda: None)
+watcher.MORNING = 0
+put = lambda d: c.request("PUT", "/api/settings", {"into": {"ams_desiccant": {"p1": d}}}).json().get("ams_desiccant")
+bell = lambda: [x["title"] for x in notices.listing()["items"] if x["key"].startswith("desiccant:")]
+ok("kept, only what makes sense", put({"weeks": 2, "at": today}) == {"p1": {"weeks": 2, "at": today}} and put({"weeks": 2, "at": "soon"}) == {})
+put({"weeks": 2, "at": (date.today() - timedelta(days=13)).isoformat()})
+w._stock()
+ok("not before its time", bell() == [])
+put({"weeks": 2, "at": (date.today() - timedelta(days=14)).isoformat()})
+w._stock(); w._stock()
+ok("then once", bell() == ["Check the desiccant in the AMS: {0}"], bell())
+put({"weeks": 2, "at": today})
+w._stock()
+ok("checked: gone from the bell", bell() == [], bell())
+put(None)
+ok("switched off", settings.load()["ams_desiccant"] == {})
+ok("as a push only when chosen", "care" in push.KINDS and "care" not in push.kinds())
 done()
