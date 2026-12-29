@@ -168,7 +168,7 @@ with zipfile.ZipFile(out, "w") as z:
     for n in src.namelist():
         z.writestr("pixxelspool-backup/" + n, src.read(n))
         z.writestr("__MACOSX/pixxelspool-backup/._" + n, b"x")
-r = c.post("/api/backup/restore", content=out.getvalue(), headers={"Content-Type": "application/zip"})
+r = c.post("/api/backup/restore", data=out.getvalue(), headers={"Content-Type": "application/zip"})
 ok("a backup in a folder is restored", r.status_code == 200, r.text)
 
 # ---- a printer gets another name: its prints, dryings and the hours of its parts go along
