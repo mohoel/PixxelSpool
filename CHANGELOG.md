@@ -49,7 +49,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Faster:** you notice it on slow devices and with a large storage.
 
 ### Fixed
-- **The plug of a printer:** after a tap its button could jump back, so that the next tap switched the wrong way. A printer you switch off is shown as off right away, no longer half a minute later, and one you switch on is found sooner. Choosing a plug under Options › Home Assistant no longer switches it.
+- **The plug of a printer:** after a tap its button could jump back, so that the next tap switched the wrong way. A printer you switch off is shown as offline right away, no longer half a minute later, and one you switch on says “Starting …” until it is there. While it prints or installs its firmware, the button is gone. Choosing a plug under Options › Home Assistant no longer switches it.
 - **Damaged database:** after a power cut, for example, PixxelSpool now offers the newest healthy backup, also when it could not start any more. Nothing is restored without your yes.
 - **The right color, the right filament:** some prints could start with the wrong spool.
   - When the filament you chose is not loaded, the print no longer uses the color of the file.

@@ -27,7 +27,7 @@ function srRing(p) {
   const level = p.connected ? pcls(p) : "", loud = p.connected && loudMsgs(p).length ? msgCls(p) : "";
   const pic = done ? SR_ICO.done : failed ? SR_ICO.bad : runs && p.state === "pause" ? SR_ICO.pause : runs ? srNum(n)
     : p.image ? `<img src="api/printer/${encodeURIComponent(p.id)}/image?v=${p.image}" alt="">` : SR_ICO.printer;
-  return `<span class="srring${done ? " done" : ""}${level === "bad" || level === "warn" ? " " + level : ""}${p.connected ? "" : " off"}"><svg class="srarc" viewBox="0 0 40 40" aria-hidden="true"><circle class="srtr" cx="20" cy="20" r="18"/>
+  return `<span class="srring${done ? " done" : ""}${level === "bad" || level === "warn" ? " " + level : ""}${p.starting ? " boots" : p.connected ? "" : " off"}"><svg class="srarc" viewBox="0 0 40 40" aria-hidden="true"><circle class="srtr" cx="20" cy="20" r="18"/>
     <circle class="srar" cx="20" cy="20" r="18" pathLength="100" style="stroke-dashoffset:${100 - n};opacity:${n ? 1 : 0}"/></svg><span class="srin">${pic}</span>${loud === "bad" || loud === "warn" ? `<i class="srbadge ${loud}"></i>` : ""}</span>`;
 }
 // what stands below its name and is read out
@@ -89,7 +89,7 @@ const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).filter((m) => !srFailed(p
 // full: all details, the printer card itself stands between the head and the buttons
 function scPrinter(p, full) {
   const units = srUnits(p), heat = (p.ctl?.heat?.length ? p.ctl.heat : p.temps || []).filter((h) => h.cur != null);
-  const seen = !p.connected && p.offline && p.seen ? ` · ${L("last seen {0}", seenAt(p.seen))}` : "", can = lanCtl(p.id) && p.ctl;
+  const seen = !p.connected && p.offline && p.seen && !p.starting ? ` · ${L("last seen {0}", seenAt(p.seen))}` : "", can = lanCtl(p.id) && p.ctl;
   const body = `<div class="scmid">${scMsgs(p)}${scJob(p)}${units.length ? `<div class="scunits">${units.map((u) => scUnit(p, u, units)).join("")}</div>` : ""}
     ${heat.length ? `<div class="sctemps">${heat.map((h) => `<span>${esc(tr(h.label))}<b>${Math.round(tconv(h.cur))}°</b></span>`).join("")}</div>` : ""}</div>`;
   const acts = [can && `<button type="button" data-pctlmore="${esc(p.id)}">${esc(L("Control"))}</button>`, p.connected && `<button type="button" data-scfull>${esc(L(full ? "Less" : "All details"))}</button>`].filter(Boolean);

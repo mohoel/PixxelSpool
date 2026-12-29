@@ -422,9 +422,10 @@ def _num(states_by_id: dict, entity: str, kind: str) -> Optional[float]:
 class HAThread(threading.Thread):
     """Polls Home Assistant and keeps the current cabinet values; stores a reading every 10 minutes."""
 
-    def __init__(self, on_change: Callable[[dict], None]):
+    def __init__(self, on_change: Callable[[dict], None], on_power: Optional[Callable[[str, bool], None]] = None):
         super().__init__(daemon=True, name="homeassistant")
         self.on_change = on_change
+        self.on_power: Callable = on_power or (lambda pid, on: None)      # the plug of a printer was switched elsewhere
         self.state = {"status": "off", "detail": "not set up (optional)", "climate": {}, "sensors": [], "room": {},
                       "switches": [], "plugs": {}}
         self._wake = threading.Event()
@@ -449,6 +450,13 @@ class HAThread(threading.Thread):
             want, until = self._switched.get(p["entity"], ("", 0))
             out[pid] = {**p, "state": want} if want and p["state"] in ("on", "off") and time.monotonic() < until else p
         return out
+
+    def _power(self, was: dict) -> None:
+        """Tell the printers whose plug was switched elsewhere (in Home Assistant, by an automation, on the plug itself)."""
+        for pid, p in self.state["plugs"].items():
+            old = was.get(pid) or {}
+            if old.get("entity") == p["entity"] and {old.get("state"), p["state"]} == {"on", "off"}:
+                self.on_power(pid, p["state"] == "on")
 
     def _settle(self, by_id: dict) -> None:
         """Forget the plugs that Home Assistant reports as asked for, and those that did not do it in time."""
@@ -483,11 +491,13 @@ class HAThread(threading.Thread):
                             climate[key] = {"temp": t, "hum": h, "max_hum": c.get("max_hum", 50)}
                     sens = sensors(states)
                     self._settle(by_id)
+                    was = self.state.get("plugs") or {}
                     self._heard = time.monotonic()
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
                                       plugs=self._awaited(plugs(by_id, st.get("plugs") or {})), meters=energy.meters(states),
                                       energy={k: energy.kwh(by_id.get(v)) for k, v in {**(st.get("meters") or {}), **(st.get("ams_meters") or {})}.items()})
+                    self._power(was)
                     seen = (len(sens), repr(climate))     # #184: only when something changed, not every 30 s
                     if seen != getattr(self, "_logged", None):
                         self._logged = seen

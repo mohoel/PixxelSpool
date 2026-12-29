@@ -40,6 +40,22 @@ ha.switched("switch.a", True)
 is_["switch.a"] = "unavailable"
 ok("not reachable is said at once", look()[0] == "unavailable")
 
+told = []
+ha.on_power = lambda pid, on: told.append((pid, on))
+settings.save({"plugs": {"p1": "switch.a", "p2": "switch.b"}})
+plug = lambda **k: {p: {"entity": f"switch.{p}", "state": s} for p, s in k.items()}
+for was, is_now, want, name in ((plug(a="on", b="on"), plug(a="off", b="on"), [("a", False)], "switched off in Home Assistant: the printer is told"),
+                                (plug(a="off"), plug(a="on"), [("a", True)], "switched on there: too"),
+                                (plug(a="unavailable"), plug(a="on"), [], "it answers again: that is not switching"), ({}, plug(a="off"), [], "the first look: neither"),
+                                ({"a": {"entity": "switch.x", "state": "on"}}, plug(a="off"), [], "another plug was chosen: neither")):
+    told.clear()
+    ha.state["plugs"] = is_now
+    ha._power(was)
+    ok(name, told == want, told)
+
+card = (ROOT / "filament_tool" / "static" / "js" / "printercard.js").read_text(encoding="utf-8")
+ok("no button while it prints or installs its firmware", "const pg = p.connected && PACTIVE.includes(p.state) || fwRuns(p) ? null : p.plug" in card)
+
 static = ROOT / "filament_tool" / "static"
 files = {f.name: f.read_text(encoding="utf-8") for f in [static / "index.html", *static.glob("js/*.js")]}
 code = {n: re.sub(r"(?m)//.*$|/\*.*?\*/", "", s) for n, s in files.items()}

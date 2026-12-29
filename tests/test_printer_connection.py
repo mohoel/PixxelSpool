@@ -177,15 +177,27 @@ def gone():
 
 
 def plug():
-    """Its plug is switched from here: gone after two seconds, not after half a minute, and back soon once it is on."""
+    """Its plug is switched: off at once, not after half a minute, and on says that it starts until it answers."""
     ok("there", until(lambda: th.state["status"] == "connected" and th._mqtt and not th._reload.is_set(), 20))
-    t0 = time.time()
+    t0, n = time.time(), len(conns)
     th.power(False)
-    ok("off: gone at once", until(lambda: th.state["status"] == "error" and th.state["offline"], 6) and time.time() - t0 < 5, th.state)
-    n = len(conns)
+    ok("off: shown at once", th.state["status"] == "error" and th.state["offline"] and th.state["seen"] and time.time() - t0 < .5, th.state)
+    ok("and the connection is given up", until(lambda: not th._mqtt, 4) and th.state["offline"], th.state)
+    now_, bambu._client = bambu._client, lambda *a: (_ for _ in ()).throw(bambu.Offline("Printer not reachable"))
     th.power(True)
-    ok("on: tried at once", until(lambda: len(conns) > n and th.state["status"] == "connected", 6), th.state)
-    ok("and nothing is left of it", until(lambda: (th._cut, th._boot) == (0, 0), 3), (th._cut, th._boot))
+    ok("on: it starts", th.state.get("starting") and th.state["status"] != "connected", th.state)
+    time.sleep(3.5)
+    ok("still, while it does not answer", th.state.get("starting"), th.state)
+    bambu._client = now_
+    ok("it answers: connected, tried again soon", until(lambda: len(conns) > n and th.state["status"] == "connected", 6), th.state)
+    ok("and starts no more", "starting" not in th.state and until(lambda: not th._boot, 3), (th.state, th._boot))
+    th.power(True)
+    ok("on while it is there: nothing to start", "starting" not in th.state, th.state)
+    th.power(False)
+    until(lambda: not th._mqtt, 4)
+    bambu._client, bambu.BOOT_S = lambda *a: (_ for _ in ()).throw(bambu.Offline("Printer not reachable")), 1
+    th.power(True)
+    ok("it never comes: not reachable", until(lambda: "starting" not in th.state, 8) and th.state["offline"], th.state)
 
 
 for f in (other, alive, hangs, gone, plug):

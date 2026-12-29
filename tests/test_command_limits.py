@@ -47,6 +47,8 @@ ok("plug: asks first, a print is being sent", said(control.printer_plug, on=Fals
 ok("plug: on needs no question", said(control.printer_plug, on=True) == "" and switched == [True], switched)
 ok("plug: off after a yes", said(control.printer_plug, on=False, force=True) == "" and switched == [True, False], switched)
 printfiles.reprinting.clear()
+ok("... and it is shown as off", t.state["status"] == "error" and t.state["offline"], t.state)
+t, sent = printer("A1", a1())
 ok("plug: off while it stands idle", said(control.printer_plug, on=False) == "" and switched == [True, False, False], switched)
 
 # ------------------------------------------------------------ temperatures: what the model can do

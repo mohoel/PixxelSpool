@@ -34,8 +34,7 @@ PUSHALL = {"pushing": {"sequence_id": "0", "command": "pushall", "version": 1, "
 VERSION = {"info": {"sequence_id": "0", "command": "get_version"}}        # asks for the firmware (firmware.py), changes nothing
 REPORT_MAX = 2 * 1024 * 1024      # bytes of one message of a printer, and of all it has said together (a full report has some 20 KB)
 PUSHALL_EVERY = 300   # seconds: request the full state every now and then
-CUT_S = 2               # so long after its plug was switched off a printer is gone
-BOOT_S = 120            # and so long after it was switched on it may take to answer
+BOOT_S = 180            # so long after its plug was switched on a printer may take to answer
 
 
 # ---------------------------------------------------------------- configuration
@@ -1594,6 +1593,10 @@ SENT_FOR = 900      # seconds: a print of the name sent last that begins later c
 MOVE_WAIT = 1.0   # seconds to wait for a refusal of a move or of homing (they are not answered otherwise)
 
 
+def _lost() -> "Offline":
+    return Offline("Connection to the printer lost (switched off?)")
+
+
 class BambuThread(threading.Thread):
     """Keeps the connection, merges the state and reports changes (on_change)."""
 
@@ -1604,7 +1607,7 @@ class BambuThread(threading.Thread):
         self._stop = False
         self.state = {"status": "off", "detail": "not set up (optional)"}
         self.raw: dict = {}
-        self._cut = self._boot = 0.0        # its plug was switched from here: gone from then on, or starting until then (power)
+        self._cut, self._boot = False, 0.0  # its plug was switched: off, or on and starting until then (power)
         self._reload = threading.Event()
         self._lock = threading.Lock()
         self._ams_lock = threading.Lock()       # one change of the AMS settings after the other: see "ams_option"
@@ -2183,14 +2186,23 @@ class BambuThread(threading.Thread):
         self._reload.set()
 
     def power(self, on: bool) -> None:
-        """Its plug was switched from here. Off: the connection would hang on for half a minute, with the printer shown as ready. It is
-        given up at once, and a printer that is still there (another plug) is back with the next try. On: tried again often until it is up."""
-        if on:      # a cut still to come stays: off and on again within a moment ends the old connection as well
+        """Its plug was switched. Off: shown as off at once; by itself the connection hangs on for half a minute, with the printer
+        shown as ready. It is given up, and a printer that is there all the same (another plug) is back with one of the next tries.
+        On: it says that it starts and is tried again often until it answers."""
+        if on:
             self._boot = time.time() + BOOT_S
-        else:
-            self._cut, self._boot = time.time() + CUT_S, 0.0
-        if on and self.state.get("status") != "connected":
-            self.reload()
+            if self.state.get("status") != "connected":
+                self.state["starting"] = True
+                self.on_change({"status": "starting"})
+                self.reload()
+            return
+        self._cut, self._boot = True, 0.0
+        had = self.state.pop("starting", None)
+        if self.state.get("status") == "connected":
+            _seen_save(self.pid)
+            self._status("error", str(_lost()), True)
+        elif had:
+            self.on_change({"status": "off"})
 
     def stop(self) -> None:
         """End the thread (printer removed)."""
@@ -2222,12 +2234,15 @@ class BambuThread(threading.Thread):
                 if (self.state.get("status"), self.state.get("detail")) != ("error", str(e)[:200]):
                     log.warning("Bambu: %s", e)      # a printer that is off: once, not every 15 seconds
                 self._status("error", str(e)[:200], isinstance(e, Offline))
+            if self.state.get("starting") and time.time() >= self._boot:
+                self.state.pop("starting", None)        # it does not come: not reachable
+                self.on_change({"status": "error"})
             if self._reload.wait(3 if time.time() < self._boot else 15):
                 continue
 
     def _session(self, cfg: dict) -> None:
         serial = cfg["serial"]
-        self.fresh = False
+        self.fresh = self._cut = False
         if isinstance(self.raw.get("print"), dict):
             self.raw["print"].pop("upgrade_state", None)       # an update from before the connection was lost: it says so again when it still runs
         if self._serial and serial != self._serial:
@@ -2295,16 +2310,18 @@ class BambuThread(threading.Thread):
             if not connected.wait(15):
                 raise ValueError(fail.get("msg") or "No response from the printer")
             self._mqtt, self._serial = c, serial
+            if self._cut:       # switched off meanwhile
+                raise _lost()
+            self.state.pop("starting", None)
             self.state.pop("locked", None)      # developer mode may be on by now: the next command tells
             self._status("connected", f"{cfg['ip']}")
             _seen_save(self.pid)
             last_push = noted = time.time()
-            self._boot, self._cut = 0.0, self._cut if self._cut > time.time() else 0.0      # one long past was for the time before
+            self._boot = 0.0
             while not lost.is_set() and not self._reload.is_set() and not self._stop:
                 time.sleep(1)
-                if self._cut and time.time() >= self._cut:
-                    self._cut = 0.0
-                    raise Offline("Connection to the printer lost (switched off?)")
+                if self._cut:
+                    raise _lost()
                 due = [x for x in self._soon if x <= time.time()]
                 if due or time.time() - last_push > PUSHALL_EVERY:
                     self._soon = [x for x in self._soon if x > time.time()]
@@ -2317,7 +2334,7 @@ class BambuThread(threading.Thread):
             if fail:
                 raise ValueError(fail["msg"])
             if lost.is_set():
-                raise Offline("Connection to the printer lost (switched off?)")
+                raise _lost()
         finally:
             self._mqtt = None
             self.fresh = False

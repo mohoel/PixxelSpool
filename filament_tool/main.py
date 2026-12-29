@@ -72,7 +72,7 @@ def begin() -> None:
     if not MOCK:
         live.reader = ReaderThread(scans.on_tag, scans.on_status, settings.load, quiet_missing=host.HAAPP)
         live.reader.start()
-    live.ha = HAThread(lambda res: broadcast({"type": "changed"}))
+    live.ha = HAThread(lambda res: broadcast({"type": "changed"}), lambda pid, on: pid in printers and printers[pid].power(on))
     live.ha.start()
     live.watch = watcher.Watcher(lambda: dict(printers), printer_label, lambda: live.ha, ams.job_view,
                                  lambda: broadcast({"type": "notices", **notices.unread()}),

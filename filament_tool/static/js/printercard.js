@@ -209,13 +209,13 @@ async function pickPrinterPic(p) {
   inp.click();
 }
 // what it is doing, in words
-const printerState = (p) => fwRuns(p) ? fwSay(p) : !p.connected ? p.status === "off" ? tr(p.detail || "off") : bbState({ on: true, state: p }).t
+const printerState = (p) => fwRuns(p) ? fwSay(p) : !p.connected && p.plug?.state === "off" ? L("Offline") : !p.connected ? p.status === "off" ? tr(p.detail || "off") : bbState({ on: true, state: p }).t
   : p.job_done_old && !p.feeding && (p.state === "finish" || p.state === "failed") ? L("Ready") : p.state === "failed" && p.over?.reason === "fine" ? L("Cancelled") : tr(p.state_text);      // hidden: the printer is just ready
-// its plug in Home Assistant and its light (not while it prints: no switching off by accident)
+// its plug in Home Assistant and its light (not while it prints or installs its firmware: no switching off by accident)
 function printerSwitches(p, lamp = true) {
   const light = p.connected && p.light && lamp && !PACTIVE.includes(p.state)
     ? `<button type="button" class="plight ${p.light === "on" ? "on" : ""}" data-light="${esc(p.id)}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}<span class="vh">${L("Lamp")}</span></button>` : "";
-  const pg = p.plug, on = pg?.state === "on", off = !pg || pg.state === "unavailable";
+  const pg = p.connected && PACTIVE.includes(p.state) || fwRuns(p) ? null : p.plug, on = pg?.state === "on", off = !pg || pg.state === "unavailable";
   return (pg ? `<button type="button" class="plight pplug ${on ? "on" : ""}" data-plug="${esc(p.id)}"${off ? " disabled" : ""} title="${esc(off ? L("Plug not reachable") : L(on ? "Switch plug off" : "Switch plug on"))} · ${esc(pg.name)}" aria-pressed="${on}">${PLUG_SVG}<span class="vh">${L("Plug")}</span></button>` : "") + light;
 }
 document.addEventListener("click", async (e) => {
@@ -229,7 +229,10 @@ document.addEventListener("click", async (e) => {
     return;
   }
   // the printer's plug in Home Assistant (Options › Home Assistant); off while it prints only after asking
-  const on = p.plug?.state !== "on", send = (force) => api("api/printer/plug", { method: "POST", body: { printer: p.id, on, force } });
+  // shown at once: the button as it will be, the printer off or starting. Not for one that may be printing: there the server asks first
+  const was = { ...p, plug: { ...p.plug } }, on = p.plug?.state !== "on", back = () => { Object.assign(p, was); drawPrinter(); };
+  if (on || p.connected && !PACTIVE.includes(p.state)) { p.plug = { ...p.plug, state: on ? "on" : "off" }; if (on) p.starting = !p.connected; else Object.assign(p, { connected: false, offline: true, starting: false, seen: Date.now() / 1000 }); drawPrinter(); }
+  const send = (force) => api("api/printer/plug", { method: "POST", body: { printer: p.id, on, force } });
   try {
     // the server knows whether it prints: only then it asks back, and off goes through after a yes
     await send(false).catch(async (err) => {
@@ -241,8 +244,8 @@ document.addEventListener("click", async (e) => {
       if (!await ask(q, { warn: true, title: L("Switch plug off"), ok: L("Switch off") })) throw null;
       return send(true);
     });
-    p.plug.state = on ? "on" : "off"; drawPrinter(); setTimeout(loadPrinter, 3000);
-  } catch (err) { if (err) toast(err.message); } finally { b.disabled = false; }
+    loadPrinter(); setTimeout(loadPrinter, 3000);
+  } catch (err) { back(); if (err) toast(err.message); } finally { b.disabled = false; }
 });
 function drawPrinter() {
   const el = $("#printer"), list = printersShown(), multi = (printerData?.printers || []).length > 1, dense = list.length > 3;
@@ -260,7 +263,7 @@ function drawPrinter() {
   patchHtml(el, list.map((p) => {
     const isOpen = open && p.id === open.id;
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
-    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(printerState(p))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(printerState(p))}</span>${p.offline && p.seen ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
+    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(printerState(p))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${p.starting ? `<i class="spin" aria-hidden="true"></i> ` : ""}${esc(printerState(p))}</span>${p.offline && p.seen && !p.starting ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
     return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}"${el._glide?.style(p.id) ? ` style="${el._glide.style(p.id)}"` : ""}>
       <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b${p.connected ? " " + KEYS : ""}>${title}</b><div>${pill}</div></div>${printerSwitches(p, isOpen || !multi)}${p.connected ? `<span class="chev" aria-hidden="true">›</span>` : ""}</div>
       ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : dense ? pmini(p, true) + pdots(p) : pmini(p) + pams(p, false)}</div>`;

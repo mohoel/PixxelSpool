@@ -376,7 +376,7 @@ def bambu_config_get():
     cfg = bambu.public_config()
     for p in cfg["printers"]:
         st = printers[p["id"]].state if p["id"] in printers else {}
-        p["state"] = {k: v for k, v in st.items() if k in ("status", "detail", "offline", "seen")}
+        p["state"] = {k: v for k, v in st.items() if k in ("status", "detail", "offline", "seen", "starting")}
         t = printers.get(p["id"])
         p["firmware"] = firmware.check(t.snapshot(), p["model"]) if t else None
         if p["firmware"]:
@@ -579,7 +579,7 @@ UNCLEAR = "PixxelSpool does not understand what the printer reports"      # the 
 
 def _printer_card(pid: str, t) -> dict:
     head = {"id": pid, "printer_name": bambu.name_of(pid), "model": bambu.model_name(t._serial), "status": t.state.get("status", "off"), "detail": t.state.get("detail", ""),
-            "offline": bool(t.state.get("offline")), "seen": t.state.get("seen"),
+            "offline": bool(t.state.get("offline")), "starting": bool(t.state.get("starting")), "seen": t.state.get("seen"),
             "image": bambu.image_version(pid), "updating": firmware.run(pid, t)}
     plug = ((live.ha.state.get("plugs") if live.ha else None) or {}).get(pid)
     if plug:        # its plug in Home Assistant: switchable also while the printer is off

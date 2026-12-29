@@ -49,7 +49,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Schneller da:** Das merkst du auf langsamen Geräten und bei großem Lager.
 
 ### Behoben
-- **Steckdose eines Druckers:** Nach einem Tipp konnte ihr Knopf zurückspringen, und der nächste Tipp schaltete dann falsch herum. Ein ausgeschalteter Drucker steht jetzt gleich als aus da und nicht erst nach einer halben Minute, ein eingeschalteter wird schneller gefunden. Wenn du unter Optionen › Home Assistant eine Steckdose auswählst, schaltet sie nicht mehr.
+- **Steckdose eines Druckers:** Nach einem Tipp konnte ihr Knopf zurückspringen, und der nächste Tipp schaltete dann falsch herum. Ein ausgeschalteter Drucker steht jetzt sofort als offline da und nicht erst nach einer halben Minute, bei einem eingeschalteten steht „Startet …“, bis er da ist. Während er druckt oder seine Firmware installiert, ist der Knopf weg. Wenn du unter Optionen › Home Assistant eine Steckdose auswählst, schaltet sie nicht mehr.
 - **Beschädigte Datenbank:** Etwa nach einem Stromausfall bietet PixxelSpool jetzt die neueste heile Sicherung an, auch wenn es sonst gar nicht mehr starten könnte. Ohne dein Ja wird nichts eingespielt.
 - **Richtige Farbe, richtiges Filament:** Einige Drucke konnten mit der falschen Rolle starten.
   - Ist das gewählte Filament nicht eingelegt, wird nicht mehr in der Farbe der Datei gedruckt.
