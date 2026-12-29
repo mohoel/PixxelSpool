@@ -189,7 +189,7 @@ async function printAgain(sha, pre = {}) {
     if (prn()?.slots.some((s) => offSide(fe, s) && sameType(fe.type, s.type) && dist(fe.color, s.color) <= RP_TOL)) return `<p class="rphint warnc"><span>${inIcon("alert")} ${esc(L("The filament is at the other nozzle"))}</span></p>`;
     const step = toLoad() && load.steps.find((x) => x.id === fe.id && !(x.spool.here && x.out === null && trayOf(x.gid)?.spool?.id === x.spool.id));      // it is put in next: said without a warning
     if (step) return `<p class="sub rphint">${esc(step.spool.ams_slot || step.spool.slot_id ? L("From {0} into {1}", step.spool.ams_slot ? amsWhere(step.spool) : L("Slot {0}", unbroken(step.spool.slot_id)), traySlot(trayOf(step.gid)?.name, st.printer)) : L("Not in the AMS"))}</p>`;
-    const lt = st.last[fe.id], sp = inStore(fe, lt), ts = (overview?.ams || []).filter((t) => t.printer === st.printer), bare = ts.length > 0 && ts.every(isExt);      // no AMS: only the spool beside it
+    const lt = st.last[fe.id], sp = inStore(fe, lt), ts = (overview?.ams || []).filter((t) => t.printer === st.printer), bare = ts.length === 1 && isExt(ts[0]);      // no AMS: only the spool beside it
     if (bare && (pl()?.filaments || []).length > 1) return `<p class="rphint warnc"><span>${inIcon("alert")} ${esc(L("This print needs several filaments, without an AMS only one is possible."))}</span></p>`;
     if (bare) return `<p class="rphint warnc"><span>${inIcon("alert")} ${esc(L("Not on the printer"))}${!sp ? ` · ${esc(L("Not in stock."))}` : sp.slot_id ? ` · ${esc(L("Slot {0}", unbroken(sp.slot_id)))}` : ""}</span></p>`;
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);

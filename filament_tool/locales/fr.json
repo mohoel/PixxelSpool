@@ -5695,6 +5695,7 @@
  "It ticks itself off as soon as the printer recognizes it.": "Elle se coche toute seule dès que l’imprimante la reconnaît.",
  "The holder has no sensor: tap when it hangs there.": "Le support n’a pas de capteur : touche quand elle y est accrochée.",
  "The printer does not recognize this spool. Is it the right one?": "L’imprimante ne reconnaît pas cette bobine. Est-ce la bonne ?",
+ "The spool is in {0}. This print runs on {1}, so put it in there.": "La bobine est dans {0}. Cette impression se fait sur {1} : mets-la là-bas.",
  "Yes, take it over": "Oui, l’utiliser",
  "It makes room for {0}.": "Elle laisse la place à {0}.",
  "The print still needs this slot.": "L’impression a encore besoin de cet emplacement.",

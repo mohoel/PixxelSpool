@@ -465,8 +465,9 @@ def bambu_config_put(payload: dict = Body()):
                                  payload.get("serial"), payload.get("code"), test=not MOCK)
     except ValueError as e:
         raise logic.InventoryError(str(e))
-    if before:
-        spareparts.printer_renamed(before, bambu.name_of(res["id"]))
+    if before and was == (bambu.get(res["id"]) or {}).get("serial"):       # not when another printer was entered in its place
+        with db.session(write=True) as conn:
+            spareparts.printer_renamed(conn, before, bambu.name_of(res["id"]))
     if was and was != (bambu.get(res["id"]) or {}).get("serial"):       # another printer: its build plate was never said to be empty
         with db.session(write=True) as conn:
             printqueue.ensure(conn)

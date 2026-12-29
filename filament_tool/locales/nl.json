@@ -5695,6 +5695,7 @@
  "It ticks itself off as soon as the printer recognizes it.": "Hij vinkt zichzelf af zodra de printer hem herkent.",
  "The holder has no sensor: tap when it hangs there.": "De houder heeft geen sensor: tik als hij daar hangt.",
  "The printer does not recognize this spool. Is it the right one?": "De printer herkent deze spoel niet. Is het de juiste?",
+ "The spool is in {0}. This print runs on {1}, so put it in there.": "De spoel zit in {0}. Deze print draait op {1}, plaats hem daar.",
  "Yes, take it over": "Ja, overnemen",
  "It makes room for {0}.": "Hij maakt plaats voor {0}.",
  "The print still needs this slot.": "De print heeft deze plek nog nodig.",

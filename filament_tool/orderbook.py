@@ -725,6 +725,8 @@ def deleted(conn: sqlite3.Connection, rows: list) -> None:
     """Spools deleted: one that came in today and was never opened was stored by mistake, so its order waits for it again."""
     today = datetime.now().strftime("%Y-%m-%d")
     again = [r for r in rows if r.get("order_id") and not r.get("opened_at") and not r.get("not_ordered") and str(r.get("created_at") or "")[:10] == today]
+    past = {o.get("id") for o in settings.load().get("orders") or [] if o.get("imported")}       # read from an old invoice: nothing of it is on the way
+    again = [r for r in again if r["order_id"] not in past]
     if again:
         not_come(conn, again)
 

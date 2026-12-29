@@ -101,6 +101,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Drucker ohne AMS:** Bei einem Druck mit mehreren Filamenten steht jetzt, dass dort nur eines geht, statt dich zum AMS zu schicken.
 - **Datei mit mehreren Platten:** Solange die Druckdatei nicht lesbar ist, gelten nicht mehr die Mengen einer anderen Platte.
 - **Projekte:** „kunde müller“ wird kein zweites Projekt mehr neben „Kunde Müller“.
+- **Rollen einlegen mit mehreren Druckern:** Das Fenster nennt den Drucker, in den die Rolle soll. Landet sie im AMS eines anderen, sagt es das, statt wortlos zu warten.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

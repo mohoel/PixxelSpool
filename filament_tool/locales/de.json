@@ -5695,6 +5695,7 @@
  "It ticks itself off as soon as the printer recognizes it.": "Sie hakt sich selbst ab, sobald der Drucker sie erkennt.",
  "The holder has no sensor: tap when it hangs there.": "Der Halter hat keinen Sensor: Tippe, wenn sie dort hängt.",
  "The printer does not recognize this spool. Is it the right one?": "Der Drucker erkennt diese Rolle nicht. Ist es die richtige?",
+ "The spool is in {0}. This print runs on {1}, so put it in there.": "Die Rolle liegt in {0}. Dieser Druck läuft auf {1}, leg sie dort ein.",
  "Yes, take it over": "Ja, übernehmen",
  "It makes room for {0}.": "Sie macht Platz für {0}.",
  "The print still needs this slot.": "Der Druck braucht diesen Platz noch.",

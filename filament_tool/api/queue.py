@@ -257,7 +257,7 @@ def _lies(e: dict, pid: str, fils: list, slots: list) -> dict:
 def _no_ams(pid: str) -> bool:
     """The printer said what is connected to it, and it is no AMS: only the external spool."""
     ts = [str(x.get("name") or "") for x in ams.view(pid)]
-    return bool(ts) and not any(n.startswith("AMS ") for n in ts)
+    return len(ts) == 1 and not ts[0].startswith("AMS ")       # with two nozzles there are two holders
 
 
 def pick_slots(e: dict, pid: str) -> tuple:

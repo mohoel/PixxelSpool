@@ -85,6 +85,10 @@ const amsBadge = (sp) => /^AMS /.test(sp.ams_slot || "") ? T("inAms", amsWhere(s
 const traySlot = (name, pid) => /^External spool( 2)?$/.test(name || "") && (overview?.ams || []).filter((t) => t.printer === pid && isExt(t)).length > 1
   ? (name.length > 14 ? L("External spool right") : L("External spool left")) : tr(name);
 const trayWhere = (t) => (t?.printer_name ? `${t.printer_name} · ` : "") + traySlot(t?.name, t?.printer);
+// the name of a printer when there are several: "AMS 1 · Slot 1" is in each of them
+const prnName = (pid) => { const ps = overview?.printers || []; return (ps.length > 1 && ps.find((x) => x.id === pid)?.name) || ""; };
+// to be put into this printer, but it turned up in the AMS of another one
+const wrongPrn = (sp, pid) => sp?.ams_slot && (sp.printer_id || "p1") !== pid && prnName(pid) ? L("The spool is in {0}. This print runs on {1}, so put it in there.", amsWhere(sp), prnName(pid)) : "";
 function amsWhere(sp) {
   if (!sp?.ams_slot) return "";
   const ps = overview?.printers || [], p = ps.length > 1 && ps.find((x) => x.id === sp.printer_id);
@@ -826,7 +830,8 @@ async function askRefillAms() {
   if (refillAsking || amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
   if (busyForAsk()) { askSoon(askRefillAms, 3000); return; }
   // any refill in the AMS (also one marked as refill while it was already there) is asked about once
-  const sp = allSpools().find((x) => (x.refill_ask || x.is_refill) && x.ams_slot) || allSpools().find((x) => x.refill_ask && x.is_refill && x.status === "in_use");      // or taken out for a printer without one
+  const sp = allSpools().find((x) => (x.refill_ask || x.is_refill) && x.ams_slot) || ((overview?.ams || []).length && overview.ams.every(isExt)
+    ? allSpools().find((x) => x.refill_ask && x.is_refill && x.status === "in_use") : null);      // or taken out for a printer without one
   if (!sp) return;
   refillAsking = true;
   try {

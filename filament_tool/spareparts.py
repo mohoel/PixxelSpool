@@ -116,17 +116,23 @@ def mount_part(pid: str, printer: str, day: str = "", take: bool = True) -> dict
 
 
 @settings.changes
-def printer_renamed(old: str, new: str) -> None:
+def printer_renamed(conn: sqlite3.Connection, old: str, new: str) -> None:
     """The prints and dryings of a printer go along with its new name, else the history and the statistics show one printer as two;
     so do the parts mounted on it."""
     if not old or not new or old == new:
         return
-    with db.session(write=True) as conn:
-        for table in ("prints", "dryings"):
-            conn.execute(f"UPDATE {table} SET printer = ? WHERE printer = ?", (new, old))
     parts = part_list()
-    if any(m.get("printer") == old for x in parts for m in x.get("mounted") or []):
-        settings.save({"parts": [{**x, "mounted": [{**m, "printer": new} if m.get("printer") == old else m for m in x.get("mounted") or []]} for x in parts]})
+    mine = [m for x in parts for m in x.get("mounted") or [] if m.get("printer") == old]
+    for m in mine:       # renamed before 1.5.1: its prints from then still have the name of then
+        since = str(m.get("since") or "")
+        for w in m.get("was") or []:
+            if isinstance(w, dict):
+                conn.execute("UPDATE prints SET printer = ? WHERE printer = ? AND ts >= ? AND ts < ?", (old, w["name"], since, w["until"]))
+                since = max(since, w["until"])
+    for table in ("prints", "dryings"):
+        conn.execute(f"UPDATE {table} SET printer = ? WHERE printer = ?", (new, old))
+    if mine:
+        settings.save({"parts": [{**x, "mounted": [{k: v for k, v in {**m, "printer": new}.items() if k != "was"} if m.get("printer") == old else m for m in x.get("mounted") or []]} for x in parts]})
 
 
 @settings.changes

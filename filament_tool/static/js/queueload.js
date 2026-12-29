@@ -126,7 +126,7 @@ function loadUnits() {      // printer by printer, the ones at the left nozzle t
   for (const t of loadTrays()) if (!isExt(t) || goes.some((x) => loadGid(x) === loadGid(t))) { const k = `${t.printer} ${isExt(t) ? t.name : unitOf(t)}`; by.set(k, [...(by.get(k) || []), t]); }
   return [...by.values()].map((ts) => { const t = ts[0], ext = isExt(t), gids = ts.map(loadGid);
     return { p: c.pids.indexOf(t.printer), ext, open: ext || t.kind === "lite", side: goes.find((x) => gids.includes(loadGid(x)) && x.side)?.side || 0, slots: gids.map((gid) => ({ gid })),
-      name: [c.pids.length > 1 ? t.printer_name : "", ext ? traySlot(t.name, t.printer) : traySlot(t.name, t.printer).split(" · ")[0]].filter(Boolean).join(" · ") }; })
+      name: [c.pids.length > 1 ? t.printer_name : by.size === 1 ? prnName(t.printer) : "", ext ? traySlot(t.name, t.printer) : traySlot(t.name, t.printer).split(" · ")[0]].filter(Boolean).join(" · ") }; })
     .sort((a, b) => a.p - b.p || (a.side || 1.5) - (b.side || 1.5) || a.ext - b.ext);
 }
 const loadLook = (s, t) => s ? { key: "s" + s.id, dark: pageHeat(s), hex: colsOf(s)[0] || s.hex, hex2: colsOf(s)[1], fill: (restOf(s)?.pct ?? 100) / 100 } : { key: `t${t.printer}${t.entity}${t.color}${t.tray_uuid || ""}`, dark: pageHeat(t), hex: (t.color || "").slice(0, 7), fill: t.remain >= 0 ? t.remain / 100 : 1 };
@@ -174,12 +174,12 @@ const loadWay = (a, b, first) => `<div class="ldway">${a ? `<span${first ? ' cla
 const LOAD_TICK = '<svg class="ldtick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4.5 4.5L19 7.5"/></svg>';
 function loadCard(goes, open, x, what) {
   const c = loadWin, go = (act, label) => `<button type="button" class="ldgo" data-ld="${act}">${esc(label)}</button>`, at = (y) => { const t = loadTray(y); return t ? traySlot(t.name, t.printer) : tr(y.slot); }, of = (y) => (c.pids.length > 1 ? loadTray(y)?.printer_name || "" : "");
-  const shelf = (s) => (!s?.slot_id ? "" : c.win.box.clientWidth < 430 && LANG !== "de" ? unbroken(s.slot_id) : L("Slot {0}", unbroken(s.slot_id))), when = (y) => fmtTime(new Date(y.until));
+  const to = (y) => [prnName(y.printer), at(y)].filter(Boolean).join(" · "), shelf = (s) => (!s?.slot_id ? "" : c.win.box.clientWidth < 430 && LANG !== "de" ? unbroken(s.slot_id) : L("Slot {0}", unbroken(s.slot_id))), when = (y) => fmtTime(new Date(y.until));
   if (!open.length && !c.flash) {
     const back = c.outs.map(loadSpool).filter((s) => s && !s.ams_slot && !usedUp(s) && (s.needs_return || c.back.has(s.id))); c.back = new Set(back.map((s) => s.id));
     return `<h2>${esc(L("All loaded"))}</h2><p class="sub">${esc(loadFor(c.prints))}</p>${back.length ? `<div class="ldlist">${back.map((s) => `<button type="button" class="ldback${s.needs_return ? "" : " on"}" data-ldback="${s.id}"${s.needs_return ? "" : " disabled"}>${sw(s)}<span class="grow">${s.slot_id ? L("{0} goes back to {1}", esc(cname(s)), `<b>${esc(unbroken(s.slot_id))}</b>`) : esc(L("{0} goes back into the storage", cname(s)))}</span><i class="ldcheck" aria-hidden="true">${icoSvg("tick")}</i></button>`).join("")}</div>` : ""}${go("close", L("Done"))}`;
   }
-  if (!c.begun) return `<h2>${esc(loadTitle(open.length))}</h2><p class="sub">${esc(loadFor(c.prints))}</p><ul class="ldlist">${open.map((y) => { const s = loadSpool(y.spool), from = shelf(s); return `<li>${sw(s)}<span class="grow"><b>${esc(loadName(s))}</b><small>${esc(`${from ? from + " → " : ""}${[of(y), at(y)].filter(Boolean).join(" · ")}`)}</small>${loadInstead(y) ? `<small>${esc(loadInstead(y))}</small>` : ""}</span></li>`; }).join("")}</ul>${go("go", L("Let's go"))}`;
+  if (!c.begun) return `<h2>${esc(loadTitle(open.length))}</h2><p class="sub">${esc(loadFor(c.prints))}</p><ul class="ldlist">${open.map((y) => { const s = loadSpool(y.spool), from = shelf(s); return `<li>${sw(s)}<span class="grow"><b>${esc(loadName(s))}</b><small>${esc(`${from ? from + " → " : ""}${to(y)}`)}</small>${loadInstead(y) ? `<small>${esc(loadInstead(y))}</small>` : ""}</span></li>`; }).join("")}</ul>${go("go", L("Let's go"))}`;
   const s = loadSpool(x.spool), t = loadTray(x), over = goes.length > 1 ? `<div class="ldover">${esc([L("Spool {0} of {1}", goes.filter((y) => y.in && y.spool !== x.spool).length + 1, goes.length), of(x)].filter(Boolean).join(" · "))}</div>` : "", head = `${over}<h2>${esc(loadName(s))}</h2>${loadInstead(x) ? `<p class="sub" style="margin:-6px 0 14px">${esc(loadInstead(x))}</p>` : ""}`;
   if (c.flash) return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread done">${LOAD_TICK}<span>${esc(L("Recognized"))}</span></div>`;
   const later = open.some((y) => y.spool !== x.spool && loadStage(y) !== "busy") ? `<button type="button" class="ldlink" data-ld="later">${esc(L("Later"))}</button>` : "", say = (text) => `<p class="sub" role="status">${esc(c.note || text)}</p>`;
@@ -196,7 +196,8 @@ function loadCard(goes, open, x, what) {
   }
   if (what === "reading") return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread" role="status"><i class="ldspin"></i><span>${esc(L("The printer is reading the spool …"))}</span></div>`;
   if (what === "ask") return `${head}${loadWay("", at(x))}${say(L("The printer does not recognize this spool. Is it the right one?"))}${go("in", L("Yes, take it over"))}${later}`;
-  return `${head}${loadWay(shelf(s), at(x))}${say(t && isExt(t) ? L("The holder has no sensor: tap when it hangs there.") : L("It ticks itself off as soon as the printer recognizes it."))}${go("in", L("It is in"))}${later}`;
+  const wrong = wrongPrn(s, x.printer);
+  return `${head}${loadWay(s.ams_slot ? amsWhere(s) : shelf(s), to(x))}${wrong ? `<p class="ldwarn" role="alert">${inIcon("alert")} ${esc(wrong)}</p>` : say(t && isExt(t) ? L("The holder has no sensor: tap when it hangs there.") : L("It ticks itself off as soon as the printer recognizes it."))}${go("in", L("It is in"))}${later}`;
 }
 async function loadDraw() {
   const c = loadWin; if (!c?.win.box.isConnected) return;

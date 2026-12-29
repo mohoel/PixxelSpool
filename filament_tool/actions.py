@@ -174,6 +174,9 @@ def update_spool(conn: sqlite3.Connection, spool_id: int, fields: dict) -> dict:
             # only the way back (refill now on an empty spool from the stock) uses up an empty spool,
             # and only when the user says so (asked in the browser)
             used = bool(not now and fields.get("used_empty_spool"))
+            last = conn.execute("SELECT action FROM events WHERE spool_id = ? AND action IN ('refill_on', 'refill_off') ORDER BY id DESC LIMIT 1", (spool_id,)).fetchone()
+            if not now and not used and not was["opened_at"] and last and last[0] == "refill_on":       # switched on by mistake
+                conn.execute("UPDATE spools SET bought_refill = 0 WHERE id = ?", (spool_id,))
             if used:
                 count_empty(conn, -1)
             # in the history, so a changed count of empty spools can be traced back

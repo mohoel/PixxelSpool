@@ -179,7 +179,8 @@ settings.save({"parts": [{"id": "p1", "name": "Nozzle", "qty": 0, "mounted": [{"
 one = a_print(task="r1")
 with db.session(write=True) as conn:
     conn.execute("UPDATE prints SET printer = 'A1', minutes = 120, ts = '2026-05-05 10:00:00' WHERE id = ?", (one,))
-spareparts.printer_renamed("A1", "Workshop")
+with db.session(write=True) as conn:
+    spareparts.printer_renamed(conn, "A1", "Workshop")
 with db.session() as conn:
     m = settings.load()["parts"][0]["mounted"][0]
     ok("the prints of a renamed printer", conn.execute("SELECT printer FROM prints WHERE id = ?", (one,)).fetchone()[0] == "Workshop")
@@ -204,4 +205,29 @@ archive._files, archive.remove = real
 was, planned_check._running = planned_check._running, lambda pid, slots: {0: 300, 1: 20, 2: 5}
 ok("what the running print still takes, by product", planned_check.running("p1", [{"gid": 0, "product_id": 7}, {"gid": 1, "product_id": 7}, {"gid": 2, "product_id": None}]) == {7: 320})
 planned_check._running = was
+
+# ---- a spool almost empty, for a moment not, and again: the message is back, without being news
+notices.add("stock", "low:77", "Spool almost empty: {0} ({1} %), no spare in storage", ["x", 4], "warn")
+
+
+def seen():
+    with db.session() as conn:
+        return [tuple(r) for r in conn.execute("SELECT hidden, read FROM notices WHERE key = 'low:77'")]
+
+
+notices.hide_done("low:", set()); a = seen()
+notices.hide_done("low:", {"low:77"}); b = seen()
+ok("it goes and comes back", (a, b) == ([(1, 2)], [(0, 1)]), (a, b))
+notices.clear(); notices.hide_done("low:", {"low:77"})
+ok("hidden by hand it stays hidden", seen()[0][0] == 1, seen())
+
+# ---- the refill switch by mistake; a deleted spool of an old invoice
+sw = new_spool()
+c.patch(f"/api/spools/{sw}", json={"is_refill": 1}); on = c.get(f"/api/spools/{sw}").json()["bought_refill"]
+c.patch(f"/api/spools/{sw}", json={"is_refill": 0})
+ok("on and off again: not bought as a refill", (on, c.get(f"/api/spools/{sw}").json()["bought_refill"]) == (1, 0), on)
+settings.save({"orders": [{"id": "old1", "date": "2026-03-01", "imported": True}], "shop_list": []})
+gone_ = new_spool(order_id="old1")
+c.delete(f"/api/spools/{gone_}")
+ok("nothing of an old invoice is on the way", not settings.load().get("shop_list"), settings.load().get("shop_list"))
 done()

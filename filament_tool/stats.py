@@ -252,6 +252,7 @@ def record_print(conn: sqlite3.Connection, task: str, name: str, state: str, row
     if not task or conn.execute("SELECT 1 FROM prints WHERE task = ?", (task,)).fetchone():
         return False
     share = 1.0 if state == "finish" else max(0.0, min(1.0, (progress or 0) / 100))
+    project = spelled(conn, project) if project else ""
     detail, grams, cost = _book(conn, rows, share)
     _use_bound(conn, detail, also=_by_hand(rows))
     conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes, ts) "
