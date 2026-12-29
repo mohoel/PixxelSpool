@@ -2666,6 +2666,8 @@
  "There are {1} spools on {0}.": "Op {0} liggen {1} spoelen.",
  "There is a spool of it in the reserve ({0}).": "Er ligt een spoel ervan in de reserve ({0}).",
  "There is another spool of this in the reserve ({0}).": "Er ligt nog een spoel ervan in de reserve ({0}).",
+ "An opened one waits in the reserve ({0}). Take that one first.": "In de reserve ligt nog een geopende ({0}). Pak die eerst.",
+ "An opened one waits in the reserve ({0}), {1} left on it. Take that one first.": "In de reserve ligt nog een geopende ({0}) met {1} over. Pak die eerst.",
  "There is no filament of the catalog on this invoice.": "Er staat geen filament uit de catalogus op deze factuur.",
  "There is no reserve yet. You can add one in the storage settings.": "Er is nog geen reserve. Je kunt er een toevoegen in de opslaginstellingen.",
  "There is no room left in the print archive for this file": "Er is geen ruimte meer in het printarchief voor dit bestand",

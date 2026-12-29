@@ -2666,6 +2666,8 @@
  "There are {1} spools on {0}.": "Auf {0} liegen {1} Rollen.",
  "There is a spool of it in the reserve ({0}).": "In der Reserve liegt eine Rolle davon ({0}).",
  "There is another spool of this in the reserve ({0}).": "In der Reserve liegt noch eine Rolle davon ({0}).",
+ "An opened one waits in the reserve ({0}). Take that one first.": "In der Reserve liegt noch eine geöffnete ({0}). Nimm die zuerst.",
+ "An opened one waits in the reserve ({0}), {1} left on it. Take that one first.": "In der Reserve liegt noch eine geöffnete ({0}) mit {1} Rest. Nimm die zuerst.",
  "There is no filament of the catalog on this invoice.": "Auf dieser Rechnung ist kein Filament aus dem Katalog.",
  "There is no reserve yet. You can add one in the storage settings.": "Es gibt noch keine Reserve. Du kannst in den Lager-Einstellungen eine anlegen.",
  "There is no room left in the print archive for this file": "Im Druckarchiv ist kein Platz mehr für diese Datei",

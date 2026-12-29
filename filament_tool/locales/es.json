@@ -2666,6 +2666,8 @@
  "There are {1} spools on {0}.": "Hay {1} bobinas en {0}.",
  "There is a spool of it in the reserve ({0}).": "Hay una bobina en la reserva ({0}).",
  "There is another spool of this in the reserve ({0}).": "Hay otra bobina igual en la reserva ({0}).",
+ "An opened one waits in the reserve ({0}). Take that one first.": "En la reserva hay una ya abierta ({0}). Usa esa primero.",
+ "An opened one waits in the reserve ({0}), {1} left on it. Take that one first.": "En la reserva hay una ya abierta ({0}) con {1} de resto. Usa esa primero.",
  "There is no filament of the catalog on this invoice.": "En esta factura no hay filamento del catálogo.",
  "There is no reserve yet. You can add one in the storage settings.": "Aún no hay reserva. Puedes añadir una en los ajustes del almacén.",
  "There is no room left in the print archive for this file": "No queda espacio en el archivo de impresiones para este archivo",

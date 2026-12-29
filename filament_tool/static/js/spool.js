@@ -24,6 +24,9 @@ $("#sysrestart").onclick = async () => {
 };
 $("#syspoweroff").onclick = () => systemAction("poweroff");
 // Pi-only controls (power buttons, PN532 wiring help, Tailscale setup) are hidden in the Windows app
+// the next one of a color: when it is open already that is said, so that nobody opens a new one
+const nextText = (n) => (!n.opened_at || n.remain_pct === 0 ? T("successor", n.slot_id)
+  : gramsLeft(n) != null ? L("An opened one waits in the reserve ({0}), {1} left on it. Take that one first.", n.slot_id, fmtW(gramsLeft(n))) : L("An opened one waits in the reserve ({0}). Take that one first.", n.slot_id));
 function drawHost() {
   const h = overview?.host || {};
   if (!h.kind) return;
@@ -519,7 +522,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
         } catch (e) { toast(tr(e.message)); }
       } });
       const msg = () => T("emptied") + " " + (res.successor
-        ? `${esc(T("successor", res.successor.slot_id))}<div class="actions"><button class="primary" id="promote">${esc(T("promote", res.freed_slot))}</button></div>`
+        ? `${esc(nextText(res.successor))}<div class="actions"><button class="primary" id="promote">${esc(T("promote", res.freed_slot))}</button></div>`
         : !res.freed_slot ? "" : esc(slotById(res.freed_slot)?.lock ? L("Slot {0} stays locked.", res.freed_slot) : T("freed", res.freed_slot)));
       const after = () => {
         const b = $("#promote");

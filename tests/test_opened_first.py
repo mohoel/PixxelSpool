@@ -56,5 +56,6 @@ ok("for the queue the same", 's["opened_at"] is None' in Path(queueload.__file__
 js = Path(queueload.__file__).parent / "static/js"
 ok("the pages choose by the same rule", all("nextOf(" in (js / f).read_text(encoding="utf-8") for f in ("projects.js", "check3mf.js", "photo.js"))
    and re.search(r"ams_slot.*opened_at.*in_cabinet", (js / "projects.js").read_text(encoding="utf-8")))
+ok("empty: it is said that an opened one waits", "nextText(res.successor)" in (js / "spool.js").read_text(encoding="utf-8"))
 clear()
 done()
