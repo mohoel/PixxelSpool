@@ -10,6 +10,7 @@ import logging
 import math
 import sqlite3
 import threading
+import zlib
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from typing import Optional
@@ -335,7 +336,9 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
 # ---------------------------------------------------------------- what is earned
 def _live(conn: sqlite3.Connection) -> tuple:
     """(everything counted, the state of the database it was counted for)"""
-    sig = (tuple(conn.execute("SELECT COUNT(*), MAX(id), MAX(ts), ROUND(SUM(grams), 1), COUNT(reason), COUNT(archive) FROM prints").fetchone()),
+    # names and spools of a print can be corrected as well (their length would not do: "A" and "B" are both one letter)
+    said = zlib.crc32("|".join(f"{r[0]}{r[1]}" for r in conn.execute("SELECT name, detail FROM prints ORDER BY id")).encode())
+    sig = (said, tuple(conn.execute("SELECT COUNT(*), MAX(id), MAX(ts), ROUND(SUM(grams), 1), COUNT(reason), COUNT(archive) FROM prints").fetchone()),
            tuple(conn.execute("SELECT COUNT(*), MAX(id), SUM(status = 'empty') FROM spools").fetchone()),
            conn.execute("SELECT COUNT(ended) FROM dryings").fetchone()[0], date.today().isoformat(), str(db.DB_PATH))
     with _lock:

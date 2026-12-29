@@ -74,6 +74,11 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Order recorded after its spools were put away:** it stayed “underway” for good. Correct its day under “Edit”, or record it with its invoice: the spools that came since then now count for it and get their price.
 - **Invoice in “Record an order”:** a refill or a free spool of the same color is a line of its own, no longer added to the bought one.
 - **PLA Translucent Purple and ASA Gray:** They were shown as no longer available. Bambu Lab still sells them.
+- **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
+- **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
+- **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.
+- **Project taken off a print:** the next print of the same file no longer lands in it again.
+- **Medals:** a print you rename or put on another spool counts right away, not only with the next print.
 - **Files that leave the nozzle to the printer:** on printers with two nozzles they no longer wait in the queue because of the wrong nozzle.
 - **Changing the currency:** The costs of removed prints and of deleted spools are converted too.
 - **Printing on a low screen:** On a phone held sideways and on an unfolded iPhone Duo the buttons stand in one row, so that you see the filaments.

@@ -122,7 +122,7 @@ async function shopDialog(ed = null) {
     total();
   };
   w.addEventListener("input", (e) => {
-    if (e.target.matches("[data-shq]")) { const q = e.target.value.trim().toLowerCase(); w.querySelectorAll("[data-shs]").forEach((li) => (li.hidden = !!q && !li.dataset.q.includes(q))); return; }
+    if (e.target.matches("[data-shq]")) { const q = e.target.value.trim().toLowerCase(); w.querySelectorAll("[data-shs]").forEach((li) => (li.hidden = !!q && !hasWords(li.dataset.q, q))); return; }
     if (e.target.matches("[data-shsp]")) return drawLines();
     if (e.target.id === "shShip") shipAuto = false;
     total();

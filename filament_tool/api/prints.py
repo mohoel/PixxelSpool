@@ -188,8 +188,13 @@ def print_rename(print_id: int, payload: dict = Body()):
     with db.session() as conn:
         if "name" in payload and not stats.rename_print(conn, print_id, payload.get("name")):
             raise logic.InventoryError("Print not found")
-        if "project" in payload and not stats.set_project(conn, print_id, payload.get("project")):
-            raise logic.InventoryError("Print not found")
+        if "project" in payload:
+            was = conn.execute("SELECT file, COALESCE(project, '') AS project FROM prints WHERE id = ?", (print_id,)).fetchone()
+            if not was or not stats.set_project(conn, print_id, payload.get("project")):
+                raise logic.InventoryError("Print not found")
+            given = jobnames.get(was["file"])       # else the next print of this file would be in the old project again
+            if given.get("project") and given["project"] == was["project"]:
+                jobnames.put(was["file"], given["name"], " ".join(str(payload.get("project") or "").split()))
         if "price" in payload:
             try:
                 found = prices.set_print(conn, print_id, payload["price"])
@@ -223,7 +228,7 @@ def print_usage(print_id: int, payload: dict = Body()):
             raise logic.InventoryError("Print not found")
         r = conn.execute("SELECT task FROM prints WHERE id = ?", (print_id,)).fetchone()
     if r and r["task"]:     # a cancelled print (or one with skipped objects) asked for its amounts: answered
-        for k in ("failed:", "skip:"):
+        for k in ("failed:", "skip:", "nofile:"):
             notices.hide_key(k + str(r["task"]).rsplit("|", 1)[0])
     broadcast({"type": "changed"})      # what is left on the spools and "Today" as well
     return {"ok": True}
@@ -234,8 +239,11 @@ def print_delete(print_id: int):
     """Remove one recorded print: its filament and cost no longer count in the statistics.
     The spools themselves are not changed."""
     with db.session(write=True) as conn:
+        r = conn.execute("SELECT task FROM prints WHERE id = ?", (print_id,)).fetchone()
         if not stats.delete_print(conn, print_id):
             raise logic.InventoryError("Print not found")
+    for k in ("failed:", "skip:", "nofile:") if r and r["task"] else ():       # nothing left to answer
+        notices.hide_key(k + str(r["task"]).rsplit("|", 1)[0])
     broadcast({"type": "changed"})
     return {"ok": True}
 

@@ -16,7 +16,7 @@ function drawCatalog() {
   const TEST = { "": () => true, stock: (p) => p.owned, missing: (p) => !p.owned && !p.discontinued && !isWay(p) && !isList(p), list: isList, way: isWay, below: isBelow };
   // discontinued colors: hidden unless switched on (or you still have a spool of them)
   const cand = (l) => l.products.filter((p) => (!p.discontinued || showDisc || p.owned)
-    && (!q || `${l.line} ${cname(p)} ${p.name_en || ""} ${p.bambu_no || ""}`.toLowerCase().includes(q)));
+    && (!q || hasWords(`${l.line} ${cname(p)} ${p.name_en || ""} ${p.bambu_no || ""}`, q)));
   const linesFor = (c) => catalogData.filter((l) => (!onlyOwned || mine(l) || q || ["list", "way", "below"].includes(c)) && (!mat || catMat(l) === mat));
   document.querySelectorAll("#catstate [data-cst]").forEach((b) => {
     const c = b.dataset.cst, n = linesFor(c).reduce((a, l) => a + cand(l).filter(TEST[c]).length, 0);

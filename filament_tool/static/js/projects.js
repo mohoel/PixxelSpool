@@ -104,10 +104,10 @@ $("#projclear").onclick = () => { project = []; setPref("project", "[]"); drawPr
 $("#projq").oninput = () => {
   const q = $("#projq").value.trim().toLowerCase(), r = $("#projres");
   if (!q || !products) { r.hidden = true; return; }
-  const hits = products.filter((p) => `${p.line} ${p.name_de} ${p.name_en} ${p.bambu_no}`.toLowerCase().includes(q))
+  const hits = products.filter((p) => hasWords(`${p.brand || ""} ${p.line} ${p.name_de} ${p.name_en} ${p.bambu_no}`, q))
     .sort((a, b) => !spoolsOf(a.id).length - !spoolsOf(b.id).length).slice(0, 12);      // what is in storage comes first
-  r.hidden = !hits.length;
-  r.innerHTML = hits.map((p) => `<li data-addp="${p.id}">${sw(p)}<span>${esc(p.line)} ${esc(cname(p))}</span><span class="loc">${spoolsOf(p.id).length ? "✓" : L("missing")}</span></li>`).join("");
+  r.hidden = false;
+  r.innerHTML = !hits.length ? `<li class="none"><span class="sub">${L("Nothing found")}</span></li>` : hits.map((p) => `<li data-addp="${p.id}">${sw(p)}<span>${esc(p.line)} ${esc(cname(p))}</span><span class="loc">${spoolsOf(p.id).length ? "✓" : L("missing")}</span></li>`).join("");
   r.querySelectorAll("[data-addp]").forEach((li) => (li.onclick = () => {
     const id = +li.dataset.addp; if (!project.includes(id)) project.push(id);
     setPref("project", JSON.stringify(project)); $("#projq").value = ""; r.hidden = true; drawProject(); }));

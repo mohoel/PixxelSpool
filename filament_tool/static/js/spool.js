@@ -589,7 +589,7 @@ async function noPlace(msg, title) {
 const showErr = () => requestAnimationFrame(() => $("#panel .msg.err")?.scrollIntoView({ block: "nearest" }));
 function renderPlain(el, p) {
   const q = (p.q || "").toLowerCase();
-  const list = (p.unlinked || []).filter((s) => !q || `${s.line} ${cname(s)} ${s.bambu_no ?? ""} ${s.slot_id ?? ""}`.toLowerCase().includes(q));
+  const list = (p.unlinked || []).filter((s) => !q || hasWords(`${s.line} ${cname(s)} ${s.bambu_no ?? ""} ${s.slot_id ?? ""}`, q));
   el.innerHTML = `<div class="head"><span class="nfcbadge">NFC</span><div><h3>${L("New sticker tag")}</h3>
     <div class="sub">${L("ID {0}", esc(p.tag.uid))}</div></div></div>
     ${p.msg ? `<div class="msg err">${esc(p.msg)}</div>` : ""}

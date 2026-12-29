@@ -150,9 +150,9 @@ function arcCard(f) {
 }
 function drawArcGrid() {
   const box = $("#arclist"), grid = box?.querySelector(".arcgrid"); if (!grid) return;
-  const q = plainText(arcQ.trim());      // a name from a Mac can hold its ü in two parts (list.js)
+  const q = arcQ.trim();
   const fs = (arcData?.files || []).filter((f) => (!arcPrn || (f.printers || []).includes(arcPrn)) && markFits(f)
-    && (!q || plainText([fileStem(f.name), f.model, f.design?.by, f.design?.title, ...(f.tags || []).map(tagName), ...(f.printers || []), ...(f.plates || []).flatMap((x) => (x.filaments || []).map((fe) => fe.type))].join(" ")).includes(q)))
+    && (!q || hasWords([fileStem(f.name), f.model, f.design?.by, f.design?.title, ...(f.tags || []).map(tagName), ...(f.printers || []), ...(f.plates || []).flatMap((x) => (x.filaments || []).map((fe) => fe.type))].join(" "), q)))
     .sort((a, b) => arcWhen(b).localeCompare(arcWhen(a)));
   grid.innerHTML = fs.map(arcCard).join("") || prnNone();
   // ARC-11: a file without a plate picture gets an empty frame, not a broken image

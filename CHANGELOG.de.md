@@ -74,6 +74,11 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Bestellung erst erfasst, als die Rollen schon eingelagert waren:** Sie blieb für immer „unterwegs“. Berichtige ihren Tag unter „Bearbeiten“ oder erfasse sie mit der Rechnung: Rollen, die seitdem kamen, zählen jetzt dazu und bekommen ihren Preis.
 - **Rechnung in „Bestellung erfassen“:** Ein Refill oder eine Gratisrolle derselben Farbe steht in einer eigenen Zeile und wird nicht mehr zur gekauften Rolle gezählt.
 - **PLA Translucent Lila und ASA Grau:** Sie galten als nicht mehr erhältlich. Bambu Lab verkauft sie weiterhin.
+- **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
+- **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
+- **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.
+- **Projekt von einem Druck entfernt:** Der nächste Druck derselben Datei landet nicht wieder darin.
+- **Medaillen:** Ein Druck, den du umbenennst oder einer anderen Rolle gibst, zählt sofort und nicht erst mit dem nächsten Druck.
 - **Dateien, die dem Drucker die Düse überlassen:** Bei Druckern mit zwei Düsen warten sie nicht mehr wegen der falschen Düse in der Warteschlange.
 - **Währung wechseln:** Die Kosten gelöschter Drucke und gelöschter Rollen werden jetzt mit umgerechnet.
 - **Drucken auf niedrigem Bildschirm:** Am quer gehaltenen Handy und am aufgeklappten iPhone Duo stehen die Knöpfe in einer Reihe, damit du die Filamente siehst.

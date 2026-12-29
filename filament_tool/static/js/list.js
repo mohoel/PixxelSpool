@@ -16,6 +16,8 @@ function spoolMat(sp) {
 // search in the list (not kept): every word has to be somewhere in the name, number, place, container or note
 let listQ = "";
 const plainText = (t) => String(t ?? "").toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// a search field: every word typed is somewhere in the text, in any order ("black pla")
+const hasWords = (text, q) => { const h = plainText(text); return plainText(q).split(/\s+/).every((w) => h.includes(w)); };
 const listHay = (r) => plainText([r.name, r.sp.name_en, r.sp.bambu_no, r.sp.slot_id, r.place, "#" + r.sp.id, contOf(r.sp) && contName(contOf(r.sp)), r.sp.note, r.sp.is_refill ? T("refill") : ""].filter(Boolean).join(" "));
 const spoolPrice = (sp) => sp.price ?? sp.line_price ?? null;
 // colour order: by hue around the colour wheel, greys/black/white after the colours (dark to light)

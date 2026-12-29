@@ -158,7 +158,7 @@ async function loadUsedUp() {
   const when = (s) => parseDay(s.emptied_at || s.updated_at), name = (s) => `${s.line} ${cname(s)} ${s.bambu_no ?? s.brand ?? ""}`;
   box.innerHTML = `${list.length > 10 ? `<input type="search" id="usedq" placeholder="${esc(L("Search color or number"))}" value="${esc(usedQ)}" autocomplete="off">` : ""}<div class="optcard" id="usedcard"></div>`;
   const draw = () => {
-    const q = usedQ.trim().toLowerCase(), hits = q ? list.filter((s) => name(s).toLowerCase().includes(q)) : list, groups = new Map();
+    const q = usedQ.trim().toLowerCase(), hits = q ? list.filter((s) => hasWords(name(s), q)) : list, groups = new Map();
     hits.forEach((s) => { const d = when(s), ok = d && !isNaN(d), k = !ok ? L("Unknown") : d.getFullYear() < year ? String(d.getFullYear()) : d.toLocaleDateString(NUMLOC(), { month: "long", year: "numeric" });
       groups.set(k, [...(groups.get(k) || []), s]); });
     $("#usedcard").innerHTML = [...groups].map(([k, g], i) => `<details class="ordrow" data-ug="${esc(k)}"${q || (usedOpen.get(k) ?? i === 0) ? " open" : ""}><summary><span><b>${esc(k)}</b></span><span class="sub">${esc(Lp(g.length, "{0} spool", "{0} spools"))}</span>${CHEV}</summary>

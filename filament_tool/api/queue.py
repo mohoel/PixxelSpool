@@ -4,7 +4,7 @@ from __future__ import annotations
 import time
 from typing import Optional
 
-from .. import archive, bambu, db, queueload, logic, planned, planned_check, printqueue, push, settings, startcmd
+from .. import archive, bambu, db, queueload, logic, notices, planned, planned_check, printqueue, push, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import control, printfiles, signin
@@ -210,8 +210,12 @@ def queue_remove(qid: int):
         if row["id"] == qid:
             control.sent_entry.pop(pid, None)
     planned.dropped(was)
+    v = view()
+    for p in v["printers"]:
+        if not p["next"]:       # "Next in the queue …": nothing is
+            notices.hide_done(f"queue:{p['id']}:", set())
     broadcast({"type": "queue"})
-    return view()
+    return v
 
 
 # why the button cannot start an entry that is next: a person has to pick the slots ("Start" in the queue)

@@ -193,6 +193,14 @@ def hide_key(key: str) -> None:
         conn.execute("UPDATE notices SET read = 1, hidden = 1 WHERE key = ?", (key,))
 
 
+def hide_done(prefix: str, still: set) -> None:
+    """Hide what says something that is no longer so: every notification whose key starts like this and is not in still."""
+    with db.session() as conn:
+        gone = [(r["id"],) for r in conn.execute("SELECT id, key FROM notices WHERE hidden = 0 AND substr(key, 1, ?) = ?", (len(prefix), prefix)) if r["key"] not in still]
+        if gone:
+            conn.executemany("UPDATE notices SET read = 1, hidden = 1 WHERE id = ?", gone)
+
+
 def clear() -> None:
     """Hide everything. Keys are remembered so nothing pops up again right away."""
     with db.session() as conn:

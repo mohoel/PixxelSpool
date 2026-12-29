@@ -72,12 +72,15 @@ function drawTmf() {
   const tLines = [...new Set(used.map((f) => { const m = tmfMatch(f); return (m.exact || m.near?.p)?.line; }).filter(Boolean))];
   const tFit = tLines.length ? fitFor(`tmf|${tmf.printer}|${JSON.stringify(tmf.nozzles || [])}|${tLines.join("|")}`, { lines: tLines, printer: tmf.printer, nozzles: tmf.nozzles || [] }, drawTmf) : {};
   const srcs = new Set(), segs = [];
+  // two filaments of the file can come from one color in storage: what it takes together is what has to be there
+  const colorOf = (f) => tmfPick[f.idx] || tmfMatch(f).exact?.id, needOf = {};
+  for (const f of used) { const c = colorOf(f); if (c) needOf[c] = (needOf[c] || 0) + (f.exact_g ?? f.est_g) * n; }
   const rows = used.map((f) => {
     const one = f.exact_g ?? f.est_g, need = one * n, m = tmfMatch(f);
     const pick = tmfPick[f.idx] ? (products || []).find((p) => p.id === tmfPick[f.idx]) : null;
     const own = pick ? spoolsOf(pick.id).filter((s) => s.status !== "empty") : m.own;
     const have = own.reduce((s, sp) => s + (gramsLeft(sp) ?? 0), 0), unknown = own.some((sp) => gramsLeft(sp) == null);
-    const ri = refillInfo(own), ok = own.length && (have >= need * 1.1 || unknown) && !ri.blocked;
+    const ri = refillInfo(own), ok = own.length && (have >= (needOf[colorOf(f)] ?? need) * 1.1 || unknown) && !ri.blocked;
     if (ok) inStock++;
     const status = !own.length ? `<span class="bad">${L("not in storage")}</span>` : ri.blocked ? `<span class="warnc">${inIcon("alert")} ${ri.text}</span>` : ok ? `<span class="okc">✓ ${L("in storage")}</span>` : `<span class="warnc">${inIcon("alert")} ${L("may not be enough")}</span>`;
     const sp0 = own.find((sp) => sp.ams_slot) || own[0];

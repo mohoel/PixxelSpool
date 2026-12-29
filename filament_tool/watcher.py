@@ -518,6 +518,8 @@ class Watcher(threading.Thread):
                 if gap:
                     new |= self._end_unknown(self._task[pid], self._job_start.get(pid, ""), last["raw"], pn, self._used_by(pid))
                 self._save_seats(pid, False)
+            if st in BUSY and prev not in BUSY:
+                notices.hide_done(f"queue:{pid}:", set())       # the next one runs
             # a separate check: it must not swallow the "failed" notice above
             if st in ENDS and prev in BUSY:
                 new |= self._queue_note(pid, task, pn)
@@ -819,10 +821,11 @@ class Watcher(threading.Thread):
         cleared (never started by itself: something is still on the build plate). The push says it later if one comes
         when the bed has cooled down."""
         name = self._next_job(pid)
+        notices.hide_done(f"queue:{pid}:", set())       # what came next after the print before
         if not name:
             return False
         tpl = "Next in the queue on {1}: {0}. Clear the build plate, then start it." if pn else "Next in the queue: {0}. Clear the build plate, then start it."
-        return notices.add("print", f"queue:{task}", tpl, [name, pn] if pn else [name], "info", "queue:", push_too=not self._bed.waits(pid))
+        return notices.add("print", f"queue:{pid}:{task}", tpl, [name, pn] if pn else [name], "info", "queue:", push_too=not self._bed.waits(pid))
 
     def _seat(self, pid: str, progress: float) -> None:
         """Remember which spool sits in which AMS slot while printing: a spool changed during the print only used its share."""
@@ -1150,6 +1153,10 @@ class Watcher(threading.Thread):
     # --- spool taken out of the AMS and not put back after a while (settings.return_min, off by default)
     def _returns(self) -> bool:
         mins = int(settings.load().get("return_min") or 0)
+        with db.session() as conn:          # back on its slot, in the printer again, or gone: nothing to put back
+            out = {r[0] for r in conn.execute("SELECT id FROM spools WHERE needs_return = 1 AND ams_slot IS NULL")}
+            told = {r[0] for r in conn.execute("SELECT key FROM notices WHERE hidden = 0 AND key LIKE 'ret:%'")}
+        notices.hide_done("ret:", {k for k in told if k.split(":")[1] in map(str, out)})
         if not mins:
             return False
         new = False
@@ -1308,6 +1315,7 @@ class Watcher(threading.Thread):
             for p in parts:         # in stock again: the next time it runs low is news again
                 if not p["low"]:
                     conn.execute("DELETE FROM notices WHERE kind = 'parts' AND key LIKE ?", (f"parts:{p['id']}:%",))
+        notices.hide_done("wear:", {"wear:" + m["id"] for p in parts if p["worn"] for m in p["mounted"]})     # replaced
         for p in parts:
             if p["low"]:
                 new |= notices.add("parts", "parts:" + p["id"] + ":" + str(p.get("qty")), "Spare part running low: {0} ({1} left)",
@@ -1365,6 +1373,7 @@ class Watcher(threading.Thread):
                 due = not last or (date.today() - date.fromisoformat(last)).days >= c["check_weeks"] * 7
                 if due:
                     new |= notices.add("care", f"desiccant:{c['id']}:{last}", "Check the desiccant: {0}", [c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can")], "info", "opt:contstool")
+        notices.hide_done("low:", {f"low:{sp['id']}" for sp in low})        # there is a spare now, or it is used up
         for sp in low:
             new |= notices.add("stock", f"low:{sp['id']}", "Spool almost empty: {0} ({1} %), no spare in storage",
                        [_spool_name(sp), round(sp["remain_pct"])], "warn", f"spool:{sp['id']}")
