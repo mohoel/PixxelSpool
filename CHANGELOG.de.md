@@ -74,6 +74,14 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Bestellung erst erfasst, als die Rollen schon eingelagert waren:** Sie blieb für immer „unterwegs“. Berichtige ihren Tag unter „Bearbeiten“ oder erfasse sie mit der Rechnung: Rollen, die seitdem kamen, zählen jetzt dazu und bekommen ihren Preis.
 - **Rechnung in „Bestellung erfassen“:** Ein Refill oder eine Gratisrolle derselben Farbe steht in einer eigenen Zeile und wird nicht mehr zur gekauften Rolle gezählt.
 - **PLA Translucent Lila und ASA Grau:** Sie galten als nicht mehr erhältlich. Bambu Lab verkauft sie weiterhin.
+- **Rolle versehentlich eingelagert und am selben Tag gelöscht:** Sie ist mit ihrer Bestellung wieder unterwegs und bekommt ihren Preis, wenn du sie noch einmal scannst.
+- **Lieferung auspacken:** Eine Rolle zu viel im Paket zählt nicht mehr still für eine andere offene Bestellung, PixxelSpool fragt nach. Kommt das zweite Paket einer Bestellung zuerst, gilt auch dieses als angekommen. Nach dem Neuladen der Seite steht dort nicht mehr, eine Rolle sei gerade erkannt worden.
+- **Dieselbe Farbe mit Spule und als Refill:** Scannst du das Refill zuerst und stellst es richtig, kommt die nächste mit Spule ins Lager.
+- **Vorgeschlagener Platz inzwischen belegt:** PixxelSpool schlägt den nächsten freien vor, statt immer wieder zu scheitern.
+- **„Mit deinem Bestand verknüpft“:** „Nein, das ist eine neue Rolle“ gibt es jetzt auch für Rollen im Lager, nicht nur für die in der Reserve.
+- **Bestand prüfen ohne Leser:** Zwei vertauschte Rollen lassen sich gleich dort tauschen.
+- **Refill ohne AMS:** Beim Entnehmen fragt PixxelSpool wie beim AMS nach der leeren Spule, und du kannst es wiegen.
+- **Farben im Lager:** Statistik und Seite „Farben“ zeigen dieselbe Zahl.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

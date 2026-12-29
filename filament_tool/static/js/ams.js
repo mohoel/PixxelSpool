@@ -826,16 +826,16 @@ async function askRefillAms() {
   if (refillAsking || amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
   if (busyForAsk()) { askSoon(askRefillAms, 3000); return; }
   // any refill in the AMS (also one marked as refill while it was already there) is asked about once
-  const sp = allSpools().find((x) => (x.refill_ask || x.is_refill) && x.ams_slot);
+  const sp = allSpools().find((x) => (x.refill_ask || x.is_refill) && x.ams_slot) || allSpools().find((x) => x.refill_ask && x.is_refill && x.status === "in_use");      // or taken out for a printer without one
   if (!sp) return;
   refillAsking = true;
   try {
     const c = +(SET().empty_spools ?? 0), old = sp.refill_ask === 2;
     // no empty spool in stock: nothing to count, so it is only told. In use before it came into the AMS: it has been on a spool for long, "No" is the answer at hand
-    const used = c > 0 && await ask(`<p>${L("The refill {0} is now in <b>{1}</b>.", `<b>${esc(sp.line)} ${esc(cname(sp))}</b>`, esc(amsWhere(sp)))}</p>
+    const used = c > 0 && await ask(`<p>${sp.ams_slot ? L("The refill {0} is now in <b>{1}</b>.", `<b>${esc(sp.line)} ${esc(cname(sp))}</b>`, esc(amsWhere(sp))) : L("You took out the refill {0}.", `<b>${esc(sp.line)} ${esc(cname(sp))}</b>`)}</p>
       <p>${L("Did you put it onto an empty spool from your stock?")}</p>` +
       `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c - 1))}</span>`,
-      { html: true, block: true, title: L("Refill detected in the AMS"),
+      { html: true, block: true, title: L(sp.ams_slot ? "Refill detected in the AMS" : "Refill on a spool"),
         ...(old ? { noCancel: true, ok: L("No"), extra: [{ label: L("Yes, an empty spool"), value: "yes" }] } : { ok: L("Yes, an empty spool"), cancel: L("No") }) });
     await api(`api/spools/${sp.id}/refill-on-spool`, { method: "POST", body: { used_empty_spool: old ? used === "yes" : !!used } });
     if (!c) toast(L("Refill {0}: now counts as opened and on a spool.", `${sp.line} ${cname(sp)}`), null, 10000);

@@ -982,7 +982,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     used90 = 90 / span90 * conn.execute("SELECT COALESCE(SUM(grams), 0) FROM prints WHERE ts >= ?", (since90,)).fetchone()[0]
     g6 = {r[0]: r[1] or 0 for r in conn.execute("SELECT substr(ts, 1, 7), SUM(grams) FROM prints WHERE ts >= ? GROUP BY 1", (_months(6)[0] + "-01",))}
     colors = [{"id": s["id"], "hex": s.get("hex"), "colors": s.get("colors"), "name_de": s.get("name_de"), "name_en": s.get("name_en"),
-               "color_name": s.get("color_name"), "line": s.get("line"), "is_refill": s.get("is_refill"),
+               "color_name": s.get("color_name"), "line": s.get("line"), "is_refill": s.get("is_refill"), "pid": s.get("product_id"),
                "g": round(_net(s) * ((s["remain_pct"] if s["remain_pct"] is not None else 100) / 100))} for s in active]
     state = {"stored": sum(1 for s in active if s["status"] == "stored"), "in_ams": sum(1 for s in active if s["status"] == "in_use" and s.get("ams_slot")),
              "out": sum(1 for s in active if s["status"] == "in_use" and not s.get("ams_slot")),

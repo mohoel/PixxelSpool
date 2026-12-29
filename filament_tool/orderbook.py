@@ -721,6 +721,24 @@ def not_come(conn: sqlite3.Connection, gone: list) -> None:
         settings.save({"shop_list": lst, "orders": orders})
 
 
+def deleted(conn: sqlite3.Connection, rows: list) -> None:
+    """Spools deleted: one that came in today and was never opened was stored by mistake, so its order waits for it again."""
+    today = datetime.now().strftime("%Y-%m-%d")
+    again = [r for r in rows if r.get("order_id") and not r.get("opened_at") and not r.get("not_ordered") and str(r.get("created_at") or "")[:10] == today]
+    if again:
+        not_come(conn, again)
+
+
+def came_in(oid: str, pid: int, parcel: str) -> None:
+    """A spool was scanned out of this parcel (delivery scan): of a color split over parcels it is this one's, whichever was shipped first."""
+    with settings._lock:
+        lst = [dict(e) for e in settings.load().get("shop_list") or []]
+        e = next((e for e in lst if e.get("id") == pid and (e.get("order") or "") == oid and parcel in shoplist.split_of(e)), None)
+        if e and len(shoplist.split_of(e)) + (sum(shoplist.split_of(e).values()) < int(e.get("qty") or 1)) > 1:
+            e["came"] = {**(e.get("came") or {}), parcel: int((e.get("came") or {}).get(parcel) or 0) + 1}
+            settings.save({"shop_list": lst})
+
+
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
                credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None,

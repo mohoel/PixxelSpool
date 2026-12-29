@@ -139,8 +139,12 @@ def parcel_parts(e: dict, got: int, parcels: dict) -> list:
     got -= loose
     order = sorted(d, key=lambda k: ((parcels.get(k) or {}).get("date") or "", k))
     parts = [(k, d[k]) for k in order] + [(None, max(0, want - loose - sum(d.values())))]
-    out = []
+    known, out = {}, []         # out of which parcel they were scanned (orderbook.came_in)
+    for k in order:
+        known[k] = min(got, d[k], int((e.get("came") or {}).get(k) or 0))
+        got -= known[k]
     for k, n in parts:
+        n -= known.get(k, 0)
         used = min(got, n)
         got -= used
         if n - used > 0:

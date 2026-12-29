@@ -131,6 +131,8 @@ def delete_line(conn: sqlite3.Connection, line_id: int) -> None:
         raise InventoryError("Line not found")
     if conn.execute("SELECT 1 FROM spools s JOIN products p ON p.id = s.product_id WHERE p.line_id = ?",
                     (line_id,)).fetchone():
+        if not conn.execute("SELECT 1 FROM spools s JOIN products p ON p.id = s.product_id WHERE p.line_id = ? AND s.status != 'empty'", (line_id,)).fetchone():
+            raise InventoryError("Only used-up spools of this line are left. Delete them under “Used-up spools” first.")
         raise InventoryError("There are still spools of this line")
     conn.execute("DELETE FROM tag_map WHERE product_id IN (SELECT id FROM products WHERE line_id = ?)", (line_id,))
     conn.execute("DELETE FROM stickers WHERE product_id IN (SELECT id FROM products WHERE line_id = ?)", (line_id,))
@@ -199,6 +201,8 @@ def delete_color(conn: sqlite3.Connection, product_id: int) -> None:
     if not row:
         raise InventoryError("Color not found")
     if conn.execute("SELECT 1 FROM spools WHERE product_id = ?", (product_id,)).fetchone():
+        if not conn.execute("SELECT 1 FROM spools WHERE product_id = ? AND status != 'empty'", (product_id,)).fetchone():
+            raise InventoryError("Only used-up spools of this color are left. Delete them under “Used-up spools” first.")
         raise InventoryError("There are still spools of this color")
     conn.execute("DELETE FROM tag_map WHERE product_id = ?", (product_id,))
     conn.execute("DELETE FROM stickers WHERE product_id = ?", (product_id,))

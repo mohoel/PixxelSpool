@@ -18,7 +18,8 @@ def take(conn: sqlite3.Connection, spool_id: int) -> dict:
     s = logic.get_spool(conn, spool_id)
     if s["status"] == "empty":
         raise InventoryError("Spool is marked as empty")
-    conn.execute("UPDATE spools SET status = 'in_use', updated_at = datetime('now','localtime'), "
+    # a refill is printed from a spool also without an AMS: the page asks which one, as after it went into the AMS
+    conn.execute("UPDATE spools SET status = 'in_use', updated_at = datetime('now','localtime'), refill_ask = is_refill, "
                  "opened_at = COALESCE(opened_at, date('now','localtime')) WHERE id = ?", (spool_id,))
     logic.log(conn, spool_id, "taken_out", s["slot_id"] or "")
     return logic.get_spool(conn, spool_id)
@@ -163,10 +164,13 @@ def update_spool(conn: sqlite3.Connection, spool_id: int, fields: dict) -> dict:
             raise InventoryError("Invalid request")
         fields["note"] = fields["note"][:1000] if fields["note"] is not None else None
     if "is_refill" in fields:
-        before = logic.get_spool(conn, spool_id)["is_refill"]
+        was = logic.get_spool(conn, spool_id)
+        before = was["is_refill"]
         now = fields["is_refill"] = 1 if fields["is_refill"] else 0
         if now != before:
             conn.execute("UPDATE spools SET refill_ask = 0 WHERE id = ?", (spool_id,))
+            if now and not was["opened_at"]:        # just stored as one with a spool: it was bought as a refill, the next one of the order is the other kind
+                conn.execute("UPDATE spools SET bought_refill = 1 WHERE id = ?", (spool_id,))
             # only the way back (refill now on an empty spool from the stock) uses up an empty spool,
             # and only when the user says so (asked in the browser)
             used = bool(not now and fields.get("used_empty_spool"))
@@ -358,6 +362,8 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
             skipped.append({"id": sid, "error": str(e)})
     if gone:
         forget_in_prints(conn, gone)
+        from . import orderbook
+        orderbook.deleted(conn, gone)
     if action == "price" and price is None:
         from . import stats
         stats.price_gone(conn, [x["id"] for x in undo if x["price"] is not None])

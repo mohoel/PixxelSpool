@@ -292,6 +292,7 @@ def _clean_shop_list(raw: list) -> list:
             clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel and not split else {}),
                           **({"parcels": split} if split else {}),
                           # spools of it that came in without a parcel
+                          **({"came": {k: min(99, v) for k, v in e["came"].items() if k in split and isinstance(v, int) and v > 0}} if split and isinstance(e.get("came"), dict) else {}),
                           **({"loose": min(99, e["loose"])} if split and isinstance(e.get("loose"), int) and e["loose"] > 0 else {}),
                           **({"refill": True} if e.get("refill") is True else {}),
                           **({"price": price} if price is not None else {}), **({"order": order} if order else {})})

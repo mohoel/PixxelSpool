@@ -65,4 +65,75 @@ ok("the project is gone, the name stays", jobnames.get("vase.gcode.3mf") == {"na
 jobnames.put("vase.gcode.3mf", "Vase", "Ben")
 c.patch(f"/api/prints/{i}", json={"project": "Clara"})
 ok("one given to the file since then stays", jobnames.get("vase.gcode.3mf")["project"] == "Ben")
+
+# ---- unpacking a delivery
+from filament_tool import shoplist, settings  # noqa: E402
+with db.session() as conn:
+    P, Q = [r[0] for r in conn.execute("SELECT p.id FROM products p JOIN lines l ON l.id = p.line_id WHERE l.name = 'PLA Matte' AND p.sold_as IS NULL LIMIT 2")]
+N = iter(range(1, 99))
+
+
+def order(items, **k):
+    settings.save({"shop_list": [], "orders": [], "parcels": []})
+    r = c.post("/api/orders", json={"items": [{"added": True, **i} for i in items], "shipping": "0", "credits_used": "0", "credits_earned": "0", "gift": "0"})
+    assert r.status_code == 200, r.text
+    return r.json()["order"]["id"]
+
+
+def scan(p, **k):
+    n = next(N)
+    r = c.post("/api/spools", json={"tag": {"tray_uid": f"{n:032X}", "uid": f"{n:08X}"}, "product_id": p, "auto": "slot", **k})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def way():
+    with db.session() as conn:
+        return sorted((x["id"], (x.get("parcel") or {}).get("id"), x["qty"]) for x in shoplist.noted(conn, settings.load()) if x["state"] == "ordered")
+
+
+clear()
+o = order([{"id": P, "qty": 1, "total": "20"}, {"id": Q, "qty": 2, "total": "40"}])
+s = scan(P, prefer=o)
+c.delete(f"/api/spools/{s['id']}")
+ok("stored by mistake and deleted: on its way again", way() == [(P, None, 1), (Q, None, 2)], way())
+s = scan(P, prefer=o)
+ok("scanned again: with its price and order", (s["price"], s["order_id"]) == (20, o), (s["price"], s["order_id"]))
+c.post("/api/spools/bulk", json={"ids": [s["id"]], "action": "delete"})
+ok("the same with several at once", (P, None, 1) in way(), way())
+s = scan(P, prefer=o)
+way()           # (a page looks at the list: the color is complete)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET created_at = '2026-11-01 10:00:00' WHERE id = ?", (s["id"],))
+c.delete(f"/api/spools/{s['id']}")
+ok("given away later: not waited for", way() == [(Q, None, 2)], way())
+
+clear()
+o = order([{"id": P, "qty": 2, "total": "40"}])
+settings.save({"parcels": [{"id": "a", "order": o, "date": "2026-12-20", "carrier": "dhl", "no": "1"}, {"id": "b", "order": o, "date": "2026-12-21", "carrier": "dpd", "no": "2"}],
+               "shop_list": [{**settings.load()["shop_list"][0], "parcels": {"a": 1, "b": 1}}]})
+scan(P, prefer=o, parcel="b")
+ok("the second parcel comes first: the first is still on its way", way() == [(P, "a", 1)], way())
+with db.session() as conn:
+    now = settings.load()
+    got = [(x.get("parcel") or {}).get("id") for x in shoplist.arrived(conn, now, shoplist.noted(conn, now))]
+ok("and the second one has arrived", got == ["b"], got)
+scan(P, prefer=o, parcel="a")
+ok("both are in", way() == [], way())
+
+clear()
+o = order([{"id": P, "qty": 1, "total": "20"}, {"id": P, "qty": 1, "total": "17", "refill": True}])
+s = scan(P, prefer=o)
+c.patch(f"/api/spools/{s['id']}", json={"is_refill": True})
+s2 = scan(P, prefer=o)
+ok("the refill scanned first and corrected: the other one comes with a spool", not s2["is_refill"], s2["is_refill"])
+
+# ---- without an AMS a refill sits on a spool as well
+c.post(f"/api/spools/{s['id']}/take")
+with db.session() as conn:
+    ask = conn.execute("SELECT refill_ask FROM spools WHERE id = ?", (s["id"],)).fetchone()[0]
+c.post(f"/api/spools/{s2['id']}/take")
+with db.session() as conn:
+    ask2 = conn.execute("SELECT refill_ask FROM spools WHERE id = ?", (s2["id"],)).fetchone()[0]
+ok("taken out: asked which spool, only for the refill", (ask, ask2) == (1, 0), (ask, ask2))
 done()

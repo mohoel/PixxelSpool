@@ -74,6 +74,14 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Order recorded after its spools were put away:** it stayed “underway” for good. Correct its day under “Edit”, or record it with its invoice: the spools that came since then now count for it and get their price.
 - **Invoice in “Record an order”:** a refill or a free spool of the same color is a line of its own, no longer added to the bought one.
 - **PLA Translucent Purple and ASA Gray:** They were shown as no longer available. Bambu Lab still sells them.
+- **Spool stored by mistake and deleted the same day:** it is on its way again with its order and gets its price when you scan it once more.
+- **Unpacking a delivery:** one spool too many in the parcel no longer counts for another open order without a word, PixxelSpool asks. If the second parcel of an order comes first, that one is shown as arrived. Reloading the page no longer claims that a spool was just scanned.
+- **Same color with spool and as a refill:** if you scan the refill first and correct it, the next one comes in with a spool.
+- **Suggested slot taken meanwhile:** PixxelSpool suggests the next free one instead of failing again and again.
+- **“Linked with your stock”:** “No, it's a new spool” is there for spools in the storage as well, not only for those in the reserve.
+- **Stock check without a reader:** two spools that lie the wrong way round can be swapped right there.
+- **Refill without an AMS:** when you take it out, PixxelSpool asks for the empty spool as it does with an AMS, and it can be weighed.
+- **Colors in stock** are the same number in the statistics and on the page “Colors”.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

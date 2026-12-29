@@ -252,7 +252,7 @@ function ovCards(d) {
   // colors: every spool a slice in its own color, by hue (white, grey and black at the end), sized by what is left
   const cs = (st.colors || []).filter((c) => /^#?[0-9a-f]{6}/i.test(c.hex || "")).map((c) => ({ ...c, hex: "#" + String(c.hex).replace("#", "").slice(0, 6) }))
     .sort((a, b) => !!colsOf(a).length - !!colsOf(b).length || hueKey(a.hex) - hueKey(b.hex));      // several colors: last, a family of their own
-  const fams = {}, colKey = (c) => (colsOf(c).join() || c.hex).toLowerCase();
+  const fams = {}, colKey = (c) => c.pid ?? (colsOf(c).join() || c.hex).toLowerCase();      // as the page Colors counts them
   for (const c of cs) { const f = colsOf(c).length ? "multi" : tidyFam(tidyHue(c.hex, c.name_en || "")); (fams[f] = fams[f] || { f, n: 0, hex: c.hex, colors: c.colors, g: 0 }).n++; fams[f].g += c.g || 0; }
   const famList = Object.values(fams).sort((a, b) => b.n - a.n || famName(a.f).localeCompare(famName(b.f))), distinct = new Set(cs.map(colKey)).size;
   // STA-13: at most 7 rows; beyond that the smallest families are one row, so the legend still adds up to 100 %

@@ -278,7 +278,7 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
       : dryDays != null ? `<div class="msg">${L("Open for {0} days. Drying recommended.", dryDays)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
     ${hiddenNote(s)}
     ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}${empty ? "" : linkMissing(s)}
-    ${p.note === "linkedNote" && p.tag && !s.in_cabinet && slotById(s.slot_id)?.kind === "overflow"
+    ${p.note === "linkedNote" && p.tag
       ? `<div class="actions"><button data-act="notmine">${L("No, it's a new spool")}</button></div>` : ""}
     ${tidyStepOf(s.id) >= 0 ? `<div class="msg tidymsg">${TIDY.steps[tidyStepOf(s.id)].hold ? esc(L("Tidy up: take it out and hold it for a moment, it comes back shortly."))
       : L("Tidy up: goes to {0}", `<b>${esc(TIDY.steps[tidyStepOf(s.id)].to)}</b>`)}${
@@ -431,7 +431,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
       await refresh(); showSpool(r.spool, null, () => esc(L("Assignment undone.")));
       return;
     }
-    if (act === "notmine") {      // linked with the unscanned spool in the reserve, but it is a new one: that one keeps no tag
+    if (act === "notmine") {      // linked with the unscanned spool, but it is a new one: that one keeps no tag
       const r = await api(`api/spools/${s.id}/notmine`, { method: "POST", body: { tag: panel.tag } });
       await refresh(); showSpool(r, null, () => esc(L("Stored as a new spool on {0}.", tr(r.slot_id || "–"))));
       return;
@@ -475,7 +475,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
       } });
       const msg = () => T("emptied") + " " + (res.successor
         ? `${esc(T("successor", res.successor.slot_id))}<div class="actions"><button class="primary" id="promote">${esc(T("promote", res.freed_slot))}</button></div>`
-        : res.freed_slot ? esc(T("freed", res.freed_slot)) : "");
+        : !res.freed_slot ? "" : esc(slotById(res.freed_slot)?.lock ? L("Slot {0} stays locked.", res.freed_slot) : T("freed", res.freed_slot)));
       const after = () => {
         const b = $("#promote");
         if (b) b.onclick = async () => showSpool(
@@ -546,7 +546,7 @@ function renderNew(el, p) {
     // BES-1: the order may have been finished or deleted meanwhile (on another device): look again
     if (ord) await loadInsights();
     if (ord && !ordersOf(pr.id).length) from = null;
-    else if (ord && !deliv) {
+    else if (ord && (!deliv || (ord.order || "") !== deliv.order)) {      // one too many in this parcel is not that of another order without a word
       from = await askWhichOrder(pr.id, { intro: `<p><b>${esc(pr.line)} ${esc(cname(pr))}</b></p>`,
         no: p.seed_slot ? esc(L("If not, it is linked with your unscanned spool on slot {0}.", p.seed_slot)) : "" });
       if (from === null) { p.storing = false; if (panel && panel !== p) missedNew(panel.tag, p); return; }
@@ -560,7 +560,7 @@ function renderNew(el, p) {
       }
       if (price) lastTyped[pr.line] = price; else delete lastTyped[pr.line];
       const s = await api("api/spools", { method: "POST",
-        body: { tag: t, product_id: pr.id, slot_id: slotId, is_refill: refill, price, manual, force, not_ordered: notOrdered, order: from ? from.order || "" : undefined, link: notOrdered && !!p.seed_slot,
+        body: { tag: t, product_id: pr.id, parcel: deliv?.parcel || "", slot_id: slotId, is_refill: refill, price, manual, force, not_ordered: notOrdered, order: from ? from.order || "" : undefined, link: notOrdered && !!p.seed_slot,
           swap: p.swap && slotId === p.swap.slot_id ? p.swap : null } });
       const later = panel && panel !== p && panel.tag?.tray_uid !== t.tray_uid;      // the next spool was scanned meanwhile: its card stays
       if (s.linked) return later ? toast(T("linked")) : showSpool(s, t, () => esc(T("linked")), "linkedNote");
@@ -571,7 +571,10 @@ function renderNew(el, p) {
         const q = panel, n = await api(`api/propose/${q.product.id}`).catch(() => null);
         if (n && panel === q && !q.storing && n.slot_id !== q.slot_id) { q.typed = { price: $("#newprice")?.value.trim() || "", refill: !!$("#refill")?.checked }; Object.assign(q, n); render(); }
       }
-    } catch (e) { p.storing = false; if (panel && panel !== p) { if (deliv) { missedNew(panel.tag, p); drawDelivery(); } return toast(tr(e.message)); } panel = p; p.msg = e.message; render(); showErr(); }
+    } catch (e) { p.storing = false; if (panel && panel !== p) { if (deliv) { missedNew(panel.tag, p); drawDelivery(); } return toast(tr(e.message)); } panel = p; p.msg = e.message;
+      const n = /is occupied/.test(e.message) && await api(`api/propose/${pr.id}`).catch(() => null);       // another device was faster: the next free one
+      if (n && panel === p) { p.typed = has; Object.assign(p, n, { msg: e.message }); }
+      render(); showErr(); }
   };
   const once = (b, id) => { b.disabled = true; doStore(id).finally(() => (b.disabled = false)); };      // a double tap stores one spool
   $("#store").onclick = (e) => once(e.currentTarget, slot);
@@ -654,7 +657,7 @@ function renderUnmapped(el, p) {
 let autoQ = Promise.resolve();
 const autoDone = new Map();      // chip -> when it was stored: both sides of a spool scanned quickly are one spool
 async function autoStore(tag, product) {
-  const s = await api("api/spools", { method: "POST", body: { tag, product_id: product.id, auto: deliv?.reserve ? "reserve" : "slot", prefer: deliv?.order || "" } });
+  const s = await api("api/spools", { method: "POST", body: { tag, product_id: product.id, auto: deliv?.reserve ? "reserve" : "slot", prefer: deliv?.order || "", parcel: deliv?.parcel || "" } });
   autoDone.set(tag.tray_uid, Date.now());
   if (deliv) {
     if (deliv.missed) deliv.missed = deliv.missed.filter((m) => m.tag.tray_uid !== tag.tray_uid);
@@ -680,7 +683,8 @@ async function askMissed(m) {
   if (view !== "storage") showView("storage");
   missedNew(m.tag);       // the spool scanned last still waits as well
   if (deliv) { deliv.missed = (deliv.missed || []).filter((x) => x !== m); setPref("deliv", JSON.stringify(deliv)); }
-  panel = { kind: "unmapped", tag: m.tag, candidates: products }; render();
+  panel = m.product ? { kind: "new", tag: m.tag, product: products.find((p) => p.id === m.product.id) || m.product, ...await api(`api/propose/${m.product.id}`) }
+    : { kind: "unmapped", tag: m.tag, candidates: products }; render();
 }
 // the next spool was scanned before this one was stored: it must not get lost without a word
 function missedNew(tag, p = panel) {

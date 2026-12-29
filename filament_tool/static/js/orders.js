@@ -577,7 +577,7 @@ function delivFollow(d, order) {
 }
 function drawDelivery() {
   let bar = $("#delivbar");
-  if (deliv && !overview) return;      // a reader event came before the first data (it threw at overview.slots)
+  if (deliv && !(overview && insights)) return;      // before the first data: overview.slots threw, and without what is on its way every spool counted as in
   // its order was deleted (here or on another device): the bar closes instead of counting every spool as in
   // (not for colors marked as ordered by hand: their order "m…" was never recorded)
   if (deliv?.order && !deliv.order.startsWith("m") && Array.isArray(overview?.settings?.orders) && !overview.settings.orders.some((o) => o.id === deliv.order)) {
@@ -646,12 +646,14 @@ function drawDelivery() {
     e.target.disabled = true;
     autoQ = autoQ.then(async () => {
       const wasNew = panel?.kind === "new" ? panel : null;
-      for (const m of (deliv?.missed || []).filter((m) => m.product)) try { await autoStore(m.tag, m.product); } catch (err) { toast(tr(err.message)); break; }
+      // one too many, while another order waits for its color: its card asks where it belongs
+      const extra = (m) => !m.product || !delivMissing(m.product.id) && ordersOf(m.product.id).length > 0;
+      for (const m of (deliv?.missed || []).filter((m) => !extra(m))) try { await autoStore(m.tag, m.product); } catch (err) { toast(tr(err.message)); break; }
       if (wasNew) {         // the spool scanned last still waits for its own tap; BES-2: its slot may be taken now
         try { Object.assign(wasNew, await api(`api/propose/${wasNew.product.id}`), { msg: "" }); } catch (err) { wasNew.msg = tr(err.message); }
         panel = wasNew; render();
       }
-      const un = (deliv?.missed || []).find((m) => !m.product);
+      const un = (deliv?.missed || []).find(extra);
       if (un) try { await askMissed(un); } catch (err) { toast(tr(err.message)); }
       drawDelivery();
     });

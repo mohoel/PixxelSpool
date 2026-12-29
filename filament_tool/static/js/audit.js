@@ -220,11 +220,11 @@ function bindAudit() {
   q("[data-aok]", async (b) => { auditAuto = !auditReport; audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: +b.dataset.aok, found_at: b.dataset.at } }); drawAudit(); });
   q("[data-amiss]", async (b) => { auditAuto = true; audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: +b.dataset.amiss, missing: true } }); drawAudit(); });
   q("[data-aundo]", async (b) => { audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: +b.dataset.aundo, undo: true } }); drawAudit(); });
-  q("[data-arebook]", async (b) => {
-    const id = +b.dataset.arebook, to = audit.seen[id]?.found_at, sp = allSpools().find((x) => x.id === id);
+  const rebook = async (id, to) => {
+    const sp = allSpools().find((x) => x.id === id);
     // the slot may still belong to another spool (e.g. one that is in the AMS right now): then both swap places
     const holder = auditHolder(id, to), hs = holder && audit.seen[holder.id];
-    if (auditTaken(id, to)) return drawAudit();     // found there meanwhile: the message says what to do
+    if (to === audit.seen[id]?.found_at && auditTaken(id, to)) return drawAudit();     // found there meanwhile: the message says what to do
     // not found there: it would be booked onto this spool's place unseen, so ask, and it stays "not found"
     const lost = holder && !holder.ams_slot && !auditOut(holder) && (!hs || hs.kind === "missing");
     if (lost && !(await ask(L("{0} is booked on {1}, but was not found there. Swap the two? {0} is then booked on {2} and stays on the list of spools not found.",
@@ -242,7 +242,8 @@ function bindAudit() {
       await api("api/audit/confirm", { method: "POST", body: { spool_id: id, found_at: to } });
       toast(msg); await refresh(); audit = await api("api/audit"); drawAudit();
     } catch (e) { toast(e.message || String(e)); }
-  });
+  };
+  q("[data-arebook]", (b) => rebook(+b.dataset.arebook, audit.seen[+b.dataset.arebook]?.found_at));
   q("[data-aput]", async (b) => {
     const id = +b.dataset.aput;
     try {
@@ -265,6 +266,7 @@ function bindAudit() {
   q("[data-aelse]", (b) => {
     const sp = allSpools().find((x) => x.id === +b.dataset.aelse); if (!sp) return;
     pick = { label: L("Tap the slot where {0} lies", `${sp.line} ${cname(sp)}`), product: sp, onPick: async (slot, force) => {
+      if (auditHolder(sp.id, slot) && !auditTaken(sp.id, slot)) { openOpt("audittool"); return rebook(sp.id, slot); }       // the two lie the other way round
       await api(`api/spools/${sp.id}/move`, { method: "POST", body: { slot_id: slot, manual: true, force: !!force, there: true } });
       audit = await api("api/audit/confirm", { method: "POST", body: { spool_id: sp.id, found_at: slot } });
       toast(L("Booked to {0}", slot)); await refresh(); openOpt("audittool"); drawAudit(); } };

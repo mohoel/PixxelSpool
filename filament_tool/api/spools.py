@@ -112,6 +112,8 @@ def store(payload: dict = Body()):
             s, new = scanning.store_auto(conn, _client_tag(payload["tag"]), int(payload["product_id"]), payload["auto"] == "reserve",
                                          str(payload.get("prefer") or "")[:20])
             if new:
+                if payload.get("parcel") and s.get("order_id"):
+                    orderbook.came_in(s["order_id"], s["product_id"], str(payload["parcel"])[:40])
                 db.after_commit(conn, lambda: broadcast({"type": "changed"}))
             return s
         price = brands._price(payload.get("price"))
@@ -130,6 +132,8 @@ def store(payload: dict = Body()):
         s = scanning.store_new(conn, _client_tag(payload["tag"]), int(payload["product_id"]),
                                payload["slot_id"], bool(payload.get("is_refill")), price,
                                bool(payload.get("manual")), bool(payload.get("not_ordered")), (o or {}).get("order") or "", bool(payload.get("force")))
+        if payload.get("parcel") and s.get("order_id"):
+            orderbook.came_in(s["order_id"], s["product_id"], str(payload["parcel"])[:40])
     broadcast({"type": "changed"})
     return s
 
@@ -168,8 +172,10 @@ def delete_spool(spool_id: int):
     with db.session() as conn:
         logic.get_spool(conn, spool_id)          # 404-style error if it does not exist
     db.backup("before-delete")
-    with db.session() as conn:
+    with db.session(write=True) as conn:
+        s = logic.get_spool(conn, spool_id)
         actions.delete_spool(conn, spool_id)
+        orderbook.deleted(conn, [s])
     scales.forget()
     if live.watch:
         live.watch.gone([spool_id])
