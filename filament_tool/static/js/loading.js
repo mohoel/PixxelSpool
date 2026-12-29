@@ -18,7 +18,7 @@
   M.open = (c) => {
     if (M.on) return M.on;
     // slots chosen by hand, slots said to be empty, spools said to be in, spools whose slot was needed, spools taken off a holder, slots whose filament was told to come out of the nozzle, holders whose filament was told to go in, spools announced or assigned, and since when something lies in a slot that was seen empty (0: still empty)
-    const own = {}, out = {}, tapped = {}, moved = new Set(), off = new Set(), unload = {}, load = {}, given = new Set(), came = {};
+    const own = {}, out = {}, tapped = {}, moved = new Set(), off = new Set(), unload = {}, load = {}, given = new Set(), came = {}, declined = new Set();
     let at = null, flash = null, picking = false, shown = "", closed = false, timer = 0, told = null, first = true, note = "", before = "", busy = false, keep = false, feeding = false, tall = [0, 0];
     const lay = {};      // where each spool lay when it was its turn: in the AMS of another printer since then, it went into the wrong one
     const w = winFrame("loaddlg", `<div class="ldhalo" aria-hidden="true"></div><canvas role="img" aria-label="${esc(L("Put in the spools"))}"></canvas><div class="ldtags"></div><div class="ldflat"></div>
@@ -60,8 +60,11 @@
       const t = trayAt(x.gid), f = feed(), u = load[x.gid]; if (f || u && !u.failed && asks()) { if (u) u.seen = Date.now(); return "filling"; } if (t.loaded) return "ok"; if (!u || u.failed) return "load";
       if (Date.now() - (u.seen || u.at) < (u.seen ? 8000 : WAIT_FEED)) return "filling"; u.failed = true; return "load";
     };
+    // put in while this window is open: not the suggested spool, but one this filament can print from. Asked whether it is to be that one
+    const instead = (x) => (!c.fits || x.ok ? null : trays().find((t) => came[gidOf(t)] && t.spool && !t.reading && !alike(t, x.sp) && !declined.has(t.spool.id) && c.fits(x.fe, t) && !items().some((y) => y.id !== x.id && (y.ok ? y.gid === gidOf(t) : alike(t, y.sp)))) || null);
     const stage = (x) => {      // what is to be done for this one
       if (x.ok) return fed(x);
+      if (instead(x)) return "other";
       const t = trayAt(x.gid); if (!t) return "gone";
       if (alike(t, x.sp)) return Date.now() - (told ||= Date.now()) > WAIT_TOLD ? "untold" : "telling"; told = null;
       if (!bare(t) && !out[x.gid] && (t.spool || !came[x.gid] && !t.reading && !(tapped[x.id] || given.has(x.sp.id)))) return holds(x) || "out";
@@ -114,12 +117,12 @@
       }
       const h = scene.halo(); halo.classList.toggle("on", !!h); if (h) halo.style.transform = `translate(${h.x.toFixed(1)}px,${h.y.toFixed(1)}px) scale(${Math.min(1.3, h.cm / 9.5).toFixed(3)})`;
     };
-    const spot = (what) => (what === "stuck" || what === "feeding" ? gidOf(held(at)) : at.gid);      // the slot it is about now
+    const spot = (what) => (what === "stuck" || what === "feeding" ? gidOf(held(at)) : what === "other" ? gidOf(instead(at)) : at.gid);      // the slot it is about now
     // the quiet view: the same as bars in the colors of the spools
     const drawFlat = (what) => { const l = items(), free = picking && at?.step && !flash, from = at?.sp?.here && at.sp.ams_slot ? trays().find((t) => t.name === at.sp.ams_slot) : null;
       flat.draw(us.map((u) => ({ name: u.name, at: side(u), slots: u.slots.map((s, i) => {
-        const t = trayAt(s.gid), x = l.find((y) => y.gid === s.gid && (y.ok || y.id === (flash || at)?.id)), now = !flash && !!at && spot(what) === s.gid, stays = at?.ok || ["out", "stuck", "feeding"].includes(what), there = !bare(t) && !out[s.gid] ? t.spool || t : null;
-        const state = now && at.ok ? what === "load" ? "stuck" : "read" : x?.ok || flash && flash.gid === s.gid ? "ok" : now ? OPEN.includes(what) ? what : what === "gone" ? "" : "read" : "", roll = now && !stays ? at.sp : there || (state === "ok" ? flash?.sp : null) || null;
+        const t = trayAt(s.gid), x = l.find((y) => y.gid === s.gid && (y.ok || y.id === (flash || at)?.id)), now = !flash && !!at && spot(what) === s.gid, stays = at?.ok || ["out", "stuck", "feeding", "other"].includes(what), there = !bare(t) && !out[s.gid] ? t.spool || t : null;
+        const state = now && at.ok ? what === "load" ? "stuck" : "read" : x?.ok || flash && flash.gid === s.gid ? "ok" : now ? OPEN.includes(what) ? what : what === "other" ? "stuck" : what === "gone" ? "" : "read" : "", roll = now && !stays ? at.sp : there || (state === "ok" ? flash?.sp : null) || null;
         const rest = !roll ? null : roll === t ? (t.remain >= 0 ? t.remain : null) : restOf(roll).pct ?? null, called = !roll ? L("free") : roll === t ? t.type || "?" : cname(roll);
         return { gid: s.gid, no: u.slots.length > 1 ? String(i + 1) : "", roll, pct: rest, state, name: called, label: `${where(s.gid)}: ${called}${rest == null ? "" : `, ${Math.round(rest)} %`}`, on: now, pick: free && at.step.may.includes(s.gid), not: free && !at.step.may.includes(s.gid), dim: !!at && !free && !state && t !== from };
       }) }))); };
@@ -145,6 +148,9 @@
     const shelf = (id) => !id ? "" : w.box.clientWidth < 430 && LANG !== "de" ? unbroken(id) : L("Slot {0}", unbroken(id));      // on a small phone the long word would not fit beside the other
     const homeOf = (sp) => !sp ? "" : sp.here && sp.ams_slot ? traySlot(sp.ams_slot, c.state().pid) : sp.ams_slot ? amsWhere(sp) : shelf(sp.slot_id);
     const row = (tag, color, what, sub) => `<li>${tag ? `<i>${esc(tag)}</i>` : ""}${sw(color)}<span>${esc(unbroken(what))}${sub ? `<small>${esc(sub)}</small>` : ""}</span></li>`;
+    const others = () => (c.pick ? link("other", L("Another spool")) : "");
+    const swapFor = (x, over) => { const t = instead(x), sp = t.spool, g = gramsLeft(sp), low = g != null && g < (x.fe.grams || 0);
+      return `${over}<h2>${esc(L("Print with this spool?"))}</h2><ul class="ldmiss ldswap">${row("", { ...sp, is_refill: 0 }, name(sp), [where(gidOf(t)), g != null ? L("{0} left", gkg(g)) : ""].filter(Boolean).join(" · "))}</ul><p class="sub">${esc(L("The file names {0}. This spool has the right material, too.", c.called(x.fe)))}</p>${low ? `<p class="ldwarn">${inIcon("alert")} ${esc(L("Only {0} on it, this print needs {1}.", gkg(g), gkg(x.fe.grams)))}</p>` : ""}${go("use", L("Take this one"))}${link("keep", L(x.sp ? "No, the suggested one" : "No, another one"))}`; };
     const html = (l, what) => {
       const s = c.state(), n = l.findIndex((x) => x.id === (flash || at)?.id) + 1, over = `<div class="ldover">${esc(L("Spool {0} of {1}", n, l.length))}</div>`;
       if (flash) return `${over}<h2>${esc(unbroken(flash.name))}</h2><p class="sub">${esc(where(flash.gid))}</p><div class="ldread done">${TICK}<span>${esc(flash.fed ? L("The filament is in the nozzle") : flash.chip ? L("Recognized") : L("The printer knows it now"))}</span></div>`;
@@ -152,10 +158,11 @@
       if (at) {
         const sp = at.sp, t = trayAt(at.gid), slot = where(at.gid), head = `${over}<h2>${esc(title(sp))}</h2>`, home = homeOf(sp), to = [prnName(s.pid), slot].filter(Boolean).join(" · "), path = home ? way(home, to) : `<div class="ldway"><span class="to">${esc(whole(to))}</span></div>`, wrong = astray(sp);
         if (picking) return `${over}<h2>${esc(L("Which slot?"))}</h2><p class="sub" role="status">${esc(note || L("Tap the slot for {0}.", name(sp)))}</p>${!note && shutUnit() ? `<p class="sub">${esc(shutUnit())}</p>` : ""}${tight() ? list() : ""}${go("nopick", L("Cancel"))}`;
+        if (what === "other") return swapFor(at, over);
         if (what === "out") { const o = t.spool || t.match, next = o && l.find((x) => !x.ok && x.sp?.id === o.id && x.gid !== at.gid), hm = shelf(o?.slot_id); if (t.spool) moved.add(t.spool.id);
           const to = !o ? L("PixxelSpool does not know it.") : next ? L("Goes into {0} next", where(next.gid)) : hm ? L("Not needed, back to: {0}", whole(hm)) : L("Not needed, back into the storage");
           return `<div class="ldover">${esc(L("Spool {0} of {1}", n, l.length))} · ${esc(whole(slot))}</div><h2>${esc(L("Swap the spools"))}</h2>${note ? `<p class="sub" role="status">${esc(note)}</p>` : ""}<ul class="ldmiss ldswap">${row(L("Goes out"), o ? { ...o, is_refill: 0 } : (t.color || "").slice(0, 7), o ? name(o) : L("Unknown spool"), to)}${row(L("Goes in"), { ...sp, is_refill: 0 }, name(sp), home ? L("From: {0}", whole(home)) : "")}</ul>
-            <div class="ldtwo">${go("out", L("It is out"))}${go("swap", L("Swapped"))}</div>${us.reduce((k, u) => k + u.slots.length, 0) > 1 ? link("pick", L("Another slot")) : ""}`; }
+            <div class="ldtwo">${go("out", L("It is out"))}${go("swap", L("Swapped"))}</div>${us.reduce((k, u) => k + u.slots.length, 0) > 1 ? link("pick", L("Another slot")) : ""}${others()}`; }
         const steps = (n) => `<div class="ldsteps" aria-hidden="true">${[0, 1, 2].map((i) => `<i class="${n > i ? "ok" : n === i || n < 0 && !i ? "now" : ""}"></i>`).join("")}</div>`;
         // the printer asks for something: what it says and its buttons, else where it is
         const does = (f, hint) => { const m = asks(); return m ? `<p class="sub ldasks" role="status">${esc(m.text || m.code)}</p>${pmAnswers(machine(), m)}` : `${spin(f?.step ? tr(f.step) : L("One moment …"))}<p class="sub">${esc(hint)}</p>`; };
@@ -165,7 +172,7 @@
         if (what === "stuck" || what === "feeding") { const h = held(at), f = feed(), u = unload[gidOf(h)], step = FEED.indexOf(f?.step), can = lanCtl(h.printer), who = h.spool || h.match, over = `<div class="ldover">${esc(L("Spool {0} of {1}", n, l.length))} · ${esc(whole(traySlot(h.name, h.printer)))}</div>`;
           if (what === "feeding") return `${over}<h2>${esc(L(f?.load ? "Loading filament" : "Unloading filament"))}</h2>${f?.load ? "" : `${steps(step)}`}${does(f, ext(h) ? L("The printer heats up. Pull the filament out when it asks for it.") : L("This takes a few minutes. Then it goes on here by itself."))}`;
           return `${over}<h2>${esc(L("Unload first"))}</h2><p class="sub"${u ? ' role="status"' : ""}>${esc(note || (u ? u.why || L("The filament is still in the nozzle. Look at the printer, then try again.") : `${L("{0} is still in the nozzle. Once it is unloaded, the spool can come out.", who ? name(who) : L("The filament"))}${can ? "" : ` ${L("Unload it at the printer, then it goes on here by itself.")}`}`))}</p>${can ? go("unload", L("Unload")) : ""}${u && !u.why ? link("past", L("It is unloaded already")) : us.reduce((k, x) => k + x.slots.length, 0) > 1 ? link("pick", L("Another slot")) : ""}`; }
-        if (what === "in") return `${head}${path}${wrong ? `<p class="ldwarn" role="alert">${inIcon("alert")} ${esc(wrong)}</p>` : `<p class="sub">${esc(note || (ext(t) ? L("The holder has no sensor: tap when it hangs there.") : sp.chip ? L("It ticks itself off as soon as the printer recognizes it.") : L("It has no Bambu tag. PixxelSpool tells the printer what it is.")))}</p>`}${sp.left_g != null && sp.left_g < (at.fe.grams || 0) ? `<p class="ldwarn">${inIcon("alert")} ${esc(L("Only {0} on it, this print needs {1}.", gkg(sp.left_g), gkg(at.fe.grams)))}</p>` : ""}${ext(t) && at.step.mix ? MIX() : ""}${go("in", ext(t) ? L("It hangs there") : L("It is in"))}${us.reduce((k, u) => k + u.slots.length, 0) > 1 ? link("pick", L("Another slot")) : ""}`;
+        if (what === "in") return `${head}${path}${wrong ? `<p class="ldwarn" role="alert">${inIcon("alert")} ${esc(wrong)}</p>` : `<p class="sub">${esc(note || (ext(t) ? L("The holder has no sensor: tap when it hangs there.") : sp.chip ? L("It ticks itself off as soon as the printer recognizes it.") : L("It has no Bambu tag. PixxelSpool tells the printer what it is.")))}</p>`}${sp.left_g != null && sp.left_g < (at.fe.grams || 0) ? `<p class="ldwarn">${inIcon("alert")} ${esc(L("Only {0} on it, this print needs {1}.", gkg(sp.left_g), gkg(at.fe.grams)))}</p>` : ""}${ext(t) && at.step.mix ? MIX() : ""}${go("in", ext(t) ? L("It hangs there") : L("It is in"))}${us.reduce((k, u) => k + u.slots.length, 0) > 1 ? link("pick", L("Another slot")) : ""}${others()}`;
         if (what === "slow") return `${head}${bare(t) ? "" : `<div class="ldway"><span class="to">${esc(whole(slot))}</span></div>`}<p class="sub">${esc(bare(t) ? L("The AMS does not see a spool in {0} yet. Push the filament in until the AMS pulls it.", slot) : L("The printer does not recognize this spool. Is it the right one?"))}</p>${bare(t) ? go("again", L("Back")) : go("hand", L("Yes, take it over"))}${bare(t) ? "" : us.reduce((k, u) => k + u.slots.length, 0) > 1 ? link("pick", L("Another slot")) : link("again", L("Back"))}`;
         if (what === "untold") return `${head}<p class="sub">${esc(L("The printer has not taken over the spool yet. Set its material at the printer."))}</p>${go("close", L("Close"))}`;
         if (what === "gone") return `<h2>${esc(L("Not right now"))}</h2><p class="sub">${esc(L("This AMS is not there any more."))}</p>${go("close", L("Close"))}`;
@@ -173,7 +180,8 @@
       }
       if (!s.plan) return spin(L("One moment …"));
       const miss = l.filter((x) => x.miss);
-      if (miss.length) { return `<h2>${esc(Lp(miss.length, "One filament is still missing", "{0} filaments are still missing"))}</h2><ul class="ldmiss">${miss.map((x) => `<li>${sw(x.fe.color)}<span>${esc(c.called(x.fe))}<small>${esc(s.plan.missing?.find((m) => m.id === x.id)?.why === "slot" ? L("No slot is free for it.") : L("Not in stock."))}</small></span></li>`).join("")}</ul>${go("close", L("Back to the print"))}`; }
+      const could = miss.find(instead); if (could) return swapFor(could, "");
+      if (miss.length) { return `<h2>${esc(Lp(miss.length, "One filament is still missing", "{0} filaments are still missing"))}</h2><ul class="ldmiss">${miss.map((x) => `<li>${sw(x.fe.color)}<span>${esc(c.called(x.fe))}<small>${esc(s.plan.missing?.find((m) => m.id === x.id)?.why === "slot" ? L("No slot is free for it.") : L("Not in stock."))}</small></span></li>`).join("")}</ul>${c.pick ? `${go("other", L("Another spool"))}${link("close", L("Back to the print"))}` : go("close", L("Back to the print"))}`; }
       const back = [...toPutBack().filter((x) => moved.has(x.id)), ...allSpools().filter((x) => off.has(x.id) && !x.ams_slot && !x.needs_return)], min = s.plate?.minutes, warn = l.map((x) => c.left(x.fe)).filter((h) => /warnc/.test(h)).join("");
       return `<h2>${esc(L("Everything is in place"))}</h2><div class="ldfigs">${min ? `<div><b>${esc(whole(fmtMin(min)))}</b><small>${esc(L("Print time"))}</small></div>` : ""}<div><b>${esc(whole(gkg(s.plate?.grams)))}</b><small>${esc(L("Filament"))}</small></div>${min ? `<div><b>${esc(whole(fmtTime(new Date(Date.now() + min * 60000))))}</b><small>${esc(L("Done at about"))}</small></div>` : ""}</div>
         ${back.length ? `<div class="ldback"><h3>${esc(L("Back into the storage"))}</h3><ul class="ldmiss">${back.map((x) => row("", { ...x, is_refill: 0 }, name(x), shelf(x.slot_id))).join("")}</ul></div>` : ""}${warn ? `<div class="ldleft">${warn}</div>` : ""}${l.some((x) => ext(trayAt(x.gid)) && !lone(x)) ? MIX() : ""}<label class="check ldempty"><input type="checkbox" data-ldempty${c.isEmpty() ? " checked" : ""}> ${esc(L("The build plate is empty"))}</label>${go("start", L("Start print"), c.can() ? "" : " disabled")}`;
@@ -210,7 +218,14 @@
       if (x.sp.chip || ext(trayAt(x.gid)) || !["in", "reading"].includes(what) || !bare(trayAt(x.gid)) || said.id === x.sp.id && Date.now() - said.at < ANNOUNCE) return;
       said = { id: x.sp.id, at: Date.now() }; c.prefer(x.id, x.sp.product_id); given.add(x.sp.id); send(x.sp, x.gid).catch(() => {});
     };
+    const asked = () => (at?.step ? at : items().find((x) => x.miss && instead(x)) || items().find((x) => x.miss));
+    const change = async (x, product) => {      // printed from another filament: what was announced for the one before is taken back
+      if (said.id) { api(`api/spools/${said.id}/ams`, { method: "DELETE" }).catch(() => {}); given.delete(said.id); said = { id: 0, at: 0 }; }
+      delete tapped[x.id]; delete own[x.id]; at = null; note = ""; picking = false; clearTimeout(timer); await c.choose([x.id, ...(x.step?.also || [])], product); paint();
+    };
     const act = {
+      other: async () => { const x = asked(), v = x && await c.pick(x.fe); if (v != null && !closed) await change(x, v); },
+      use: () => { const x = asked(), t = x && instead(x); return t ? change(x, t.spool.product_id) : paint(); }, keep: () => { const x = asked(), t = x && instead(x); if (t) declined.add(t.spool.id); paint(); },
       close: () => w.close(), pick: () => pick(true), nopick: () => pick(false), again: () => { delete tapped[at.id]; if (came[at.gid]) came[at.gid] = Date.now(); note = ""; paint(); },
       out: () => { const t = trayAt(at.gid); if (!ext(t) && t.occupied === true) { note = L("The AMS still sees a spool there. Pull it all the way out."); return paint(); } out[at.gid] = true; note = ""; paint(); },
       swap: () => { const x = at, t = trayAt(x.gid); c.prefer(x.id, x.sp.product_id); out[x.gid] = true; note = "";      // out and in at once: one with a tag reads the printer, of another it is told what lies there now

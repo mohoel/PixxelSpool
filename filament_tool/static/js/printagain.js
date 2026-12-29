@@ -171,6 +171,9 @@ async function printAgain(sha, pre = {}) {
     if (!await loadPart("loading") || closed) return;
     loadWin = Loading.open({ state: () => ({ pid: st.printer, printer: prn(), why: plan.printers.find((x) => x.id === st.printer)?.why, plate: pl(), slots: st.slots, plan: load }), left: rpLeft, called: fileName, can: allSet, isEmpty: () => st.empty,
       prefer: (id, product) => { pre.prefer = { ...pre.prefer, [id]: product }; st.manual.delete(+id); }, sync: async () => { await onAms(); await loadAsk(); },
+      // another spool than the one suggested: any of the same material, whatever its color. Chosen is the filament; one that is loaded has its slot at once
+      fits: (fe, t) => { const s = prn()?.slots.find((x) => x.name === t.name); return !!s && sameType(fe.type, s.type) && !offSide(fe, s); }, pick: (fe) => qPickFil({ printer: st.printer }, { fe, need: fe.grams || 0 }, (pre.prefer || {})[fe.id]),
+      choose: (ids, product) => { pre.prefer = { ...pre.prefer }; for (const id of ids) { if (product) pre.prefer[id] = product; else delete pre.prefer[id]; st.manual.delete(+id); delete st.slots[id]; } loadKey = ""; draw(); return asking; },
       empty: (on) => { const box = body.querySelector('[data-rp="empty"]'); st.empty = on; st.mark = prn()?.mark; if (box) box.checked = on; ready(); }, start: () => okBtn.click(), closed: () => { loadWin = null; } });
     loadAsk();
   };
