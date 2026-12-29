@@ -1,6 +1,6 @@
 """A page that is still open from before the update knows neither the new messages nor their texts: it showed the question about
 counting in English with "Got it", and the question never came back. It gets nothing now, and once it is loaded anew everything comes.
-And the film before what's new: once on every device, only from an update, and never in the way of what follows."""
+And the film of 1.5.0: it stays there to be watched, and is never in the way of what follows."""
 import re
 
 from helper import Client, ROOT, begin, done, ok
@@ -12,7 +12,7 @@ from filament_tool.main import app
 c, OLD, STATIC = Client(app), "1.4.1-beta.3", ROOT / "filament_tool" / "static"
 ask = lambda since, page=None, got="": c.get(f"/api/news?since={since}&got={got}" + ("" if page is None else f"&page={page}")).json()
 seen = lambda **k: c.request("POST", "/api/news/seen", {"id": "count-installs", **k}).status_code == 200
-rel = next(n["id"] for n in news.NEWS if n["id"].startswith("1.5.0"))
+rel = next(n["id"] for n in news.NEWS if n.get("release"))       # the newest one; the film came with 1.5.0
 
 
 def reset(**k) -> None:
@@ -29,7 +29,8 @@ ok("and what it remembers as seen stays", r["version"] == OLD, r["version"])    
 ok("one without a memory keeps none", ask("")["version"] == "", ask("")["version"])
 ok("the page of another version as well", ask(OLD, "1.4.9")["item"] is None)
 r = ask(OLD, __version__)
-ok("loaded anew: what's new, with its film", (r["item"] or {}).get("id") == rel and r["item"].get("film") and r["version"] == __version__, r["item"] and r["item"]["id"])
+ok("loaded anew: what's new", (r["item"] or {}).get("id") == rel and r["version"] == __version__, r["item"] and r["item"]["id"])
+ok("the film stays with its version", c.get("/api/news?show=1.5.0").json()["item"].get("film"))
 r = c.get(f"/api/news?only=ask&page={__version__}").json()
 ok("closed: the question right after it, and only that", (r["item"] or {}).get("id") == "count-installs" and not r["notes"] and not r["more"], r["item"])
 ok("not on the page of another version", c.get("/api/news?only=ask&page=1.4.9").json()["item"] is None)
