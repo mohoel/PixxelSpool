@@ -31,7 +31,7 @@ function drawPrintBtns() {
   if (!arcData && !drawPrintBtns.arc) { drawPrintBtns.arc = true; loadArchive(); }      // for the count and the pictures on the tile
   // the last ones printed: a file only uploaded is no print yet
   const arcThumbs = (arcData?.files || []).filter((x) => x.prints || x.failed || x.printing?.length).slice(0, 4).map((x) => `<img${recolAttr(x.plates?.[0]?.recolor)} src="api/archive/${esc(x.sha)}/thumb" loading="lazy" alt="">`).join("");
-  setHtml(box, pbtn("project", "swatches", L("Plan a project"), n && $("#projsum").textContent || L("Put together the colors for a print"),
+  setHtml(box, pbtn("project", "swatches", L("Plan a project"), n && $("#projsum").textContent || L("Choose colors, text for Claude"),
       projDots || field("plus", L("Pick colors"), L("Pick colors")))
     + pbtn("tmf", "file", L("Check 3MF"), tmf && f ? f : L("File from Bambu Studio"), tmf ? tmfDots : field("download", L("Drop a 3MF file here"), L("Choose 3MF file")))
     + pbtn("imgpick", "pipette", L("Color from picture"), pts ? Lp(pts, "{0} point", "{0} points") : L("Find a color in a photo"),
@@ -64,6 +64,7 @@ async function loadPart(name) {
   try { await partLoads[name]; return true; } catch (e) { toast(e.message); return false; }
 }
 function drawProject() {
+  drawProjClaude();
   $("#projclear").closest(".actions").hidden = !project.length;   // nothing to clear
   if (!products) return;
   const items = project.map((id) => products.find((p) => p.id === id)).filter(Boolean);
@@ -95,6 +96,14 @@ function drawProject() {
       detTile(L("In storage"), `<span class="${miss.length ? "warnc" : "okc"}">${miss.length ? "" : "✓ "}${have} / ${items.length}</span>`, { foot: esc(miss.length ? Lp(miss.length, "{0} color missing", "{0} colors missing") : L("every color is there")) }),
       detTile(L("Remaining"), all.length ? esc(gkg(all.reduce((a, s) => a + (gramsLeft(s) ?? 0), 0))) : "–", { foot: all.length ? esc(T("spools", all.length)) : "" }))}${group(L("In storage"), there)}${group(L("Missing"), miss)}`);
 }
+// "Text for Claude" (textclaude.js) with the colors chosen here, those one has a spool of
+const projHave = () => [...new Set(tcStock().map((s) => s.product_id))].filter((id) => project.includes(id));
+function drawProjClaude() {
+  const n = projHave().length;
+  setHtml($("#projclaude"), `${icon("spark")}<span class="grow"><b>${esc(L("Text for Claude"))}</b><span class="sub">${esc(!n ? L("For a 3D model or a question")
+    : n < project.length ? L("For a 3D model in the colors of these you have") : Lp(n, "For a 3D model in this color", "For a 3D model in these colors"))}</span></span>${CHEV}`);
+}
+$("#projclaude").onclick = () => { const ids = projHave(); if (ids.length) Object.assign(TC, { kind: "model", from: "some", picked: new Set(ids) }); openTextClaude(); };
 $("#projlist").addEventListener("click", async (e) => {
   const del = e.target.closest("[data-projdel]"), note = e.target.closest("[data-projnote]"), li = e.target.closest("[data-spool]");
   if (del) { project = project.filter((x) => x !== +del.dataset.projdel); setPref("project", JSON.stringify(project)); return drawProject(); }

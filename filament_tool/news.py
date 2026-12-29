@@ -107,7 +107,7 @@ NEWS = [
                    ["Where you find it", "Tap the costs of a print, afterwards or before printing it. For whom it was is never kept."]]},
          {"icon": "file", "pic": "claude", "title": "Text for Claude", "size": "big", "demo": "claude", "go": "claude", "idea": "@mohoel",
           "text": "From your idea to a 3D model in your colors.",
-          "more": [["Where you find it", "On the page “Colors”: tap the three dots at the top, then “Text for Claude”. “Open it” takes you there."],
+          "more": [["Where you find it", "On the page “Jobs” under “Plan a project”. Choose colors there first, and they go along right away."],
                    ["Say what you want", "PixxelSpool puts your wish, your colors and your printer into one text. You choose what goes along."],
                    ["Copy it and paste it", "You paste the text into Claude yourself. PixxelSpool sends nothing."]],
           "need": "3D models need a paid plan of Claude."},

@@ -63,7 +63,7 @@ async function tcText() {
 let tcWin = null;
 function openTextClaude() {
   if (tcWin) return;
-  const w = tcWin = winFrame("claudedlg", '<div class="tcbody"></div>', { x: true, back: true, name: L("Text for Claude"), from: $("#catmenu .morebtn") }), body = w.box.querySelector(".tcbody");
+  const w = tcWin = winFrame("claudedlg", '<div class="tcbody"></div>', { x: true, back: true, name: L("Text for Claude"), from: $("#projclaude") }), body = w.box.querySelector(".tcbody");
   w.then(() => { tcWin = null; });
   const chip = (attr, on, t, dot = "", sub = "") => `<button type="button" class="tcchip${on ? " on" : ""}" ${attr} aria-pressed="${on}">${dot}${esc(t)}${sub ? `<small>${esc(sub)}</small>` : ""}</button>`;
   let turn = 0, text = "", find = "", first = new Set(TC.picked);      // first: chosen before, they do not jump while one chooses
@@ -116,12 +116,11 @@ function openTextClaude() {
   });
   draw(); if (matchMedia("(pointer: fine)").matches) body.querySelector(".tcwish").focus({ preventScroll: true });
 }
-$("#catclaude").onclick = openTextClaude;
-// "Open it" in the news: the page "Colors", its menu open and the entry pointed at, so that one finds it the next time
+// "Open it" in the news: "Plan a project" with the button pointed at, so that one finds it the next time
 function showTextClaude() {
-  const m = $("#catclaude"); showView("catalog"); scrollTo({ top: 0, behavior: "instant" });
+  showView("print"); scrollTo({ top: 0, behavior: "instant" });
   setTimeout(() => {
-    if (view !== "catalog" || winTop()) return; if ($("#catmenu .menu").hidden) $("#catmenu .morebtn").click();
+    if (view !== "print" || winTop()) return; const m = $("#projclaude"); openListDlg("project");
     m.classList.add("pointed"); m.addEventListener("animationend", () => m.classList.remove("pointed"), { once: true });
   }, 650);
 }

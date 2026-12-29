@@ -15,4 +15,8 @@
   .tcin:has(~ .tcout .tcpick), .tcout:has(.tcpick) { display: contents; } .tccols:has(.tcpick) { display: flex; flex-direction: column; gap: 0; } .tcpick { order: 1; flex: none; margin: 14px 0 0; } .tcpick ~ * { order: 3; } .tcpick ~ h4 { margin: 20px 0 7px !important; } .tcin > .tcsize, .tcin > .tcsize ~ * { order: 2; } .tccolors { flex: none; max-height: 190px; } .dlg.claudedlg .tcfind input { font-size: 16px; } }
 .dlg.claudedlg .tcday { margin: 12px 2px 0; font-size: 14px; line-height: 1.4; }
 @media (max-height: 480px) { .tcfoot { position: static; } .tcfoot::before { display: none; } }      /* a phone held sideways: the room is for what is above */
-#catclaude.pointed { animation: advflash 1.3s ease-in-out .15s 3; }      /* the way there, from the news (showTextClaude) */
+.claudebtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; margin: 16px 0 0; padding: 10px 14px 10px 12px; border: 0; border-radius: 18px; box-shadow: none; text-align: left; font-weight: 400; color: var(--ink); background: color-mix(in srgb, var(--accent) 11%, var(--card)); transition: transform var(--spring-snap), background .2s; }
+.claudebtn:active { transform: scale(.985); } @media (hover: hover) { .claudebtn:hover { background: color-mix(in srgb, var(--accent) 16%, var(--card)); } }
+.claudebtn > .icon { flex: none; box-sizing: border-box; width: 38px; height: 38px; padding: 8px; border-radius: 11px; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.claudebtn .grow { flex: 1; min-width: 0; } .claudebtn b { display: block; font-size: 15.5px; font-weight: 650; letter-spacing: -.01em; } .claudebtn .sub { display: block; margin-top: 1px; font-size: 14px; } .claudebtn > .chev { flex: none; font-size: 22px; line-height: 1; color: var(--quiet); }
+.claudebtn.pointed { animation: advflash 1.3s ease-in-out .15s 3; }      /* the way there, from the news (showTextClaude) */

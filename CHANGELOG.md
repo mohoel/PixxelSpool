@@ -17,7 +17,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Edit jobs:** tap a print in the queue and change its filament, printer, start time, number of copies or print settings. It also says where its filament lies now.
 - **What happened?** After a print that was not finished, the printer’s card asks once for the reason and gives you a piece of advice. You can add it later in the print’s card. The statistics show what goes wrong most often and with which filament. A print from the queue goes back into it with one tap.
 - **Selling price:** tap the costs of a print, and PixxelSpool suggests what it could cost somebody else: filament, electricity and an amount per print hour. You can change, copy and share the price.
-- **Text for Claude:** under Colors › ••• you put together a finished text for Claude, for a 3D model in your colors or a question about your filament. PixxelSpool sends nothing itself. Idea by @mohoel.
+- **Text for Claude:** under Jobs › Plan a project you put together a finished text for Claude, for a 3D model in your colors or a question about your filament. PixxelSpool sends nothing itself. Idea by @mohoel.
 - **Updating the firmware:** the window of a printer explains how. In LAN-only mode PixxelSpool copies the file from Bambu Lab onto the printer for you. While it is being installed you see how far it is, and PixxelSpool starts nothing on that printer.
 - **Desiccant in the AMS:** PixxelSpool reminds you to change it, for each AMS every few weeks. You set it right at the AMS (the sliders next to its name). Wish of @mohoel.
 - **Restoring deleted spools:** possible for 30 days, with their history, weighings and prints, either right away with “Undo” or later under Storage › Deleted.

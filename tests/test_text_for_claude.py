@@ -1,4 +1,4 @@
-"""Colors › ••• › Text for Claude: the text says the wish, the printer and the filament, and nothing that belongs to the user alone.
+"""Jobs › Text for Claude: the text says the wish, the printer and the filament, and nothing that belongs to the user alone.
 Every made-up spool, printer and order here carries things that must never be in it."""
 import json
 import re
@@ -79,4 +79,7 @@ JSON.stringify(ObjC.deepUnwrap(c.evaluateScript("out").toDictionary))""")
     ok("every printer in a question", a.count("Bambu Lab H2C") == 1 and a.count("Bambu Lab A1") == 1, a)
     ok("one that is switched off: its model, and nothing about its AMS", "\nBambu Lab H2C\nBambu Lab A1, nozzle" in got["away"], got["away"])
     ok("an empty app gives the question alone", got["bare"].startswith("Is it enough?") and "|" not in got["bare"], got["bare"])
+pj, page = (JS / "projects.js").read_text(encoding="utf-8"), (ROOT / "filament_tool/static/index.html").read_text(encoding="utf-8")
+ok("opened from “Plan a project”, with the colors chosen there one has a spool of", 'id="projclaude"' in page and "catclaude" not in page + src
+   and 'if (ids.length) Object.assign(TC, { kind: "model", from: "some", picked: new Set(ids) }); openTextClaude();' in pj and 'openListDlg("project")' in src)
 done()
