@@ -128,7 +128,7 @@ DEFAULTS = {
     "paper": "a4",            # paper of the label sheets: a4 | letter
     "theme": "",              # look on every device: system | light | dark ("" = not chosen yet: each device keeps its own)
     "accent": "",             # accent color "#rrggbb" ("" = not chosen yet)
-    "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
+    "shop_list": [],          # colors put on the shopping list by hand (refills: so many of them as refills, the others with a spool): [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
     "parts": [],              # spare parts and accessories in stock (spareparts.save_part): qty, minimum, mounted on a printer
     "claims": [],             # complaints about orders (claims.save_claim): reason, ticket, status
     "suppliers": None,        # shops bought from (suppliers.save_supplier); None = not set up yet: made from the shops typed so far
@@ -294,7 +294,7 @@ def _clean_shop_list(raw: list) -> list:
                           # spools of it that came in without a parcel
                           **({"came": {k: min(99, v) for k, v in e["came"].items() if k in split and isinstance(v, int) and v > 0}} if split and isinstance(e.get("came"), dict) else {}),
                           **({"loose": min(99, e["loose"])} if split and isinstance(e.get("loose"), int) and e["loose"] > 0 else {}),
-                          **({"refill": True} if e.get("refill") is True else {}),
+                          **({"refill": True} if e.get("refill") is True else {"refills": e["refills"]} if isinstance(e.get("refills"), int) and 0 < e["refills"] < qty else {}),
                           **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
     return clean[:300]
 

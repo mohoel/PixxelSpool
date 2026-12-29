@@ -56,6 +56,8 @@ ul.shop li.st-soldout .grow > :first-child, ul.shop li.st-soldout .grow { color:
 .spoolbal .sbeq i { font-style: normal; color: var(--quiet); }
 .spoolbal .sbeq .sum b { color: var(--ink); }
 .spoolbal .sbcalc .sub { font-size: 13px; }
+ul.shop button.bothlink { display: inline; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font: inherit; color: var(--accent); position: relative; }
+ul.shop button.bothlink::after { content: ""; position: absolute; inset: -10px -6px; } ul.shop button.bothlink:hover { background: none; text-decoration: underline; }
 ul.shop li { flex-wrap: wrap; }
 ul.shop li .grow { min-width: 10em; }
 /* phones, a missing color in "Plan a project": name and × on the first line, Shop / To shopping list below the name

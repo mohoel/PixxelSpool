@@ -108,6 +108,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Bestellung einer Rolle:** Die Karte zeigt, mit welcher Bestellung sie kam, und du kannst sie nachträglich zuordnen, etwa nach einem falschen „Nein“ beim Einlagern.
 - **Auspacken ohne Leser:** Tippe in einer Lieferung eine Farbe an, wenn ihre Rolle da ist, oder „Alles angekommen“ für alle auf einmal. Scannst du die Rollen später, erkennt PixxelSpool sie.
 - **Mehrere Rollen auf einmal:** Wenn du Rollen von Hand hinzufügst, kannst du jetzt sagen, wie viele.
+- **Einkaufsliste:** Dieselbe Farbe steht mit Spule und als Refill nebeneinander, jede mit eigener Anzahl. Auch „Nochmal bestellen“ übernimmt beides.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

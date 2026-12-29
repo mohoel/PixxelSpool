@@ -61,7 +61,8 @@ def shoplist_toggle(payload: dict = Body()):
                 if o and payload.get("state") is not None and payload["state"] != "ordered":     # no order any more: its spools count for the color
                     conn.execute("UPDATE spools SET order_id = NULL WHERE order_id = ? AND product_id = ?", (o, pid))
             else:
-                shoplist.toggle_noted(conn, pid, bool(payload.get("on", True)), int(q) if q is not None else None, o)
+                shoplist.toggle_noted(conn, pid, bool(payload.get("on", True)), int(q) if q is not None else None, o,
+                                      int(payload["refills"]) if payload.get("refills") is not None else None)
         except ValueError as e:
             raise logic.InventoryError(str(e))
         res = insights.all_insights(conn)

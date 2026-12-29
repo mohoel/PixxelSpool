@@ -13,6 +13,8 @@ const stateSel = (p, attr) => `<select class="stsel st-${esc(p.state || "open")}
 const refillBtn = (p, attr) => p.sold_as === "spool" ? "" : p.sold_as === "refill" ? `<button class="small rfl on" disabled aria-pressed="true" title="${esc(L("Bambu Lab sells this color only as a refill."))}">✓ ${L("Refill")}</button>` : `<button class="small rfl${p.refill ? " on" : ""}" ${attr} aria-pressed="${p.refill ? "true" : "false"}" title="${esc(L("Buy as refill (no spool)"))}">${p.refill ? "✓ " : ""}${L("Refill")}</button>`;
 // #69: a color can be on the list once not ordered yet and once per order; openOf is the one not ordered yet
 const openOf = (pid) => insights?.shopping?.noted?.find((x) => x.id === pid && x.state !== "ordered");
+// noted with a spool and as a refill: a row for each of the two (part: which one)
+const partsOf = (p) => p.refills && p.state !== "ordered" ? [{ ...p, qty: p.qty - p.refills, refill: false, refills: undefined, part: "s" }, { ...p, qty: p.refills, refill: true, refills: undefined, part: "r" }] : [p];
 const orderedOf = (pid) => (insights?.shopping?.noted || []).filter((x) => x.id === pid && x.state === "ordered").reduce((a, x) => a + (x.qty || 1), 0);
 // "+N to the shopping list": what is still missing to the minimum, spools already ordered count as there (as for "below minimum"); at least one
 const needOf = (p) => Math.max(1, wantOf(p) - p.owned - orderedOf(p.id));
@@ -26,7 +28,7 @@ function catState(pid) {
   return o.state === "cart" ? "cart" : o.state === "soldout" ? "soldout" : "list";
 }
 const notedLabel = (pid) => ({ shipped: L("shipped"), ordered: L("ordered"), cart: L("in cart"), soldout: L("out of stock") })[catState(pid)] || L("on the list");
-const chipP = (p, extra = "", unnote = false, note = false) => `<li${unnote ? ` data-k="${p.id}${p.state === "ordered" ? "-" + esc(p.order || "") : ""}"` : ""}${unnote && p.state ? ` class="st-${esc(p.state)}"` : ""}${unnote && p.state === "ordered" ? ` data-o="${esc(p.order || "")}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${extra}</span></span>
+const chipP = (p, extra = "", unnote = false, note = false) => `<li${unnote ? ` data-k="${p.id}${p.state === "ordered" ? "-" + esc(p.order || "") : p.part === "r" ? "-r" : ""}"${p.part ? ` data-part="${p.part}"` : ""}` : ""}${unnote && p.state ? ` class="st-${esc(p.state)}"` : ""}${unnote && p.state === "ordered" ? ` data-o="${esc(p.order || "")}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${extra}${unnote && !p.part && !p.sold_as && !p.brand && !p.discontinued && p.state !== "ordered" ? ` · <button type="button" class="bothlink" data-both="${p.id}">${esc(p.refill ? L("also with spool") : L("also as refill"))}</button>` : ""}</span></span>
   ${unnote ? refillBtn(p, `data-refill="${p.id}"`) || `<span class="rflgap" aria-hidden="true"></span>` : ""}${p.discontinued ? `<span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}${unnote ? stateSel(p, "data-state") : ""}${unnote ? `<span class="qty" role="group" aria-label="${esc(L("Number of spools"))}"><button class="small" data-qty="${p.id}" data-d="-1" title="${esc(p.qty > 1 ? L("One less") : L("Remove from shopping list"))}" aria-label="${esc(p.qty > 1 ? L("One less") : L("Remove from shopping list"))}">${p.qty > 1 ? "−" : "×"}</button><b>${p.qty || 1}</b><button class="small" data-qty="${p.id}" data-d="1" title="${esc(L("One more"))}" aria-label="${esc(L("One more"))}">+</button></span>` : ""}${note ? `<button class="small" data-note="${p.id}" title="${esc(L("Add to shopping list"))}" aria-label="${esc(L("Add to shopping list"))}">+</button>` : ""}</li>`;
 // FLIP: remember where keyed rows are before a redraw, then let them glide from there to their new place;
 // the row that travels furthest is lifted above the others, new rows fade in
@@ -141,7 +143,7 @@ function credAfter(o, balance, used, earned) {
 function orderDialog(ed = null) {
   const extraNames = (ed?.extra || []).map((x) => `${x.qty}× ${x.name} (${money(x.total)})`).join(", ");
   const o0 = ed?.order, inOrd = new Set((ed?.lines || []).map((p) => p.id));
-  const open = (insights?.shopping?.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout" && !inOrd.has(p.id));
+  const open = (insights?.shopping?.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout" && !inOrd.has(p.id)).flatMap(partsOf);
   const all = ed ? [...ed.lines.map((p) => ({ ...p, ordLine: true })), ...open] : open;
   const inCart = all.some((p) => p.state === "cart");
   const num = numOf, gratis = (p) => !!p.free && !+p.total;      // given away by the shop: no price to type in
@@ -720,7 +722,7 @@ function drawDelivery() {
 function shareList() {
   const sh = insights?.shopping || {}, open = (sh.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout");
   const need = (id) => (sh.below_min || []).find((p) => p.id === id)?.need || 0;      // still missing after what is noted: on top of it, as in the heading
-  const lines = [...open.map((p) => ({ p, n: (p.qty || 1) + need(p.id) })), ...(sh.below_min || []).filter((p) => !open.some((x) => x.id === p.id)).map((p) => ({ p, n: p.need || 1 }))];
+  const lines = [...open.flatMap(partsOf).map((p) => ({ p, n: (p.qty || 1) + (p.part === "r" ? 0 : need(p.id)) })), ...(sh.below_min || []).filter((p) => !open.some((x) => x.id === p.id)).map((p) => ({ p, n: p.need || 1 }))];
   const txt = [L("Shopping list ({0})", dateShort(todayIso())), "",
     ...lines.map(({ p, n }) => `${n}× ${p.line} ${cname(p)}${p.bambu_no ? " (" + p.bambu_no + ")" : ""}${p.refill ? " – " + L("Refill") : ""}`), "",
     Lp(lines.reduce((a, x) => a + x.n, 0), "{0} spool in total", "{0} spools in total")].join("\n");
@@ -932,7 +934,7 @@ function drawInsights() {
     balance +
     (open.some((p) => p.state !== "soldout") || below.length ? `<div class="ordbar"><button class="small" data-share>${L("Share list")}</button>
       <span class="sub">${L("Bambu Lab credits: {0} ({1})", (+SET().credits || 0).toLocaleString(NUMLOC()), money((+SET().credits || 0) / 100))}${credPending() ? " · " + esc(L("+{0} pending", credPending().toLocaleString(NUMLOC()))) : ""}</span>${bulkHint(open)}</div>` : "") +
-    (open.length ? `<h4>${L("Noted by you")}</h4><ul class="shop">${open.map((p) => chipP(p, "", true)).join("")}</ul>` : "") +
+    (open.length ? `<h4>${L("Noted by you")}</h4><ul class="shop">${open.flatMap(partsOf).map((p) => chipP(p, "", true)).join("")}</ul>` : "") +
     (below.length ? `<h4>${L("Below your minimum stock")}</h4><ul class="shop">${below.map((p) => chipP(p, ` · <span class="nobr">${esc(L("{0} of {1} in stock", p.have, p.want))}</span>` + (p.noted ? " · " + L("{0} noted", p.noted) : "")).replace(/<\/li>$/,
       `<button class="small" data-need="${p.id}" data-n="${p.need}" title="${esc(L("Put {0} on the shopping list", p.need))}" aria-label="${esc(L("Put {0} on the shopping list", p.need))}">+${p.need}</button></li>`)).join("")}</ul>` : "") +
     (sh.low.length ? `<h4>${L("Almost empty, no spare spool")}</h4><ul class="shop">${sh.low.map((p) => chipP({ ...p, id: p.product_id }, " · " + L("{0} % remaining", +p.remain_pct.toFixed(1)) + (reachText(p.product_id) ? " · " + L("lasts {0}", reachText(p.product_id)) : ""), false, free(p.product_id))).join("")}</ul>` : "") +
@@ -975,6 +977,7 @@ function drawInsights() {
   // #58/#62: status (noted / in cart / ordered / not available) and refill of a listed color
   // #69: an ordered entry is addressed with its order (data-o on its line)
   const ordOf = (el) => { const o = el.closest("li")?.dataset.o; return o === undefined ? {} : { order: o }; };
+  const partOf = (el) => el.closest("li")?.dataset.part;
   const entryOf = (pid, el) => { const o = el.closest("li")?.dataset.o; return (insights.shopping.noted || []).find((x) => x.id === pid && (o === undefined ? x.state !== "ordered" : x.state === "ordered" && (x.order || "") === o)); };
   // one after the other: quick taps on + each count from what the one before it left. body(x): what to send for the entry as it is then
   const entry = (pid, body, el) => (shopTurn = shopTurn.catch(() => {}).then(async () => {
@@ -993,7 +996,9 @@ function drawInsights() {
     const v = sel.value;      // not saved: what is stored shows again
     if (!await entry(+sel.dataset.state, () => ({ state: v }), sel)) sel.value = sel.querySelector("[selected]")?.value ?? ""; else if (v === "ordered") spaceInfo();
   }));
-  both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, (x) => ({ refill: !x.refill }), b)));
+  // of two rows of one color the button makes this one like the other: one row again
+  both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, (x) => ({ refill: partOf(b) ? partOf(b) === "s" : !x.refill }), b)));
+  se.querySelectorAll("[data-both]").forEach((b) => (b.onclick = () => entry(+b.dataset.both, (x) => ({ on: true, qty: Math.min(99, (x.qty || 1) + 1), refills: x.refill ? x.qty || 1 : 1 }), b)));
   // #56: below the minimum: put the missing number on the list in one go (on top of what is already noted)
   se.querySelectorAll("[data-uphide]").forEach((b) => (b.onclick = async () => {   // until a spool of the color is used up again
     try { await saveSettings({ used_up_hidden: { [b.dataset.uphide]: b.dataset.upat || "-" } }); await loadInsights(); drawInsights(); }
@@ -1005,6 +1010,8 @@ function drawInsights() {
     catch (e) { toast(tr(e.message)); }
   }));
   both("[data-qty]").forEach((b) => (b.onclick = async () => {
+    const part = partOf(b), d = +b.dataset.d;
+    if (part) return entry(+b.dataset.qty, (x) => ({ on: true, qty: Math.min(99, x.qty + d), refills: (x.refills ?? (x.refill ? x.qty : 0)) + (part === "r" ? d : 0) }), b);
     let n; const ok = await entry(+b.dataset.qty, (x) => (n = (x.qty_entry ?? x.qty ?? 1) + +b.dataset.d) < 1 ? { on: false } : { on: true, qty: Math.min(99, n) }, b);
     if (ok && n < 1 && ordOf(b).order === undefined) toast(L("Removed from the shopping list"));
   }));

@@ -108,6 +108,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **The order of a spool:** its card says which one it came with, and it can be assigned later, for example after a wrong “No” when it was stored.
 - **Unpacking without a reader:** in a delivery, tap a color when its spool is here, or “Everything is here” for all at once. If you scan the spools later, PixxelSpool knows them.
 - **Several spools at once:** when you add spools by hand, you can say how many.
+- **Shopping list:** the same color with a spool and as a refill, next to each other, each with its own number. Buying an order again keeps both as well.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

@@ -63,6 +63,24 @@ def match_entry(e: dict, product_id: int, order: Optional[str]) -> bool:
     return e["id"] == product_id and (e.get("state") == "ordered" and (e.get("order") or "") == order if order is not None else open_entries(e))
 
 
+def refills_of(e: dict, left: Optional[int] = None) -> int:
+    """How many of the spools of an entry (left: of those still to come) are to be bought as a refill: all, none, or some of them,
+    next to others with a spool ("refills"). What came in counts for the ones with a spool first."""
+    left = int(e.get("qty") or 1) if left is None else left
+    return left if e.get("refill") else min(left, int(e.get("refills") or 0))
+
+
+def with_refills(e: dict, n: int) -> dict:
+    """The entry with n of its spools as refills; "refills" is only there when it is some, not all of them."""
+    e, qty = {k: v for k, v in e.items() if k not in ("refill", "refills")}, int(e.get("qty") or 1)
+    return {**e, **({"refill": n > 0} if n <= 0 or n >= qty else {"refill": False, "refills": n})}
+
+
+def more(e: dict, qty: int, refills: int) -> dict:
+    """The entry with more spools of its color, some of them as refills."""
+    return with_refills({**e, "qty": min(99, int(e.get("qty") or 1) + qty)}, refills_of(e) + refills)
+
+
 def items_got(conn: sqlite3.Connection, lst: list) -> list:
     """#69: spools added since each entry was listed, per entry. A color can be on the list more than once (ordered
     twice, or ordered and noted again): every new spool counts once, for the oldest order first, then the next one,
@@ -197,11 +215,13 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
         its = [it for it in (o or {}).get("items") or [] if str(it.get("id")) == str(e["id"])]
         both = len({bool(it.get("refill")) for it in its}) > 1      # ordered with a spool and as a refill: how many of them are refills
         ref = min(want - g, sum(max(1, int(it.get("qty") or 1)) for it in its if it.get("refill")))
+        if not its and not p["sold_as"] and 0 < refills_of(e, want - g) < want - g:     # noted that way
+            both, ref = True, refills_of(e, want - g)
         for part, n in parts:
             ref -= (m := min(n, ref))
             out.append({**dict(p), "qty": n, "qty_total": want, "qty_entry": want - g, "state": state,
                     # beta.15: colors Bambu Lab sells only one way are always bought that way
-                    "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(e.get("refill"))),
+                    "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and not both and refills_of(e, want - g) == want - g),
                     "price": e.get("price"), "order": e.get("order") or "",
                     **price_hints(conn, p, info, cart),
                     **({"refills": m} if both else {}),
@@ -307,10 +327,12 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
 
 
 @settings.changes
-def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optional[int] = None, order: Optional[str] = None) -> None:
+def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optional[int] = None, order: Optional[str] = None,
+                 refills: Optional[int] = None) -> None:
     """Put a color on the shopping list (qty spools, default 1) or take it off. With qty on a listed color only the
     number changes; spools added since it was listed still count. #69: without order this is the entry not ordered
-    yet (a new one even if the color is already ordered), with order the ordered entry of that order."""
+    yet (a new one even if the color is already ordered), with order the ordered entry of that order. refills: how many of
+    the qty are bought as a refill."""
     if not conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone():
         raise ValueError("Color not found")
     cur = settings.load().get("shop_list") or []
@@ -328,6 +350,8 @@ def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optio
             e = with_split(e, fit_split(split_of(old), e["qty"] - min(got, int(old.get("loose") or 0))))
         else:
             e["qty"] = min(99, qty or 1)
+        if refills is not None or e.get("refills"):
+            e = with_refills(e, refills if refills is not None else int(e["refills"]))
         if i is not None:
             lst.insert(i, e)                     # keeps its place (#68: sorted like the order)
         else:
@@ -423,7 +447,7 @@ def set_entry(product_id: int, state: Optional[str] = None, refill: Optional[boo
         raise ValueError("Color not found")
     e = {k: v for k, v in lst[i].items() if k != "cart"}
     if refill is not None:
-        e["refill"] = bool(refill)
+        e = with_refills(e, int(e.get("qty") or 1) if refill else 0)
     if state is not None:
         new = state if state in ("cart", "ordered", "soldout") else ""
         if new == "ordered" and open_entries(e):
@@ -433,7 +457,7 @@ def set_entry(product_id: int, state: Optional[str] = None, refill: Optional[boo
             j = next((k for k, x in enumerate(lst) if k != i and match_entry(x, product_id, None)), None)
             if j is not None:                    # the color is noted again already: one entry with both counts
                 o = lst[j]
-                lst[j] = {**o, "qty": min(99, int(o.get("qty") or 1) + int(e.get("qty") or 1)), "since": min(o["since"], e["since"])}
+                lst[j] = {**more(o, int(e.get("qty") or 1), refills_of(e)), "since": min(o["since"], e["since"])}
                 settings.save({"shop_list": [x for k, x in enumerate(lst) if k != i]})
                 return
         e["state"] = new

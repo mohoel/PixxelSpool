@@ -130,17 +130,23 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     for r in rows:
         if m := same.get(r["id"]):
             both = [x for x in (m, r) if x["paid"] is not None]
+            m["kinds"].add(r["refill"])
             m.update(qty=m["qty"] + r["qty"], refill=m["refill"] and r["refill"], added=m["added"] and r["added"],
                      paid=round(sum(x["paid"] * x["qty"] for x in both) / sum(x["qty"] for x in both), 4) if both else None)
         else:
-            same[r["id"]] = dict(r)
+            same[r["id"]] = {**r, "kinds": {r["refill"]}}
     new, now = [], datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for e, got in zip(lst, shoplist.items_got(conn, lst)):
         r = same.pop(e["id"], None) if shoplist.open_entries(e) else None
-        if r and r["added"] and int(e.get("qty") or 0) > got + r["qty"]:       # noted for more than was added by hand: the rest stays noted
-            new.append({**e, "qty": int(e["qty"]) - got - r["qty"], "since": now})
+        rest = int(e.get("qty") or 0) - got - r["qty"] if r and r["added"] else 0       # noted for more than was added by hand: the rest stays noted
+        ref = shoplist.refills_of(e, int(e.get("qty") or 0) - got) if r else 0
+        if r and not r["added"] and e.get("refills") and len(r["kinds"]) == 1:          # noted with a spool and as a refill, only one of it bought
+            rest = int(e["qty"]) - got - ref if True in r["kinds"] else ref
+            ref = 0 if True in r["kinds"] else ref
+        if rest > 0:
+            new.append(shoplist.with_refills({**e, "qty": rest, "since": now}, min(rest, ref)))
         if r:
-            e = {**{k: v for k, v in e.items() if k not in ("price", "cart")}, "state": "ordered", "qty": min(99, r["qty"]),
+            e = {**{k: v for k, v in e.items() if k not in ("price", "cart", "refills")}, "state": "ordered", "qty": min(99, r["qty"]),
                  "since": now, "refill": r["refill"], "order": oid, **({"price": r["paid"]} if r["paid"] is not None else {})}
         new.append(e)
     for r in same.values():             # added by hand, was not on the list
@@ -1036,7 +1042,7 @@ def delete_order(conn: sqlite3.Connection, oid: str, keep: bool = False) -> int:
     for e, left in back if keep else []:
         j = next((i for i, x in enumerate(out) if shoplist.match_entry(x, e["id"], None)), None)
         if j is not None:                       # the color is noted again already: one entry with both counts
-            out[j] = {**out[j], "qty": min(99, int(out[j].get("qty") or 1) + left)}
+            out[j] = shoplist.more(out[j], left, left if e.get("refill") else 0)
         else:
             out.append({"id": e["id"], "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "qty": left,
                         **({"refill": True} if e.get("refill") else {})})
@@ -1067,8 +1073,8 @@ def order_again(conn: sqlite3.Connection, oid: str) -> int:
         if not conn.execute("SELECT 1 FROM products WHERE id = ?", (pid,)).fetchone():
             continue
         cur = next((p for p in shoplist.noted(conn, settings.load()) if p["id"] == pid and p["state"] != "ordered"), None)
-        shoplist.toggle_noted(conn, pid, True, min(99, (cur["qty"] if cur else 0) + qty))
-        shoplist.set_entry(pid, None, bool(it.get("refill")))
+        ref = 0 if not cur else cur.get("refills", cur["qty"] if cur["refill"] else 0)
+        shoplist.toggle_noted(conn, pid, True, min(99, (cur["qty"] if cur else 0) + qty), refills=ref + (qty if it.get("refill") else 0))
         n += qty
     return n
 
@@ -1159,7 +1165,7 @@ def next_order(conn: sqlite3.Connection, product_id: int, order: Optional[str] =
     r = conn.execute("SELECT sold_as FROM products WHERE id = ?", (product_id,)).fetchone()
     sold, refill = r["sold_as"] if r else None, bool(e.get("refill"))
     o = next((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and e.get("order") and o.get("id") == e["order"]), {})
-    ways = {k: sum(max(1, int(it.get("qty") or 1)) for it in o.get("items") or [] if str(it.get("id")) == str(product_id) and bool(it.get("refill")) == k) for k in (False, True)}
+    ways = {False: int(e.get("qty") or 1) - int(e["refills"]), True: int(e["refills"])} if e.get("refills") else {k: sum(max(1, int(it.get("qty") or 1)) for it in o.get("items") or [] if str(it.get("id")) == str(product_id) and bool(it.get("refill")) == k) for k in (False, True)}
     if all(ways.values()):      # ordered with spool and as a refill: as many of each as were ordered, those with a spool first
         here = conn.execute("SELECT COUNT(*) FROM spools WHERE order_id = ? AND product_id = ? AND NOT bought_refill", (e["order"], product_id)).fetchone()[0]
         refill = here >= ways[False]
