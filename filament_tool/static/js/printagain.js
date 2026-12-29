@@ -208,19 +208,22 @@ async function printAgain(sha, pre = {}) {
   // ARC-3: sent while the dialog stays open; a failure stays in it with everything chosen, for another try
   const send = async () => {
     if (toLoad()) { await loadOpen(); return false; }
-    const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map(), far = [];
+    const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map(), far = [], at = [];
     for (const fe of fils) {
       const s = slotOf(p, st.slots[fe.id]); if (!s) continue;
       if (!sameType(fe.type, s.type)) other.push(`${fe.type} → ${traySlot(s.name, p.id)} (${s.type})`);
       if (offSide(fe, s)) far.push(traySlot(s.name, p.id));
+      at.push([fe.side, s.gid >= 254]);
       twice.set(s.gid, [...(twice.get(s.gid) || []), fe]);
     }
     const shared = [...twice].filter(([, fs]) => new Set(fs.map((fe) => fe.color)).size > 1).map(([gid]) => traySlot(slotOf(p, gid).name, p.id));
-    if (other.length || shared.length || far.length) {
+    const mix = at.some(([a, x]) => x && at.some(([b, y]) => !y && (!a || !b || a === b)));      // as archive.unmixed
+    if (other.length || shared.length || far.length || mix) {
       const sep = ", ", oth = other.join(sep), shr = shared.join(sep);
       const t = [other.length ? L("Another material than the print file asks for: {0}.", oth) : "",
         shared.length ? L("Several colors print from one slot: {0}.", shr) : "",
-        far.length ? `${L("The filament is at the other nozzle")}: ${far.join(sep)}.` : ""].filter(Boolean).join(" ");
+        far.length ? `${L("The filament is at the other nozzle")}: ${far.join(sep)}.` : "",
+        mix ? L("At one nozzle a print can’t change between the AMS and the external spool by itself.") : ""].filter(Boolean).join(" ");
       const was = sig;
       if (!await askConfirm(t, { title: L("Start the print anyway?"), ok: L("Start print"), warn: true })) return false;
       if (sig !== was) { say(L("The AMS changed in the meantime. Check the slots, then start again."), true); return false; }      // what was confirmed is not what would be sent

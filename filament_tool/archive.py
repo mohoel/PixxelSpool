@@ -637,6 +637,9 @@ COLOR_TOL = 15      # RP_TOL in static/js/viewer3d.js: a slot further off in col
 SAME_COLOR = 3      # two filaments this close may share one slot (as the "Print again" dialog allows)
 
 
+HOLDERS = (254, 255)      # the external spools beside the printer
+
+
 def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides: Optional[dict] = None, part: bool = False) -> Optional[dict]:
     """A slot for each filament of a plate without asking anyone (the button at the printer), as the "Print again"
     dialog picks by default: a replacement colour chosen for the entry (prefer: {filament id: product id}) takes the
@@ -669,6 +672,26 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides
         out[fe["id"]] = s["gid"]
         taken.setdefault(s["gid"], fe["color"])
     return out if part or all(fe["id"] in out for fe in filaments) else None
+
+
+def unmixed(filaments: list, slots: list, pick: Optional[dict], prefer: Optional[dict] = None, sides: Optional[dict] = None) -> tuple:
+    """(pick, mixed). mixed: a nozzle prints from the AMS and from the external spool, and it can't change between them by itself.
+    Lies the same color in the AMS as well, that slot is taken instead. sides: {filament id: 1 left, 2 right}, as sliced."""
+    def clash(got: dict) -> set:
+        at = [((sides or {}).get(i), g) for i, g in got.items()]
+        one = lambda a, b: not a or not b or a == b
+        return {g for a, g in at if g in HOLDERS and any(h not in HOLDERS and one(a, b) for b, h in at)}
+    if not clash(pick or {}):
+        return pick, False
+    by, chosen = {s["gid"]: s for s in slots}, {str(k) for k, v in (prefer or {}).items() if v}
+    same = lambda i, a, b: by[a].get("product_id") == by[b].get("product_id") if str(i) in chosen else de00(by[a].get("color"), by[b].get("color")) <= SAME_COLOR
+    out, other = set(), pick
+    while other and (bad := clash(other)):       # the holder at the other nozzle may have the same color
+        out |= bad
+        other = auto_pick(filaments, [s for s in slots if s["gid"] not in out], prefer, sides)
+    if other and all(other[i] == g or g in HOLDERS and same(i, other[i], g) for i, g in pick.items()):
+        return other, False
+    return pick, True
 
 
 def file_product(fe: dict) -> Optional[int]:

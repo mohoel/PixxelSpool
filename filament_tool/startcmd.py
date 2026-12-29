@@ -40,7 +40,7 @@ def _int(v, default: int = -1) -> int:
 
 
 def plate(path, number: int) -> dict:
-    """What the start needs from a sliced file: {"bed", "dynamic", "fils": [{id, fid, color, side, group, dia, vol}]}.
+    """What the start needs from a sliced file: {"bed", "dynamic" (prints a filament with both nozzles, only with a Filament Track Switch), "fils": [{id, fid, color, side, group, dia, vol}]}.
     side: 1 left, 2 right. Files of older slicers name no nozzles: then "fils" is empty."""
     out: dict = {"bed": "", "dynamic": False, "fils": []}
     try:

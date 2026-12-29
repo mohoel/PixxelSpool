@@ -13,7 +13,7 @@ import json
 import logging
 import time
 
-from . import archive, bambu, db, notices, printqueue, settings
+from . import archive, bambu, db, notices, printqueue, settings, startcmd
 
 log = logging.getLogger("planned")
 EARLY_S = 3600
@@ -24,6 +24,7 @@ NIGHT = (22, 7)
 KEY = "plancheck:"
 # why it did not start: the short reason for the notice of planned.py
 WHY = {"short": "Not enough filament", "color": "The loaded filament does not match the print file",
+       "mix": "One nozzle would print from the AMS and the external spool", "switch": "Sliced for a Filament Track Switch, none is connected",
        "side": "The filament is at the other nozzle", "prefer": "The replacement color is not loaded"}
 _since: dict = {}        # key of a notice -> since when there is a reason for it
 _gone: dict = {}         # key of a notice -> since when there is none any more
@@ -76,6 +77,8 @@ def problems(pid: str, rows: list) -> dict:
         mine = dict(used)
         if not printqueue._noz_fits(m.get("nozzles"), bambu.nozzle_sizes(snap)):
             out[e["id"]] = {"code": "nozzle", "size": " / ".join(sorted({f"{n:g}" for n in m["nozzles"] if n}))}
+        elif bambu.no_track_switch(snap) and startcmd.plate(archive.path(e["sha"]), e["plate"])["dynamic"]:
+            out[e["id"]] = {"code": "switch"}
         else:
             out[e["id"]] = _filament(plate.get("filaments") or [], *queue.sided(e, pid, slots), e.get("prefer") or {}, mine, refill)
         if e["start_at"] and not out[e["id"]]:      # one that does not start uses nothing
@@ -94,6 +97,9 @@ def _filament(fils: list, slots: list, sides: dict, prefer: dict, used: dict, re
         rest = lambda fe: [s for s in fits(fe) if s.get("product_id") and archive._same_type(fe["type"], s["type"]) and s["gid"] not in {pick[o["id"]] for o in fils if o is not fe}]
         return {"code": "prefer", "ids": [fe["id"] for fe in away], "products": [prefer[str(fe["id"])] for fe in away],
                 "choose": {fe["id"]: list(dict.fromkeys(s["product_id"] for s in rest(fe))) for fe in away}}
+    pick, mixed = archive.unmixed(fils, slots, pick, prefer, sides)
+    if mixed:
+        return {"code": "mix", "ids": [fe["id"] for fe in fils if pick[fe["id"]] in archive.HOLDERS]}
     by, low = {s["gid"]: s for s in slots}, []
     for g in dict.fromkeys(pick.values()):       # several filaments can print from one slot
         on = [fe for fe in fils if pick[fe["id"]] == g]
@@ -205,6 +211,10 @@ def _text(e: dict, p: dict) -> tuple:
         return "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.", [name, _product(p["products"][0]) or "?"]
     if p["code"] == "side":
         return "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.", [name]
+    if p["code"] == "mix":
+        return "One nozzle would print the planned print from the AMS and the external spool: {0}. Put everything into the AMS, or start it yourself.", [name]
+    if p["code"] == "switch":
+        return "The planned print needs a Filament Track Switch: {0}. Connect it, or slice the file again without it.", [name]
     if p["code"] == "nozzle":
         return "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.", [name, p["size"]]
     return "Filament for the planned print not loaded: {0}", [name]

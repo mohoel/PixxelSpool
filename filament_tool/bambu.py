@@ -1493,14 +1493,17 @@ def slot_nozzles(state: dict) -> dict:
     return out
 
 
+def _two(p: dict) -> bool:
+    noz = ((p.get("device") or {}).get("nozzle") or {}).get("info") or []
+    return {0, 1} <= {int(_f(n.get("id"), -1)) for n in noz if isinstance(n, dict)}
+
+
 def slot_sides(state: dict) -> dict:
     """{AMS unit or external holder: 1 left, 2 right} on a printer with two nozzles, as startcmd.plate names the sides; what
     feeds both (Filament Track Switch) or does not say is left out. Holders: 255 is the right one (seen on an H2C), 254 the left one."""
-    p = state.get("print") or {}
-    noz = ((p.get("device") or {}).get("nozzle") or {}).get("info") or []
-    if not {0, 1} <= {int(_f(n.get("id"), -1)) for n in noz if isinstance(n, dict)}:
+    p, out = state.get("print") or {}, {}
+    if not _two(p):
         return {}
-    out = {}
     for u in _units(p.get("ams") or {}):
         try:
             ext = (int(str(u.get("info") or "0"), 16) >> 8) & 0xF if u.get("info") else None
@@ -1511,6 +1514,11 @@ def slot_sides(state: dict) -> dict:
     if len(_ext_trays(p)) > 1 and not track_switch(p):
         out.update({254: 1, 255: 2})
     return out
+
+
+def sides_count(state: dict) -> bool:
+    """The nozzle a filament was sliced for matters on this printer: it has two, each fed by its own slots or all by a Filament Track Switch."""
+    return bool(slot_sides(state) or track_switch(state.get("print") or {}))
 
 
 def apart(sides: dict, a: int, b: int) -> bool:
@@ -1530,12 +1538,27 @@ def nozzle_sizes(state: dict) -> list:
     return sorted(d for d in out if d)
 
 
+def _aux(p: dict, bit: int):
+    """A bit of "aux" (hexadecimal), None when the printer does not send it."""
+    try:
+        return bool(int(str(p["aux"]), 16) >> bit & 1)
+    except (KeyError, ValueError):
+        return None
+
+
+def no_track_switch(state: dict) -> bool:
+    """A printer with two nozzles says that no Filament Track Switch is connected."""
+    p = state.get("print") or {}
+    return _two(p) and _aux(p, 29) is False
+
+
 def track_switch(p: dict):
     """#112: Filament Track Switch (H2 series), None without one. device.fila_switch: "in" = the slot in each of its
     two inputs ((unit << 8) + slot, -1 = empty), "out" = the extruder each input leads to (0 right, 1 left, 14 = none).
-    Seen on an H2C: idle {in:[-1,-1], out:[14,14], stat:1}, printing from AMS 2 slot 3 {in:[258,-1], out:[0,1], stat:0}."""
+    Seen on an H2C: idle {in:[-1,-1], out:[14,14], stat:1}, printing from AMS 2 slot 3 {in:[258,-1], out:[0,1], stat:0}.
+    Taken off, the printer still sends it: bit 29 of "aux" says whether one is connected (as Bambu Studio reads it)."""
     fs = (p.get("device") or {}).get("fila_switch")
-    if not isinstance(fs, dict):
+    if not isinstance(fs, dict) or _aux(p, 29) is False:
         return None
     ins, outs = fs.get("in") or [], fs.get("out") or []
     lanes = []

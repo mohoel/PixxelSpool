@@ -18,7 +18,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, dye, loadplan, logic, marks, planned, prices, printerfiles, printqueue, queries, startcmd, timelapse
+from .. import archive, bambu, db, dye, loadplan, logic, marks, planned, planned_check, prices, printerfiles, printqueue, queries, startcmd, timelapse
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, check3mf, control, signin
@@ -167,6 +167,15 @@ def _noz_why(m: dict) -> str:
     return f"Sliced for a {noz} mm nozzle" if noz else str(logic.InventoryError("Sliced for another nozzle size"))
 
 
+def _no_switch(sha: str, m: dict, t, plate: Optional[int] = None) -> bool:
+    """Sliced so that a filament is printed with both nozzles, and the printer has no Filament Track Switch that could do it (Bambu Studio
+    does not start it either). plate: this one, else when it is so for all of them."""
+    if not bambu.no_track_switch(t.snapshot()):
+        return False
+    ns = [plate] if plate else [p["plate"] for p in m.get("plates") or []]
+    return bool(ns) and all(startcmd.plate(archive.path(sha), n)["dynamic"] for n in ns)
+
+
 def _model_fits(model: str, cfg: dict) -> bool:
     """A print file is only printed on the printer model it was sliced for."""
     norm = lambda s: str(s or "").lower().replace("bambu lab", "").strip()
@@ -208,6 +217,8 @@ def archive_plan(sha: str):
             why = "Sliced for another printer model"
         elif t and not _noz_fits(m, t):
             why = _noz_why(m)
+        elif t and _no_switch(sha, m, t):
+            why = planned_check.WHY["switch"]
         elif signin.adv_why():
             why = signin.adv_why()
         elif not t or t.state.get("status") != "connected":
@@ -247,7 +258,7 @@ def archive_plan(sha: str):
                                         "name_en": sp["name_en"], "name_de": sp["name_de"], "status": sp["status"]})
         # RM-6: a filament with its Bambu filament id (kept since 1.2): the product of that line with the closest color,
         # so a file never printed still finds the same product (Bambu color number) in the AMS or the storage
-        plates, two = [], any(x.get("side") for pr in out for x in pr["slots"])
+        plates, two = [], any(x["slots"] and bambu.sides_count(printers[x["id"]].snapshot()) for x in out if x["id"] in printers)
         for p in m.get("plates") or []:
             fils = []
             cut = startcmd.plate(archive.path(sha), p["plate"]) if two else {"dynamic": True}      # dynamic: the printer may take either nozzle
@@ -278,7 +289,7 @@ def archive_load(sha: str, payload: dict = Body()):
         raise logic.InventoryError("Invalid request")
     trays, sides = sorted(ams.view(pid), key=lambda x: not x["name"].startswith("AMS ")), bambu.slot_sides(t.snapshot())
     side_of = lambda gid: sides.get(gid if gid >= bambu.HT_BASE else gid // 4)
-    cut = startcmd.plate(archive.path(sha), pl["plate"]) if sides else {"dynamic": True}
+    cut = startcmd.plate(archive.path(sha), pl["plate"]) if bambu.sides_count(t.snapshot()) else {"dynamic": True}
     side = {} if cut["dynamic"] else {f["id"]: f["side"] for f in cut["fils"]}
     model, noz, info = bambu.model_name(t._serial), bambu.slot_nozzles(t.snapshot()), queries.line_info().get("lines") or {}
 
@@ -344,6 +355,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
     pl = next((p for p in m.get("plates") or [] if p["plate"] == int(str(plate).removesuffix(".0"))), None)
     if not pl:
         raise logic.InventoryError("This plate is not in the print file")
+    if _no_switch(sha, m, t, pl["plate"]):
+        raise logic.InventoryError(planned_check.WHY["switch"])
     trays = {int(x["entity"].split(":", 1)[1]): x for x in bambu.ha_trays(t.snapshot(), bambu.model_name(cfg.get("serial") or ""))
              if x.get("type") and x["type"] != "Empty"}
     try:

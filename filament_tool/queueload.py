@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 
-from . import archive, bambu, db, loadplan, logic, planned_check
+from . import archive, bambu, db, loadplan, logic, planned_check, startcmd
 
 log = logging.getLogger("queueload")
 MOST = 60       # prints looked at per printer
@@ -120,6 +120,11 @@ def _uses(e: dict, s: dict) -> bool:
     return any(_wants(fe, e["prefer"], s) for fe in e["fils"])
 
 
+def _pick(e: dict, slots: list) -> dict:
+    """The slots this print takes its filament from."""
+    return archive.unmixed(e["fils"], slots, archive.auto_pick(e["fils"], slots, e["prefer"], e["sides"]), e["prefer"], e["sides"])[0] or {}
+
+
 def _holds(pr: Printer, e: dict, slots: list) -> set:
     """The slots this print already has its filament from: only these stay. A second yellow beside the one it takes makes room."""
     got, at = [], {}
@@ -174,7 +179,7 @@ def _one(pr: Printer, st: State, e: dict, pinned: set, later: list, spools: list
         slots, used = st.slots(pr), dict(st.used)
         p = planned_check._filament(e["fils"], slots, e["sides"], e["prefer"], used, pr.refill)
         if not p:
-            pick = set((archive.auto_pick(e["fils"], slots, e["prefer"], e["sides"]) or {}).values())
+            pick = set(_pick(e, slots).values())
             by = {s["gid"]: s for s in slots}
             st.used = used
             return st, pick | {o for g in pick for o in by[g]["same"] if (by[g].get("have_g") or 0) < used.get(g, 0)} | set(put), put
@@ -183,7 +188,7 @@ def _one(pr: Printer, st: State, e: dict, pinned: set, later: list, spools: list
         need = lambda fe: (fe.get("grams") or 0)
         if p["code"] == "short":
             fe = next(x for x in e["fils"] if x["id"] == p["low"][0]["id"])
-            at = archive.auto_pick(e["fils"], slots, e["prefer"], e["sides"])[fe["id"]]
+            at = _pick(e, slots)[fe["id"]]
             miss = p["low"][0]["need"] - p["low"][0]["have"]
             sp, into = None, at
             if pr.refill and not pr.ext(at):       # a second one of the same, the AMS goes on with it
@@ -299,9 +304,9 @@ def of_printer(pid: str, entries: list, spools: list, taken: set):
     for e in entries[:MOST]:
         plate = next((x for x in (e["meta"] or {}).get("plates") or [] if x["plate"] == e["plate"]), None)
         fils = [f for f in (plate or {}).get("filaments") or [] if f.get("type") and f.get("color")]
-        if fils:
+        if fils and not (bambu.no_track_switch(pr.snap) and startcmd.plate(archive.path(e["sha"]), e["plate"])["dynamic"]):      # else it cannot print, whatever is put in
             n = max(1, e["copies"] - e["done"])
-            sides = queue.sided(e, pid, [])[1] if pr.sides else {}
+            sides = queue.sided(e, pid, [])[1]
             es.append({"id": e["id"], "n": n, "prefer": e.get("prefer") or {}, "sides": sides, "one": fils, "fils": [{**f, "grams": (f.get("grams") or 0) * n} for f in fils]})
     start = State(pr.have, pr.used)
     for e in es[1:]:        # a color that is nowhere: it cannot print whatever is put in, so it keeps no slot

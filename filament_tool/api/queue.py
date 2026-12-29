@@ -51,7 +51,7 @@ def view(load: bool = True) -> dict:
             info["problem"] = p
         if info.get("ready"):
             # it did not start by itself because of its filament: no button starts it either before somebody has looked
-            why = (ASK if p["code"] == "short" else HOLD[1]) if p else pick_slots(e, info["ready"])[1]
+            why = {"short": ASK, "mix": HOLD[5], "switch": HOLD[6]}.get(p["code"], HOLD[1]) if p else pick_slots(e, info["ready"])[1]
             if p or why in HOLD:
                 info.update(ready=None, held=info["ready"], why=why)
         elif e["start_at"] and info["printer_now"]:       # planned: what stands in its way as things are now
@@ -244,7 +244,9 @@ HOLD = (str(logic.InventoryError("No loaded slot with the right material for eve
                str(logic.InventoryError("Start it in PixxelSpool: the colors do not match the AMS")),
                str(logic.InventoryError("PixxelSpool does not know the model of this printer: check that the file was sliced for it.")),
                str(logic.InventoryError("Start it in PixxelSpool: the chosen filament is not loaded")),
-               str(logic.InventoryError("This print needs several filaments, without an AMS only one is possible.")))
+               str(logic.InventoryError("This print needs several filaments, without an AMS only one is possible.")),
+               str(logic.InventoryError("Start it in PixxelSpool: one nozzle would print from the AMS and the external spool")),
+               str(logic.InventoryError(planned_check.WHY["switch"])))
 
 
 ASK = str(logic.InventoryError("Start it in PixxelSpool: the filament may not be enough"))
@@ -252,8 +254,9 @@ ASK = str(logic.InventoryError("Start it in PixxelSpool: the filament may not be
 
 def sided(e: dict, pid: str, slots: list) -> tuple:
     """For archive.auto_pick on a printer with two nozzles: the slots with the nozzle they feed, and {filament id: the one it was sliced for}."""
-    sides = bambu.slot_sides(printers[pid].snapshot()) if pid in printers else {}
-    pl = startcmd.plate(archive.path(e["sha"]), e["plate"]) if sides else {}
+    snap = printers[pid].snapshot() if pid in printers else {}
+    sides = bambu.slot_sides(snap)
+    pl = startcmd.plate(archive.path(e["sha"]), e["plate"]) if bambu.sides_count(snap) else {}
     need = {f["id"]: f["side"] for f in pl["fils"]} if pl and not pl.get("dynamic") else {}      # dynamic: the printer picks the nozzle itself (as in printfiles.archive_plan)
     return [{**x, "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)} for x in slots], need
 
@@ -262,6 +265,7 @@ def _lies(e: dict, pid: str, fils: list, slots: list) -> dict:
     """{filament id: {gid, name, have, product}}: the slot of this printer each filament would print from as it is loaded now, those without one are left out."""
     slots, need = sided(e, pid, slots)
     pick, by = archive.auto_pick(fils, slots, e.get("prefer"), need, part=True), {s["gid"]: s for s in slots}
+    pick = archive.unmixed(fils, slots, pick, e.get("prefer"), need)[0]
     away = {f["id"] for f in planned_check._away([f for f in fils if f["id"] in pick], slots, need, e.get("prefer") or {}, pick)}
     return {i: {"gid": g, "name": by[g]["name"], "have": by[g].get("have_g"), "product": by[g].get("product_id")} for i, g in pick.items() if i not in away}
 
@@ -293,6 +297,9 @@ def pick_slots(e: dict, pid: str) -> tuple:
     pick = archive.auto_pick(plate.get("filaments") or [], slots, e.get("prefer"), need)
     if pick is not None and planned_check._away(plate["filaments"], slots, need, e.get("prefer") or {}, pick):      # not the original color in its place without a word
         return None, HOLD[3]
+    pick, mixed = archive.unmixed(plate["filaments"], slots, pick, e.get("prefer"), need)
+    if mixed:       # it would stop in the middle and wait for somebody
+        return None, HOLD[5]
     return (pick, "") if pick is not None else (None, HOLD[1])
 
 

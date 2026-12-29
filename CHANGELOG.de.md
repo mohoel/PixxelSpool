@@ -124,6 +124,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Automatischer Rollenwechsel:** Der Verlauf nennt den Platz, von dem jeder Teil gedruckt wurde.
 - **Kleine Texte:** Plätze, Ersatzrollen ohne Platz, Unzen und bestellte Farben unter deinem Mindestbestand werden richtig benannt.
 - **Geöffnete Rollen zuerst:** Hast du mehrere Rollen einer Farbe, nennt PixxelSpool jetzt immer die schon geöffnete, auch aus der Reserve: als Ersatzrolle beim Drucken, beim Nachrücken nach einer leeren Rolle und beim Planen oder Prüfen einer Datei.
+- **AMS und externe Spule in einem Druck:** Die Warteschlange startet einen Druck nicht mehr von selbst, wenn eine Düse zwischen beiden wechseln müsste, denn das kann sie nicht allein. Sie sagt es dir, genau wie das Fenster, wenn du ihn startest. Liegt dieselbe Farbe auch im AMS, nimmt sie die.
+- **Filament Track Switch abgenommen:** PixxelSpool merkt das jetzt. Jedes AMS und jede externe Spule gehört wieder zu ihrer Düse, und eine Datei, die den Switch braucht, startet nicht mehr ohne ihn.
+- **Filament Track Switch angeschlossen:** Beim Laden einer Rolle aus dem AMS wird jetzt die Düse genannt, für die die Datei geslict ist.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

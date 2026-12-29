@@ -111,6 +111,9 @@ EXTRA = [
     "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.",
     "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.",
     "The filament is at the other nozzle", "The replacement color is not loaded",
+    "One nozzle would print from the AMS and the external spool", "Sliced for a Filament Track Switch, none is connected",
+    "One nozzle would print the planned print from the AMS and the external spool: {0}. Put everything into the AMS, or start it yourself.",
+    "The planned print needs a Filament Track Switch: {0}. Connect it, or slice the file again without it.",
     # taps.py: buttons below messages on the phone, what a tap answers; planned.py: the question before a planned print
     "All {0} put back", "Confirmed. Starts at {1}: {0}", "In the AMS again: {0}", "Put back already: {0}",
     "This message is out of date. Please look in PixxelSpool.", "Planned for {1}: {0}. Is the build plate empty?",
