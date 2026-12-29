@@ -24,6 +24,7 @@ from . import db, host, jsonfile
 log = logging.getLogger("homeassistant")
 CONFIG = db.DATA_DIR / "homeassistant.json"
 POLL_SECONDS = 30
+SWITCH_S = 15           # so long a plug may take to do what it was told
 
 
 class _TokenStays(urllib.request.HTTPRedirectHandler):
@@ -429,9 +430,36 @@ class HAThread(threading.Thread):
         self._wake = threading.Event()
         self._saved = 0.0
         self._heard = time.monotonic()
+        self._switched: dict = {}       # plugs just switched from here: {entity: (state, until)}
 
     def reload(self) -> None:
         self._wake.set()
+
+    def switched(self, entity: str, on: bool) -> None:
+        """A plug was switched from here. Home Assistant has the new state only a moment later (some plugs take seconds): asked at
+        once it still says the old one, the button jumped back and the next tap switched the wrong way. So what was
+        asked for counts until Home Assistant says the same, at most SWITCH_S."""
+        self._switched[entity] = ("on" if on else "off", time.monotonic() + SWITCH_S)
+        self.state["plugs"] = self._awaited(self.state.get("plugs") or {})
+        self.reload()
+
+    def _awaited(self, found: dict) -> dict:
+        out = {}
+        for pid, p in found.items():
+            want, until = self._switched.get(p["entity"], ("", 0))
+            out[pid] = {**p, "state": want} if want and p["state"] in ("on", "off") and time.monotonic() < until else p
+        return out
+
+    def _settle(self, by_id: dict) -> None:
+        """Forget the plugs that Home Assistant reports as asked for, and those that did not do it in time."""
+        for ent, (want, until) in list(self._switched.items()):
+            is_ = (by_id.get(ent) or {}).get("state")
+            if is_ != want and time.monotonic() < until:
+                continue
+            if self._switched.get(ent) == (want, until):       # not switched again meanwhile
+                del self._switched[ent]
+            if is_ != want:
+                log.warning("Plug %s: asked for %s, Home Assistant still says %s", ent, want, is_)
 
     def run(self) -> None:
         from . import energy, settings
@@ -454,10 +482,11 @@ class HAThread(threading.Thread):
                         if t is not None or h is not None:
                             climate[key] = {"temp": t, "hum": h, "max_hum": c.get("max_hum", 50)}
                     sens = sensors(states)
+                    self._settle(by_id)
                     self._heard = time.monotonic()
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
-                                      plugs=plugs(by_id, st.get("plugs") or {}), meters=energy.meters(states),
+                                      plugs=self._awaited(plugs(by_id, st.get("plugs") or {})), meters=energy.meters(states),
                                       energy={k: energy.kwh(by_id.get(v)) for k, v in {**(st.get("meters") or {}), **(st.get("ams_meters") or {})}.items()})
                     seen = (len(sens), repr(climate))     # #184: only when something changed, not every 30 s
                     if seen != getattr(self, "_logged", None):
@@ -482,7 +511,7 @@ class HAThread(threading.Thread):
                 wait = settings.load()["ha_poll_seconds"]
             except Exception:
                 wait = POLL_SECONDS
-            self._wake.wait(wait)
+            self._wake.wait(min(wait, 2) if self._switched else wait)
 
 
 def history(conn, days: int = 7, points: int = 168) -> dict:

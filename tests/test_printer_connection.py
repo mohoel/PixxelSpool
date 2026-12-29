@@ -176,7 +176,19 @@ def gone():
     ok("unplugged AMS goes", run(g, g) == ["128"])
 
 
-for f in (other, alive, hangs, gone):
+def plug():
+    """Its plug is switched from here: gone after two seconds, not after half a minute, and back soon once it is on."""
+    ok("there", until(lambda: th.state["status"] == "connected" and th._mqtt and not th._reload.is_set(), 20))
+    t0 = time.time()
+    th.power(False)
+    ok("off: gone at once", until(lambda: th.state["status"] == "error" and th.state["offline"], 6) and time.time() - t0 < 5, th.state)
+    n = len(conns)
+    th.power(True)
+    ok("on: tried at once", until(lambda: len(conns) > n and th.state["status"] == "connected", 6), th.state)
+    ok("and nothing is left of it", until(lambda: (th._cut, th._boot) == (0, 0), 3), (th._cut, th._boot))
+
+
+for f in (other, alive, hangs, gone, plug):
     f()
 
 done()

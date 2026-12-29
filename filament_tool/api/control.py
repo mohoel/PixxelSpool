@@ -169,10 +169,9 @@ def printer_plug(payload: dict = Body()):
         logging.getLogger("homeassistant").warning("Plug %s not switched: %s", ent, e)
         raise logic.InventoryError("Home Assistant did not switch the plug")
     if live.ha:
-        p = (live.ha.state.get("plugs") or {}).get(pid)
-        if p:
-            p["state"] = "on" if on else "off"       # until the next poll says it
-        live.ha.reload()
+        live.ha.switched(ent, on)
+    if t:
+        t.power(on)
     broadcast({"type": "changed"})
     return {"ok": True, "state": "on" if on else "off"}
 
