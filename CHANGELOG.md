@@ -116,6 +116,13 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Damaged database:** after a power cut, for example, PixxelSpool now offers the newest healthy backup with its date, also when it could not start any more. Nothing is restored without your yes.
 - **Desiccant in the AMS:** PixxelSpool now reminds you to check it as well, per printer and every few weeks (Options › Storage › Cans and boxes). The reminder can also come as a push message. Wish of @mohoel.
 - **Dry the filament:** where a spool takes up moisture only half as fast, its card now names twice the days left.
+- **Planned prints:** two on one printer that overlap are now named, while you choose the time, in the queue and before you start a print by hand.
+- **Drying before a planned print:** moved to another time and then taken back, the AMS now stops drying for it.
+- **Spare parts:** a nozzle you take off and mount again keeps its print hours, and what was printed before on the day you mount one no longer counts.
+- **Spool ran out:** the filament check no longer takes it for full, the queue says that the print is paused, and without a connection it no longer says that nothing is printing.
+- **Vacuum bag:** a spool that was in the AMS no longer counts as vacuum-sealed afterwards. Enter the bag again once it is back in one.
+- **Automatic spool change:** the history names the slot each part was printed from.
+- **Small texts:** slots, spare spools without a slot, ounces and ordered colors below your minimum stock are named correctly.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

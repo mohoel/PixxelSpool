@@ -264,14 +264,14 @@ function usageEditor(det, p, list, done, cancelled) {
   const opt = (sel, was) => `<option value="">${esc(was || L("Choose spool …"))}</option>` + spools.map((s) => optOf(s, sel)).join("") + emptyOpts(sel);
   const dot = (sid, was) => sw(spools.find((s) => s.id === +sid) || empty.find((s) => s.id === +sid) || was || null);
   // was: the filament of a spool deleted since, its color and price stay with the print
-  const row = (sid, g, was) => `<div class="urow"${was ? " data-was" : ""}>${dot(sid, was)}<select aria-label="${esc(L("Spool"))}">${opt(sid, was && title(was))}</select><input type="text" inputmode="decimal" autocomplete="off" value="${g == null ? "" : String(inW(Math.round(g * 10) / 10)).replace(".", DEC())}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
+  const row = (sid, g, was) => `<div class="urow"${was ? " data-was" : ""}>${dot(sid, was)}<select aria-label="${esc(L("Spool"))}">${opt(sid, was && title(was))}</select><input type="text" inputmode="decimal" autocomplete="off" value="${g == null ? "" : String(inW(Math.round(g * 10) / 10)).replace(".", DEC())}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Weight"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
   // no number field: a browser that is not in the language of the app drops the comma of "12,5" there, and 125 g were saved
   const gramsOf = (i) => i.dataset.g && i.value === i.defaultValue ? +i.dataset.g : outW(plainNum(i.value)) || 0;
   const start = (p.detail || []).filter((d) => d.grams > 0);
   const box = document.createElement("div"); box.className = "ueditor";
-  box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")
-    : p.state === "failed" ? L("The print was not finished. Weigh what was printed including the purge waste and enter the grams per spool so the usage is correct. The estimate comes from the progress.")
-    : L("Enter the grams Bambu Studio shows after slicing, or load the .gcode.3mf.")}</p>
+  box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the weight per spool so the usage is correct.")
+    : p.state === "failed" ? L("The print was not finished. Weigh what was printed including the purge waste and enter the weight per spool so the usage is correct. The estimate comes from the progress.")
+    : L("Enter the weight Bambu Studio shows after slicing, or load the .gcode.3mf.")}</p>
     <div class="ucard"><div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams, !d.spool_id && d.line ? d : null)).join("")}</div>
     <button type="button" class="uline" data-uadd>${L("Add filament")}</button><label class="uline">${L("From .gcode.3mf")}<input type="file" accept=".3mf" hidden data-ufile></label></div>
     <div class="row uend"><button data-ucancel>${L("Cancel")}</button><button class="primary" data-usave>${L("Save")}</button></div>`;

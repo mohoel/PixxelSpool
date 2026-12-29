@@ -926,19 +926,19 @@ class Watcher(threading.Thread):
 
     @staticmethod
     def _walk(slot: str, seats: dict, end: float) -> list:
-        """The spools a filament was printed from, one after the other: [{..., from, stop}]. One that ran out is followed
+        """The spools a filament was printed from, one after the other: [{..., slot, from, stop}]. One that ran out is followed
         by the next in its slot or by the one in the slot the AMS switched to; spool_id None: not known to PixxelSpool."""
         out, i, at = [], 0, 0.0
         for _ in range(50):
             segs = seats.get(slot) or []
             if i >= len(segs):
                 if at < end:
-                    out.append({"spool_id": None, "from": at, "stop": end})
+                    out.append({"slot": slot, "spool_id": None, "from": at, "stop": end})
                 break
             s = segs[i]
             nxt = segs[i + 1]["from"] if i + 1 < len(segs) else end
             stop = min(end, max(at, s["out"] if "out" in s else nxt))
-            out.append({**s, "from": at, "stop": stop})
+            out.append({**s, "slot": slot, "from": at, "stop": stop})
             if "out" not in s and i + 1 >= len(segs) or stop >= end:
                 break
             at, i = stop, i + 1
@@ -948,7 +948,7 @@ class Watcher(threading.Thread):
                 if i < len(there) and there[i].get("out", end + 1) <= at:       # that one ran out as well: the next one there
                     i += 1
         if out and out[-1]["stop"] < end:
-            out.append({"spool_id": None, "from": out[-1]["stop"], "stop": end})
+            out.append({"slot": slot, "spool_id": None, "from": out[-1]["stop"], "stop": end})
         return out
 
     @staticmethod
@@ -991,7 +991,7 @@ class Watcher(threading.Thread):
                 for s in segs:
                     part = (s["stop"] - s["from"]) / end if end > 0 else float(s is segs[-1])
                     if part > 0 or len(segs) == 1:
-                        out.append({**r, "spool_id": s["spool_id"], "grams": (r.get("grams") or 0) * (part if len(segs) > 1 else 1),
+                        out.append({**r, "slot": s["slot"], "spool_id": s["spool_id"], "grams": (r.get("grams") or 0) * (part if len(segs) > 1 else 1),
                                     "bound": s.get("bound"), "until": s.get("until"),
                                     "due": Watcher._due(conn, s["spool_id"], at, s["from"], s["stop"]) if s["spool_id"] else 1})
         return out
@@ -1127,12 +1127,12 @@ class Watcher(threading.Thread):
             sp = r.get("spool") or {}
             what = _spool_name(sp) or r.get("label") or r["slot"]
             tpl = "Not enough filament: {0} ({1})" if r["state"] == "short" else "Filament running low: {0} ({1})"
-            spare = r.get("spare")
-            if spare:
+            spare = r.get("spare") or {}
+            if spare.get("slot_id"):
                 tpl += ". Spare is at {2}."
             where = f"{jv['printer_name']} · {r['slot']}" if jv.get("printer_name") else r["slot"]
             new |= notices.add("job", f"job:{pid}:{task}:{r['slot']}:{r['state']}", tpl,
-                       [what, where, (spare or {}).get("slot_id", "")], "bad" if r["state"] == "short" else "warn",
+                       [what, where, spare.get("slot_id") or ""], "bad" if r["state"] == "short" else "warn",
                        f"spool:{sp['id']}" if sp.get("id") else "")
         return new
 

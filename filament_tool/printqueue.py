@@ -204,7 +204,11 @@ def plan_at(conn: sqlite3.Connection, qid: int, at, printer: str, clear: Optiona
         raise ValueError("Choose a time in the next two weeks")
     if dry is not None and (type(dry) is not int or not 1 <= dry <= 24):
         raise ValueError("Please enter 1 to 24 hours")
-    if not conn.execute("UPDATE queue SET start_at = ?, clear = ?, printer = ?, dry_h = ?, dry_st = NULL, hold = NULL, seen = ? WHERE id = ?", (at, clear, printer, dry, time.time(), qid)).rowcount:
+    # what dries for it already stays its own: taken back later, that ends, too (planned.dropped)
+    was = next((r for r in rows(conn) if r["id"] == qid), None)
+    st = (was or {}).get("dry_st") or {}
+    keep = json.dumps({**st, "again": True}) if dry and was["printer"] == printer and any(u.get("own") for u in st.get("units") or []) else None
+    if not conn.execute("UPDATE queue SET start_at = ?, clear = ?, printer = ?, dry_h = ?, dry_st = ?, hold = NULL, seen = ? WHERE id = ?", (at, clear, printer, dry, keep, time.time(), qid)).rowcount:
         raise ValueError("No longer in the queue")
 
 
@@ -419,6 +423,14 @@ def plan(entries: list, printers: list) -> dict:
             if k == 0:
                 info.update(start_in=round(start), printer_now=p["id"])
             info["end_in"] = round(start + minutes)
+    # one after the other on each printer: a planned print that is not done by the time of the next one holds that up
+    until = dict(idle)
+    for e in sorted((x for x in entries if x.get("start_at") and "late" in out[x["id"]]), key=lambda x: x["start_at"]):
+        info = out[e["id"]]
+        pid = info["printer_now"]
+        info["late"] = info["late"] or until[pid] > info["start_in"] + 1
+        if not info["late"]:
+            until[pid] = info["end_in"]
     pout = {p["id"]: {"next": nxt.get(p["id"]), "free_in": round(free.get(p["id"], 0)) if p.get("online") else None,
                       "idle_in": round(idle.get(p["id"], 0)) if p.get("online") else None,
                       "busy": busy[p["id"]]} for p in printers}

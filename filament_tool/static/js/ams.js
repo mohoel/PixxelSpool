@@ -41,6 +41,11 @@ function drawJob() {
         <p class="sub">${L("PixxelSpool could not read the filament amounts of these prints from the printers, so it can't check whether the filament in the AMS is enough.")}</p>`;
     jp.classList.remove("warn"); el.hidden = true; lastJobAlert = []; return;
   }
+  const known = overview?.printers || [];
+  if (!jobs.length && known.length && known.every((p) => p.connected === false)) {
+    idle(L("Printer is not connected"), L("PixxelSpool does not know right now whether something is printing."));
+    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = []; return;
+  }
   if (!jobs.length) {
     idle(L("No print job"), L("As soon as a print is running, you'll see here whether the filament in the AMS is enough."));
     jp.classList.remove("warn"); el.hidden = true; lastJobAlert = []; return;
@@ -62,7 +67,7 @@ function drawJob() {
       const spare = r.spare ? `<br><span class="sub">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>${r.spare.in_cabinet ? "" : " (" + L("reserve") + ")"}</span>`
         : isBad(r) && sp ? `<br><span class="sub">${L("No spare spool in storage")}</span>` : "";
       return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}><span class="jobst">${ST[r.state][0]}</span>
-        <span class="grow"><b>${esc(traySlot(r.slot, j.printer))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " · " + L(r.weighed ? "{0} g left (weighed)" : "approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r)) : ""}</span>${spare}</span></li>`;
+        <span class="grow"><b>${esc(traySlot(r.slot, j.printer))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " · " + L(r.weighed ? "{0} g left (weighed)" : "approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r, false, j.printer)) : ""}</span>${spare}</span></li>`;
     }).join("")}</ul></div>`;
   };
   const warn = shown.some((j) => j.rows.some(isBad));

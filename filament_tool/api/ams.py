@@ -95,6 +95,8 @@ def _counted(t: dict) -> bool:
 def tray_left(t: dict) -> Optional[int]:
     """Grams of filament left in this AMS slot (a tray of _ams_view), None when nobody knows."""
     sp = t.get("spool") or {}
+    if sp.get("ran_out"):       # the printer said so, whatever was counted
+        return 0
     remain = _tray_remain(t)
     try:
         full = float(t.get("tray_weight") or 0) or 1000.0
@@ -111,7 +113,7 @@ def tray_left(t: dict) -> Optional[int]:
 def tray_slack(t: dict) -> int:
     """The AMS tells whole percents only (10 g on a 1 kg spool) and its reading jumps by up to 3 points: up to this many
     grams missing by it are "tight", not "not enough" (an almost empty spool often still had enough on it)."""
-    return 0 if _counted(t) or tray_left(t) is None else AMS_SLACK
+    return 0 if _counted(t) or (t.get("spool") or {}).get("ran_out") or tray_left(t) is None else AMS_SLACK
 
 
 def tray_low(t: dict) -> bool:

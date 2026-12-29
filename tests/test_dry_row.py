@@ -50,6 +50,17 @@ ok("every reason has its words", reasons - {"dryer", "open"} <= set(words), (rea
 for lang in ("de", "es", "fr", "nl"):
     t = json.loads((ROOT / f"locales/{lang}.json").read_text(encoding="utf-8"))
     ok(f"{lang}: all said", all(t.get(x) for x in [*words.values(), "Dry the filament", "Being dried right now", "Not needed, stored dry"]))
+
+# out of the vacuum bag into the AMS: nobody knows that it is sealed again afterwards; a box is only opened and closed
+for cont, left in (("c01", None), ("c02", "c02")):
+    i = new_spool()
+    c.request("PATCH", f"/api/spools/{i}", {"opened_at": today})
+    with db.connect() as conn:
+        conn.execute("UPDATE spools SET container = ?, ams_slot = 'AMS 1 · Slot 1', status = 'in_use' WHERE id = ?", (cont, i))
+        drying.drying(conn, settings.load())
+        conn.execute("UPDATE spools SET ams_slot = NULL, status = 'stored' WHERE id = ?", (i,))
+        drying.drying(conn, settings.load())
+        ok(f"{cont} after the AMS", conn.execute("SELECT container FROM spools WHERE id = ?", (i,)).fetchone()[0] == left)
 ok("at half the speed twice the days are left", 'n = left > 0 && d.rate ? Math.ceil(left / d.rate) : left' in js)
 
 # ------------------------------------------------------------ the desiccant in the AMS (wish of mohoel)

@@ -9,9 +9,9 @@ from . import db, orderbook, settings
 
 
 def _part_hours(conn: sqlite3.Connection, m: dict) -> float:
-    """Print hours of a mounted part since its day (from the recorded prints): under the printer's name now, and under
+    """Print hours of a mounted part since its day (from the recorded prints; before: those it had when it was taken out of stock): under the printer's name now, and under
     earlier names up to the day it was renamed (another printer may have that name now)."""
-    since, mins = str(m.get("since") or ""), 0.0
+    since, mins = str(m.get("at") or m.get("since") or ""), float(m.get("before") or 0) * 60
     for name, until in [*((w["name"], w["until"]) for w in m.get("was") or [] if isinstance(w, dict)), (m.get("printer") or "", "9999")]:
         mins += conn.execute("SELECT COALESCE(SUM(minutes), 0) FROM prints WHERE printer = ? AND ts >= ? AND ts < ?", (name, since, until)).fetchone()[0] or 0
         since = max(since, until)
@@ -82,6 +82,7 @@ def save_part(p: dict) -> dict:
     if p.get("order") and not old:
         c["order"] = str(p["order"])[:40]
     c.setdefault("mounted", [])
+    c["used"] = (c.get("used") or [])[:c["qty"]]
     settings.save({"parts": [c if x is old else x for x in parts] if old else parts + [c]})
     return c
 
@@ -95,8 +96,9 @@ def delete_part(pid: str) -> None:
 
 
 @settings.changes
-def mount_part(pid: str, printer: str, day: str = "", take: bool = True) -> dict:
-    """Mount one on a printer from this day on (its print hours count from then); take: one less in stock."""
+def mount_part(pid: str, printer: str, day: str = "", take: bool = True, new: bool = False) -> dict:
+    """Mount one on a printer from this day on (its print hours count from then); take: one less in stock. One that was
+    mounted before goes first and keeps its hours, new: not that one."""
     parts = part_list()
     p = next((x for x in parts if x.get("id") == pid), None)
     if not p:
@@ -109,8 +111,13 @@ def mount_part(pid: str, printer: str, day: str = "", take: bool = True) -> dict
         raise ValueError("The date is in the future")
     if take and int(p.get("qty") or 0) < 1:
         raise ValueError("None left in stock")
-    q = {**p, "qty": int(p.get("qty") or 0) - (1 if take else 0),
-         "mounted": (p.get("mounted") or []) + [{"id": "m" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "printer": printer, "since": day}]}
+    now, used = datetime.now(), list(p.get("used") or [])
+    m = {"id": "m" + now.strftime("%Y%m%d%H%M%S%f")[:17], "printer": printer, "since": day}
+    if day == now.strftime("%Y-%m-%d"):         # today: not what was printed with the one before
+        m["at"] = now.strftime("%Y-%m-%d %H:%M:%S")
+    if take and used and not (new and int(p.get("qty") or 0) > len(used)):
+        m["before"] = used.pop()
+    q = {**p, "qty": int(p.get("qty") or 0) - (1 if take else 0), "mounted": (p.get("mounted") or []) + [m], "used": used}
     settings.save({"parts": [q if x is p else x for x in parts]})
     return q
 
@@ -143,5 +150,9 @@ def unmount_part(pid: str, mid: str, back: bool = False) -> dict:
     if not p or not any(m.get("id") == mid for m in p.get("mounted") or []):
         raise ValueError("Part not found")
     q = {**p, "qty": min(9999, int(p.get("qty") or 0) + (1 if back else 0)), "mounted": [m for m in p.get("mounted") or [] if m.get("id") != mid]}
+    if back:        # its hours go along, for when it is mounted again
+        with db.session() as conn:
+            h = _part_hours(conn, next(m for m in p["mounted"] if m.get("id") == mid))
+        q["used"] = [*(p.get("used") or []), h] if h else p.get("used") or []
     settings.save({"parts": [q if x is p else x for x in parts]})
     return q

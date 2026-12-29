@@ -82,8 +82,10 @@ CHAIN = {S1: [seg(a, 0, out=30, to=S2)], S2: [seg(b, 0, out=60, to=S3)], S3: [se
 RING = {S1: [seg(a, 0, out=30, to=S2), seg(c, 40)], S2: [seg(b, 0, out=60, to=S1)]}
 for what, seats, slots in (("one after the other", CHAIN, (S1, S2, S3)), ("back to the first slot, refilled", RING, (S1, S2))):
     for slot in slots:
-        got = [(r["spool_id"], round(r["grams"])) for r in watching.Watcher._shares([{"slot": slot, "spool_id": None, "grams": 100}], 100, seats)]
+        rs = watching.Watcher._shares([{"slot": slot, "spool_id": None, "grams": 100}], 100, seats)
+        got = [(r["spool_id"], round(r["grams"])) for r in rs]
         ok(f"{what}: the printer names {slot}", got == [(a, 30), (b, 30), (c, 40)], got)
+        ok("... each with the slot it was in", [r["slot"] for r in rs] == ([S1, S2, S3] if seats is CHAIN else [S1, S2, S1]), rs)
 
 # ------------------------------------------------------------ the H2C says 100, 99, 100 at the end: a weight from in between holds all of it
 p, w, s = start(CLOUD)

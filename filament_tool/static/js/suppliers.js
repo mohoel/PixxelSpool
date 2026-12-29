@@ -457,13 +457,14 @@ function mountDialog(p) {
   return new Promise((done) => {
     let pick = names.length === 1 ? names[0] : "";
     const sh = ordSheet(L("Mount on a printer"), esc(p.name), `<div class="scaleat devadd" role="radiogroup" aria-label="${esc(L("Printer"))}">${names.map((n) => `<button type="button" role="radio" data-mp="${esc(n)}" aria-checked="${n === pick}"><span class="sapic">${printerPic((printerData?.printers || []).find((x) => x.printer_name === n))}</span><span><b>${esc(n)}</b>${has(n) ? `<small>${esc(L("{0} mounted already", has(n)))}</small>` : ""}</span></button>`).join("")}</div>
-      <div class="kpis ordkpis oa-kpis"><label class="kpi odate"><span class="sub">${esc(L("Mounted since"))}</span><span class="kin">${dayIn(`max="${todayIso()}"`, todayIso())}</span></label></div>`,
+      <div class="kpis ordkpis oa-kpis"><label class="kpi odate"><span class="sub">${esc(L("Mounted since"))}</span><span class="kin">${dayIn(`max="${todayIso()}"`, todayIso())}</span></label>${(p.used || []).length && p.qty > p.used.length ? `<label class="kpi odate"><span class="sub">${esc(L("Which one"))}</span><span class="kin"><select data-mnew><option value="">${esc(L("used, {0} print hours", partHrs(p.used[p.used.length - 1])))}</option><option value="1">${esc(L("a new one"))}</option></select></span></label>` : ""}</div>`,
       `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-mok${pick ? "" : " disabled"}>${L("Mount")}</button>`, "devadddlg mountdlg");
     sh.then(done);
+    const which = sh.wrap.querySelector("[data-mnew]"); if (which) pickList(which);
     sh.wrap.addEventListener("click", (e) => {
       const b = e.target.closest("[data-mp]");
       if (b) { pick = b.dataset.mp; sh.wrap.querySelectorAll("[data-mp]").forEach((x) => x.setAttribute("aria-checked", x === b)); sh.wrap.querySelector("[data-mok]").disabled = false; }
-      else if (e.target.closest("[data-mok]") && pick) sh.close({ printer: pick, day: sh.wrap.querySelector("input[type=date]").value });
+      else if (e.target.closest("[data-mok]") && pick) sh.close({ printer: pick, day: sh.wrap.querySelector("input[type=date]").value, new: !!which?.value });
     });
   });
 }

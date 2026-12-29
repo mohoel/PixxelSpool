@@ -350,7 +350,7 @@ def _same_drying(d: dict | None, u: dict, st: dict) -> bool:
     if not d:
         return gone < 120       # begun just now, the printer has not reported it yet
     return (d["temp"] is None or abs(d["temp"] - u["temp"]) < 1) and d["filament"] in ("", u["filament"]) \
-        and abs(d["min"] - (st["hours"] * 60 - gone / 60)) <= 20
+        and abs(d["min"] - (u.get("min", st["hours"] * 60) - gone / 60)) <= 20
 
 
 def _name(e: dict) -> str:

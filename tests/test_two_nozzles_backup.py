@@ -29,4 +29,15 @@ for name, args, want in (("at two nozzles", ("1103", "1003"), ([[], []], "short"
     got = run(*args)
     ok(name, got == want, got)
     clear()
+
+# the printer said that the spool ran out and has switched: that slot is empty, whatever was counted, the other one goes on
+from filament_tool import db  # noqa: E402
+run("1003", "1103", False)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET remain_pct = 100, ran_out = datetime('now', 'localtime') WHERE ams_slot = 'AMS 1 · Slot 1'")
+r = ams.job_view("t1")["rows"][0]
+ok("ran out: nothing left there, the other slot takes over", (r["have_g"], r["state"], r["backup"]) == (0, "ok", ["AMS 2 · Slot 1"]), r)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET ams_slot = NULL, status = 'stored' WHERE ams_slot = 'AMS 2 · Slot 1'")
+    conn.execute("UPDATE spools SET status = 'empty' WHERE ams_slot IS NULL")
 done()

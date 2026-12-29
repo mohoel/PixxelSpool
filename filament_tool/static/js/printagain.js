@@ -291,6 +291,7 @@ async function printAgain(sha, pre = {}) {
     toQueue(!p && !pre.queue && fit?.why === "Not while the printer is printing");
     const blocked = !p && plan.printers.length ? plan.printers.find((x) => x.id === st.printer) || fit : null;
     const adv = blocked && typeof advancedMissingCard === "function" ? advancedMissingCard(blocked, { sha, plan, dlg, okBtn }) || "" : "";
+    const nextPlanned = p && planClash(p.id, Date.now() / 1000, plate?.minutes, pre.queue).after;
     body.innerHTML = `<p class="sub rpline">${esc([String(plan.model || "").replace(/^Bambu Lab /, ""), nozLabel(plan.nozzles), arc?.prints ? Lp(arc.prints, "printed once", "printed {0} times") : "", arc?.last ? dateShort(arc.last) : ""].filter(Boolean).join(" · "))}</p>
       ${detTiles(detTile(L("Usage"), plate ? gkg(plate.grams) : "–", { foot: plate?.minutes ? esc(fmtMin(plate.minutes)) : "" }),
         costTile(arc, plate, rpSpool))}
@@ -300,6 +301,7 @@ async function printAgain(sha, pre = {}) {
         plates.length > 1 ? sel(L("Plate"), `<select data-rp="plate" aria-label="${esc(L("Plate"))}">${plates.map((x) => `<option value="${x.plate}"${x.plate === st.plate ? " selected" : ""}>${esc(L("Plate {0}", x.plate))} · ${esc(gkg(x.grams))}</option>`).join("")}</select>`) : "",
         ...(side ? [] : rows),
       ])}
+      ${!why && nextPlanned ? `<p class="sub dnote">${esc(L("Another print is planned for {0}. This one is not done by then.", planWhen(nextPlanned.start_at)))}</p>` : ""}
       ${!why && plan.model && !p.model ? `<p class="sub dnote">${esc(L("PixxelSpool does not know the model of this printer: check that the file was sliced for it."))}</p>` : ""}
       ${why ? adv || `<p class="sub dnote">${esc(why)}${fit?.why === "Not while the printer is printing" && !pre.queue ? ". " + esc(L("In the queue it is up as soon as the printer is free.")) : ""}${plan.printers.length ? "" : ` <a href="#" data-rpaddpr>${esc(L("Add printer"))}</a>`}</p>` : `<h4 class="rsec rpfhead">${L("Filaments")}${p.slots?.length ? `<button type="button" class="linkbtn" data-rpams>${esc(L("Show in the AMS"))}</button>` : ""}</h4>
       <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" && !(toLoad() && load.steps.some((s) => s.id === fe.id)) ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt data-rpwhat="${fe.id}">${rpWhat(fe)}</dt><dd>

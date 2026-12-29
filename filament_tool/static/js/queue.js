@@ -32,6 +32,12 @@ const HELD = {
   "Start it in PixxelSpool: the chosen filament is not loaded": () => L("The chosen filament is not loaded. Put it into the AMS, or tap Start and choose the slots."),
 };
 const qWhy = (e) => HELD[e.why] ? HELD[e.why]() : e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
+// what is planned on this printer and overlaps with a print from t on: {before: still prints then, after: its time comes meanwhile}
+const planEndS = (o) => Math.max(o.start_at, Date.now() / 1000) + (o.minutes || 0) * 60;
+const planClash = (pid, t, minutes, not) => {
+  const os = (queueData?.entries || []).filter((o) => o.start_at && o.id !== not && !o.gone && (o.printer || o.printer_now) === pid).sort((a, b) => a.start_at - b.start_at);
+  return { before: os.findLast((o) => o.start_at <= t && planEndS(o) > t), after: os.find((o) => o.start_at > t && o.start_at < t + (minutes || 0) * 60) };
+};
 const PLAN_ICO = { clock: icoSvg("clock"), spool: icoSvg("info") };
 // the time a print starts by itself: printer, day, time; then once the question whether the build plate is empty
 async function planAsk(en) {
@@ -70,10 +76,11 @@ async function planAsk(en) {
   const w = sh.wrap, q = (s) => w.querySelector(s), pr = () => prs.find((p) => p.id === q("[data-ppr]")?.value) || first;
   const at = () => { const d = new Date(`${q("[data-pday]").value}T${q("[data-ptime]").value}`); return isNaN(d) ? null : d.getTime() / 1000; };
   const show = () => {
-    const t = at(), p = pr(), busy = p.online && p.busy, info = q(".planinfo"), free = (queueData.at || Date.now()) + (p.idle_in || 0) * 60000;
+    const t = at(), p = pr(), busy = p.online && p.busy, info = q(".planinfo"), free = (queueData.at || Date.now()) + (p.idle_in || 0) * 60000, clash = t == null ? {} : planClash(p.id, t, en.minutes, en.id);
     const past = t != null && t * 1000 <= Date.now(), over = t != null && busy && t * 1000 < free;
     q(".planend").hidden = !en.minutes; info.textContent = t == null || past ? "–" : planWhen(t + (en.minutes || 0) * 60);
-    note = past ? L("This time is over already") : over ? L("{0} is still printing then, until about {1}.", p.name, qClock(p.idle_in)) : busy ? L("Confirm after the running print that the build plate is empty.") : "";
+    note = past ? L("This time is over already") : over ? L("{0} is still printing then, until about {1}.", p.name, qClock(p.idle_in)) : clash.before ? L("{0} is still printing then, until about {1}.", p.name, planWhen(planEndS(clash.before)))
+      : clash.after ? L("Another print is planned for {0}. This one is not done by then.", planWhen(clash.after.start_at)) : busy ? L("Confirm after the running print that the build plate is empty.") : "";
     gone = past; q("[data-pok]").disabled = t == null || past;
     drySay();
   };
@@ -240,7 +247,7 @@ function drawQueue() {
   const mins = es.reduce((s, e) => s + (e.gone ? 0 : (e.minutes || 0) * left(e)), 0);
   const prs = es.length && q.printers.length ? `<div class="qprinters">${q.printers.map((p) => {
     const st = !p.online ? L("not connected") : p.sending != null ? L("sending the print file") : p.starting ? L("starting the print")
-      : p.updating ? L("Installing firmware") : p.module ? L("Module on the toolhead") : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
+      : p.updating ? L("Installing firmware") : p.module ? L("Module on the toolhead") : p.state === "pause" ? L("paused") : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
     return `<span class="qpr ${!p.online ? "off" : p.busy || p.updating || p.module || p.sending != null || p.starting ? "busy" : "free"}"><i aria-hidden="true"></i><b>${esc(p.name)}</b> <span class="sub">${esc(st)}</span></span>`;
   }).join("")}</div>` : "";
   const row = (e, i) => {

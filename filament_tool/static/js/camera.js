@@ -44,7 +44,7 @@ async function restartTip() {
   } finally { restartBusy = false; }
 }
 // AMS slots with the same filament that take over when this one runs out (filament backup)
-const backupNames = (r, short) => (r.backup || []).map((x) => esc(short ? x.replace(/^AMS 1 · /, "") : x)).join(", ");
+const backupNames = (r, short, pid) => (r.backup || []).map((x) => esc(short ? traySlot(x, pid).replace(/^AMS 1 · /, "") : traySlot(x, pid))).join(", ");
 function pcheck(pid) {
   const j = (overview?.jobs || []).find((x) => x.printer === pid);
   if (!j || !j.rows?.length || !j.active) return "";
@@ -52,7 +52,7 @@ function pcheck(pid) {
   return `<ul class="pcheck">${j.rows.map((r) => {
     const sp = r.spool, bad = r.state === "tight" || r.state === "short";
     const spare = bad ? (r.spare ? `<span class="nb">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b></span>` : sp ? `<span class="nb">${L("no spare spool")}</span>` : "") : "";
-    const backup = r.backup?.length ? " · " + L("then {0}", backupNames(r, true)) : "";
+    const backup = r.backup?.length ? " · " + L("then {0}", backupNames(r, true, pid)) : "";
     return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(traySlot(r.slot, pid).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare ? `<br>${spare}` : ""}</span></span>
       <span class="jobst"><i aria-hidden="true">${ST[r.state][0]}</i> ${ST[r.state][1]}</span></li>`;
   }).join("")}</ul>`;

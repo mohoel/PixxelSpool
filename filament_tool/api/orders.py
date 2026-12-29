@@ -470,7 +470,7 @@ def part_save(payload: dict = Body()):
             broadcast({"type": "changed"})
             return {"added": n}
         if payload.get("mount"):
-            r = spareparts.mount_part(str(payload.get("id") or ""), payload.get("printer"), str(payload.get("day") or ""), payload.get("take") is not False)
+            r = spareparts.mount_part(str(payload.get("id") or ""), payload.get("printer"), str(payload.get("day") or ""), payload.get("take") is not False, payload.get("new") is True)
         elif payload.get("unmount"):
             r = spareparts.unmount_part(str(payload.get("id") or ""), str(payload.get("unmount")), payload.get("back") is True)
         else:

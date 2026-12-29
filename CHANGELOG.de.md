@@ -116,6 +116,13 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Beschädigte Datenbank:** Etwa nach einem Stromausfall bietet PixxelSpool jetzt die neueste heile Sicherung mit Datum an, auch wenn es sonst gar nicht mehr starten könnte. Ohne dein Ja wird nichts eingespielt.
 - **Trockenmittel im AMS:** PixxelSpool erinnert dich jetzt auch daran, je Drucker und alle paar Wochen (Optionen › Lager › Dosen und Boxen). Die Erinnerung gibt es auf Wunsch auch als Push. Wunsch von @mohoel.
 - **Filament trocknen:** Wo eine Rolle nur halb so schnell Feuchtigkeit zieht, nennt ihre Karte jetzt doppelt so viele verbleibende Tage.
+- **Geplante Drucke:** Überschneiden sich zwei auf einem Drucker, sagt PixxelSpool das jetzt beim Wählen der Zeit, in der Warteschlange und vor einem Start von Hand.
+- **Trocknen vor einem geplanten Druck:** Verschiebst du den Druck und nimmst ihn dann zurück, hört das AMS jetzt auf zu trocknen.
+- **Verbrauchsteile:** Eine Düse, die du ausbaust und wieder einbaust, behält ihre Druckstunden. Was am Einbautag vorher gedruckt wurde, zählt nicht mehr mit.
+- **Rolle ist leer gelaufen:** Der Filament-Check hält sie nicht mehr für voll, die Warteschlange zeigt den Druck als pausiert, und ohne Verbindung steht dort nicht mehr, dass nichts druckt.
+- **Vakuumbeutel:** Eine Rolle, die im AMS war, gilt danach nicht mehr als vakuumiert. Trag den Beutel wieder ein, wenn sie zurück in einem ist.
+- **Automatischer Rollenwechsel:** Der Verlauf nennt den Platz, von dem jeder Teil gedruckt wurde.
+- **Kleine Texte:** Plätze, Ersatzrollen ohne Platz, Unzen und bestellte Farben unter deinem Mindestbestand werden richtig benannt.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

@@ -83,6 +83,16 @@ def tick_exposure(conn: sqlite3.Connection, st: dict) -> None:
                          (round(exp, 2), today.isoformat(), since.isoformat(), sp["id"]))
 
 
+def _left_bag(conn: sqlite3.Connection, st: dict) -> None:
+    """A spool in the AMS was taken out of its vacuum bag, and nobody knows whether it is sealed again afterwards. (A can or
+    box is only opened and closed, there it goes back.)"""
+    for c in st.get("containers") or []:
+        if c.get("kind") == "vacuum":
+            for r in conn.execute("SELECT id FROM spools WHERE container = ? AND ams_slot IS NOT NULL", (c["id"],)).fetchall():
+                conn.execute("UPDATE spools SET container = NULL WHERE id = ?", (r["id"],))
+                conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'container', 'open')", (r["id"],))
+
+
 def dryer_done(conn: sqlite3.Connection) -> list:
     """Spools whose time in the dryer is over: dried on that day, out of the dryer. Returns them (for the notice)."""
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -97,6 +107,7 @@ def drying(conn: sqlite3.Connection, st: dict) -> list:
     out = []
     if not st.get("dry_on", True):          # switched off in the options
         return out
+    _left_bag(conn, st)
     tick_exposure(conn, st)
     for r in conn.execute(SPOOL_SELECT + " WHERE s.status != 'empty' AND s.opened_at IS NOT NULL AND s.dryer_until IS NULL"):
         sp = dict(r)
