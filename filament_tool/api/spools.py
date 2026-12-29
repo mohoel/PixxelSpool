@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.requests import Request
 
-from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scales, scanning, settings, shelves, stats, stickers, tidying
+from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scales, scanning, settings, shelves, spooltrash, stats, stickers, tidying
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import machines, pages
@@ -166,21 +166,58 @@ def empty(spool_id: int):
 
 
 @router.delete("/api/spools/{spool_id}")
-def delete_spool(spool_id: int):
-    """Remove a single spool for good (added by mistake, given away ...). Unlike "empty",
-    the counter of empty spools stays as it is. The database is backed up first."""
+def delete_spool(spool_id: int, replace: str = ""):
+    """Remove a single spool (added by mistake, given away ...). Unlike "empty", the counter of empty spools stays as it is.
+    The database is backed up first, and the spool can come back for 30 days (api/trash/spools): "trash" says with which number.
+    replace: "true" or "false", whether another one comes for it, so that its order waits for one again; not said: only one that came in today."""
     with db.session() as conn:
         logic.get_spool(conn, spool_id)          # 404-style error if it does not exist
     db.backup("before-delete")
     with db.session(write=True) as conn:
         s = logic.get_spool(conn, spool_id)
+        trash = spooltrash.put(conn, [spool_id])[0]
         actions.delete_spool(conn, spool_id)
-        orderbook.deleted(conn, [s])
+        orderbook.deleted(conn, [s], {"true": True, "false": False}.get(replace))
     scales.forget()
     if live.watch:
         live.watch.gone([spool_id])
     broadcast({"type": "changed"})
-    return {"ok": True}
+    return {"ok": True, "trash": trash}
+
+
+@router.get("/api/trash/spools")
+def trash_list():
+    """Spools deleted in the last 30 days (Storage › Deleted)."""
+    with db.session(write=True) as conn:
+        return spooltrash.listing(conn)
+
+
+@router.post("/api/trash/spools/{trash_id}/restore")
+def trash_restore(trash_id: int):
+    with db.session(write=True) as conn:
+        sp = spooltrash.restore(conn, trash_id)
+    broadcast({"type": "changed"})
+    return sp
+
+
+@router.get("/api/spools/{spool_id}/order")
+def spool_order(spool_id: int):
+    """The order a spool came with, and the ones that still wait for a spool of its color."""
+    with db.session() as conn:
+        return orderbook.order_of(conn, spool_id)
+
+
+@router.post("/api/spools/{spool_id}/order")
+def spool_order_set(spool_id: int, payload: dict = Body()):
+    """{"order": the order it came with, "" for none}: its price comes from there, and the order no longer waits for it."""
+    with db.session(write=True) as conn:
+        try:
+            orderbook.give_order(conn, spool_id, str(payload.get("order") or "")[:30])
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
+        sp = logic.get_spool(conn, spool_id)
+    broadcast({"type": "changed"})
+    return sp
 
 
 def _unlock_arg(payload: dict) -> list:

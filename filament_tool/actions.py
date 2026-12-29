@@ -253,7 +253,7 @@ def swap_spools(conn: sqlite3.Connection, spool_id: int, other_id: int, force: b
     return {"spool": logic.get_spool(conn, a["id"]), "other": logic.get_spool(conn, b["id"])}
 
 
-_KEEP_IN_PRINT = ("product_id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "swatch", "bambu_no")
+KEEP_IN_PRINT = ("product_id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "swatch", "bambu_no")
 
 
 def forget_in_prints(conn: sqlite3.Connection, spools: list) -> None:
@@ -261,7 +261,7 @@ def forget_in_prints(conn: sqlite3.Connection, spools: list) -> None:
     a new spool may later get the same id and the old prints would show it, its price and its color (STA-2).
     All spools in one go: the prints are looked through once, the database is locked meanwhile."""
     # by_line: what it cost there came from the price of its line, not from one of its own (brands.currency_changed)
-    keep = {s["id"]: {**{k: s.get(k) for k in _KEEP_IN_PRINT}, **({"by_line": True} if s.get("price") is None else {})} for s in spools}
+    keep = {s["id"]: {**{k: s.get(k) for k in KEEP_IN_PRINT}, **({"by_line": True} if s.get("price") is None else {})} for s in spools}
     find = '*"spool_id": ' + (f'{next(iter(keep))}[,}}]*' if len(keep) == 1 else "[0-9]*")
 
     def forget(detail: list) -> bool:
@@ -334,6 +334,10 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
         price = _price(price)
     done, skipped = 0, []
     gone: list = []     # deleted ones
+    trash: list = []
+    if action == "delete":
+        from . import spooltrash
+        trash = spooltrash.put(conn, ids or [])
     undo = []           # what the action overwrote, so it can be taken back (price, dried, reserve)
     first_event = conn.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
     for sid in dict.fromkeys(int(i) for i in ids or []):
@@ -370,7 +374,7 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
     if action == "price" and price is None:
         from . import stats
         stats.price_gone(conn, [x["id"] for x in undo if x["price"] is not None])
-    return {"done": done, "skipped": skipped, "undo": {"action": action, "items": undo, "after_event": first_event} if undo else None}
+    return {"done": done, "skipped": skipped, "undo": {"action": action, "items": undo, "after_event": first_event} if undo else None, **({"trash": trash} if trash else {})}
 
 
 def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:

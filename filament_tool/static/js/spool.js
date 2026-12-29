@@ -84,6 +84,53 @@ function restOf(s) {
   const g = pct == null ? null : still ? wnet : Math.round(full * (s.remain_pct != null ? heldPct(s) : pct) / 100);
   return { full, pct, wnet, g };
 }
+// a spool deleted: one that came with an order, whether another one is coming for it. False: not after all
+async function deleteSpool(s) {
+  const from = s.status === "empty" ? null : (await api(`api/spools/${s.id}/order`).catch(() => null))?.now, waits = from && !from.shop && !from.imported;
+  const p = askConfirm(esc(L("Delete {0}?", `${s.line} ${cname(s)}`)) +
+    `<span class="dlgnote">${esc(L("Meant for spools added by mistake or given away. Unlike “Empty”, the counter of empty spools does not change and the spool disappears from storage and statistics. It can be restored for 30 days."))}</span>` +
+    (waits ? `<span class="optcard delnew"><label class="optrow"><span>${esc(L("Another one is coming for it"))}<small class="ohint">${esc(L("Your order of {0} then waits for a spool of this color again.", dateShort(from.date)))}</small></span><span class="tgl"><input type="checkbox" role="switch"${!s.opened_at && String(s.created_at || "").slice(0, 10) === todayIso() ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label></span>` : ""),
+    { ok: L("Delete"), danger: true, html: true, title: L("Delete spool") }), box = [...document.querySelectorAll(".dlgwrap .delnew input")].pop();
+  if (!await p) return false;
+  const r = await api(`api/spools/${s.id}${box ? `?replace=${box.checked}` : ""}`, { method: "DELETE" });
+  await refresh(); if (box?.checked) await loadInsights(); toast(L("Spool deleted"), { label: L("Undo"), run: () => spoolsBack([r.trash]) });
+  return true;
+}
+// deleted spools back in the stock: one opens its card
+async function spoolsBack(ids) {
+  let sp = null, n = 0;
+  for (const id of ids) try { sp = await api(`api/trash/spools/${id}/restore`, { method: "POST" }); n++; } catch (e) { toast(tr(e.message)); }
+  if (!n) return false;
+  await refresh(); loadInsights(); toast(n > 1 ? L("Restored: {0}", Lp(n, "{0} spool", "{0} spools")) : sp.slot_id ? L("Restored, on slot {0}", sp.slot_id) : L("Spool restored"));
+  if (n === 1 && ids.length === 1) showSpool(sp);
+  return true;
+}
+// spools deleted in the last 30 days, each with "Restore"
+async function spoolTrash() {
+  let list; try { list = await api("api/trash/spools"); } catch (e) { toast(tr(e.message)); return; }
+  const rows = () => list.map((p) => `<li>${sw(p)}<span class="grow">${esc(`${p.line || ""} ${cname(p)}`)}<span class="sub">${esc(["#" + p.spool, p.slot_id, L("deleted {0}", dateShort(p.deleted))].filter(Boolean).join(" · "))}</span></span>`
+    + `<button type="button" data-srestore="${p.id}"${p.gone ? " disabled" : ""}>${esc(L("Restore"))}</button></li>`).join("");
+  const { wrap, close } = winFrame("monthdlg ptrashdlg", `<h3>${esc(L("Deleted spools"))}</h3><p class="sub">${esc(L("Deleted spools stay here for 30 days."))}</p>
+    <ul class="shop prints">${rows()}</ul><div class="actions"><span class="grow"></span><button class="primary" data-ox>${esc(L("Close"))}</button></div>`);
+  wrap.onclick = async (e) => {
+    const b = e.target.closest("[data-srestore]"); if (!b || b.disabled) return;
+    b.disabled = true; const id = +b.dataset.srestore;
+    if (list.length === 1) { if (await spoolsBack([id])) close(); else b.disabled = false; return; }
+    try { const sp = await api(`api/trash/spools/${id}/restore`, { method: "POST" }); toast(sp.slot_id ? L("Restored, on slot {0}", sp.slot_id) : L("Spool restored")); } catch (err) { b.disabled = false; return toast(tr(err.message)); }
+    list = list.filter((p) => p.id !== id); wrap.querySelector("ul.prints").innerHTML = rows(); refresh(); loadInsights();
+  };
+}
+// the order a spool came with, also said later: after a wrong "No" when it was stored
+async function spoolOrder(s) {
+  let d; try { d = await api(`api/spools/${s.id}/order`); } catch (e) { return toast(tr(e.message)); }
+  if (d.now?.shop) return orderView(d.now.id);
+  if (!d.fits.length && !d.now) return ask(L("No order waits for a spool of this color. If it is missing in an order, change the number there first."), { title: L("Order"), noCancel: true, ok: L("OK") });
+  const one = (o, on) => ({ value: o.id, on, label: L("Order of {0}", dateShort(o.date)), sub: [L("{0} of {1} arrived", o.here, o.qty), o.paid != null ? money(o.paid) : ""].filter(Boolean).join(" · ") });
+  const v = await ask(L("Which order did this spool come with? Its price is taken from there."), { title: L("Order"),
+    choices: [...(d.now ? [one(d.now, true)] : []), ...d.fits.map((o) => one(o)), { value: "", on: !d.now, label: L("No order"), sub: L("Bought elsewhere or here before") }] });
+  if (v === false || v == null || v === (d.now?.id || "")) return;
+  try { const sp = await api(`api/spools/${s.id}/order`, { method: "POST", body: { order: v } }); await refresh(); loadInsights(); loadOrders(); showSpool(sp); toast(L("Saved")); } catch (e) { toast(tr(e.message)); }
+}
 async function editPrice(s) {
   const save = async (v) => {
     try { const sp = await api(`api/spools/${s.id}/price`, { method: "POST", body: { price: v } }); if (panel?.kind === "spool" && panel.spool.id === s.id) { panel.spool = sp; render(); } toast(L("Saved")); return true; }
@@ -113,6 +160,7 @@ function factRows(s) {
     s.weighed && amsTag(s) && s.status !== "empty" ? detRow(L("Remaining amount"), esc(L("by weight")), { fit: true, mark: "pen", attr: 'data-act="amsvalue"' }) : "",
     detRow(L("Price"), price != null ? money(price) + (s.price == null ? ` <span class="sub" title="${esc(L("Price of the line, set for all its colors. Tap to enter what this spool cost."))}">(${L("list price")})</span>` : "") : `<span class="sub">${L("not set")}</span>`, { fit: true, mark: "pen", attr: 'data-act="price"' }),
     detRow(L("Minimum stock"), minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`, { fit: true, mark: "pen", attr: 'data-act="minstock"' }),
+    detRow(L("Order"), s.order_day ? esc(dateShort(s.order_day)) : `<span class="sub">${L("No order")}</span>`, { fit: true, mark: "pen", attr: 'data-act="order"' }),
     // OPT-3: the note (e.g. storage place, batch and comment from an import); "manuell erfasst" was an old fixed text
     detRow(L("Note"), spoolNote(s) ? `<span class="spnote">${esc(spoolNote(s))}</span>` : `<span class="sub">${L("no note")}</span>`, { mark: "pen", attr: 'data-act="note"' }),
   ];
@@ -332,6 +380,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
     if (act === "leftover") return openLeft(s.id);
     if (act === "color") return openColor(s.product_id);
     if (act === "lock") { if (await lockDialog([s])) showSpool(await api(`api/spools/${s.id}`)); return; }
+    if (act === "order") return spoolOrder(s);
     if (act === "minstock") { if (await askMinStock(s.product_id, `${s.line} ${cname(s)}`)) render(); return; }
     if (act === "note") {      // OPT-3
       const v = await ask(L("Note for this spool, e.g. where it lies or its batch:"), { title: L("Note"), input: { value: spoolNote(s), placeholder: L("Note") } });
@@ -359,11 +408,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
       showSpool(await api(`api/spools/${s.id}/dryer`, { method: "POST", body: { hours: 0 } })); return;
     }
     if (act === "delete") {
-      if (!await askConfirm(esc(L("Delete {0} permanently?", `${s.line} ${cname(s)}`)) +
-        `<span class="dlgnote">${esc(L("Meant for spools added by mistake or given away. Unlike “Empty”, the counter of empty spools does not change and the spool disappears from storage and statistics. A backup is made first."))}</span>`,
-        { ok: L("Delete"), danger: true, html: true, title: L("Delete spool") })) return;
-      await api(`api/spools/${s.id}`, { method: "DELETE" });
-      panel = null; render(); highlight(null); await refresh(); toast(L("Spool deleted"));
+      if (await deleteSpool(s)) { panel = null; render(); highlight(null); }
       return;
     }
     if (act === "move") {

@@ -214,6 +214,7 @@ def reset_storage(conn: sqlite3.Connection) -> int:
     conn.execute("UPDATE events SET spool_id = NULL")
     conn.execute("DELETE FROM stickers WHERE spool_id IS NOT NULL")
     conn.execute("DELETE FROM spools")
+    conn.execute("DELETE FROM spools_trash")
     conn.execute("DELETE FROM slot_locks")
     logic.log(conn, None, "reset", f"{n} spools removed")
     return n
@@ -250,6 +251,7 @@ def batch_preview(conn: sqlite3.Connection, tag: dict, before: list = ()) -> dic
 
 
 _TAG_FIELDS = ("tray_uid", "tag_uid", "weight_g", "production", "tag_json", "received_at")     # what _apply_tag sets
+TAG_ONLY = ("tray_uid", "tag_uid", "tag_json")      # of these what says which tag it is
 
 
 def batch_discard(conn: sqlite3.Connection, items: list) -> dict:

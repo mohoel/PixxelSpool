@@ -56,14 +56,14 @@ const bulkAct = onceAtATime(async (act) => {
   if (act === "empty" && !await askConfirm(esc(L("Mark {0} as empty? Their slots become free.", Lp(n, "{0} spool", "{0} spools")))
       + (nLocked ? " " + esc(Lp(nLocked, "{0} locked slot stays kept for its color or line.", "{0} locked slots stay kept for their color or line.")) : "")
       + emptyHint(allSpools().filter((x) => sel.has(String(x.id)) && countsEmpty(x)).length), { ok: L("Empty"), danger: true, html: true })) return;
-  if (act === "delete" && !await askConfirm(L("Delete {0}? Nothing of it stays in PixxelSpool. For used-up spools “Empty” is the better choice, their history stays. A backup is made first.", Lp(n, "{0} spool", "{0} spools")), { ok: L("Delete"), danger: true })) return;
+  if (act === "delete" && !await askConfirm(L("Delete {0}? They can be restored for 30 days. For used-up spools “Empty” is the better choice, their history stays.", Lp(n, "{0} spool", "{0} spools")), { ok: L("Delete"), danger: true })) return;
   try {
     const r = await api("api/spools/bulk", { method: "POST", body });
     const undo = r.undo_token ? { label: L("Undo"), run: async () => {
       try { const u = await api("api/spools/bulk/undo", { method: "POST", body: { token: r.undo_token } });
             toast(L("Undone: {0}", Lp(u.done, "{0} spool", "{0} spools")) + (u.skipped.length ? " · " + L("{0} skipped ({1})", u.skipped.length, tr(u.skipped[0].error)) : ""));
             await refresh(); markSel(); }
-      catch (e) { toast(tr(e.message)); } } } : null;
+      catch (e) { toast(tr(e.message)); } } } : r.trash?.length ? { label: L("Undo"), run: () => spoolsBack(r.trash) } : null;
     toast(L("Done: {0}", Lp(r.done, "{0} spool", "{0} spools")) + (r.skipped.length ? " · " + L("{0} skipped ({1})", r.skipped.length, tr(r.skipped[0].error)) : ""), undo);
     if (act !== "price" && act !== "dried") sel.clear();
     await refresh();
@@ -114,10 +114,10 @@ function markPick() {
 // history actions are stored as codes; these are their (English source) texts for the interface
 const ACTION_LABEL = { stored: "stored", taken_out: "taken out", put_back: "put back", empty: "empty", moved: "moved",
   swapped: "swapped", to_reserve: "to reserve", to_live: "to storage", to_ams: "into AMS", from_ams: "out of AMS", linked: "linked",
-  assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", ran_out: "ran out", deleted: "deleted", tag_released: "Tag removed",
+  assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", ran_out: "ran out", deleted: "deleted", undeleted: "restored", tag_released: "Tag removed",
   refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "In", dryer: "Dryer" };
 // history: one card per entry with the spool's color, what happened (colored tag) and where, grouped by day
-const ACTION_KIND = { stored: "in", put_back: "in", to_live: "in", import: "in", taken_out: "out", to_ams: "ams", from_ams: "ams",
+const ACTION_KIND = { stored: "in", put_back: "in", undeleted: "in", to_live: "in", import: "in", taken_out: "out", to_ams: "ams", from_ams: "ams",
   empty: "bad", ran_out: "bad", deleted: "bad", reset: "bad", tag_released: "bad", moved: "move", swapped: "move", to_reserve: "move", assigned: "move",
   weighed: "info", ams_value: "info", dried: "info", linked: "info", refill_on: "info", refill_off: "info", opened: "out", container: "info", dryer: "info" };
 // STA-9/OPT-6: what an entry says, in the user's language (the server writes internal words: hand, None, can, stopped)

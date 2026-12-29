@@ -47,7 +47,7 @@ def next_product(conn: sqlite3.Connection) -> int:
     used = [i.get("id") for o in st.get("orders") or [] if isinstance(o, dict) for i in o.get("items") or [] if isinstance(i, dict)]
     used += [e.get("id") for e in st.get("shop_list") or [] if isinstance(e, dict)] + list(st.get("min_stock") or {}) + list(st.get("used_up_hidden") or {})
     used += [p for e in printqueue.rows(conn) for p in e["prefer"].values()]
-    for q in ("SELECT detail FROM prints WHERE detail LIKE '%product_id%'", "SELECT row FROM prints_trash WHERE row LIKE '%product_id%'"):
+    for q in ("SELECT data FROM spools_trash", "SELECT detail FROM prints WHERE detail LIKE '%product_id%'", "SELECT row FROM prints_trash WHERE row LIKE '%product_id%'"):
         used += [x for r in conn.execute(q) for x in re.findall(r'product_id\\*": ?(\d+)', r[0])]      # (in the trash the quotes are escaped)
     return 1 + max([conn.execute("SELECT COALESCE(MAX(id), 0) FROM products").fetchone()[0]] + [int(x) for x in used if re.fullmatch(r"[0-9]{1,9}", str(x))])
 
@@ -401,6 +401,13 @@ CREATE TABLE IF NOT EXISTS prints_trash (
     row TEXT NOT NULL
 );
 -- what a print of this file costs others, said before printing (prices.py)
+-- deleted spools of the last 30 days with all that belongs to them (spooltrash.py)
+CREATE TABLE IF NOT EXISTS spools_trash (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    spool_id INTEGER NOT NULL,
+    data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS file_prices (
     sha TEXT NOT NULL,
     plate INTEGER NOT NULL,

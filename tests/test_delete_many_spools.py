@@ -57,7 +57,7 @@ with db.session() as c:
     ok("many deleted: right colours",
        wrong(c, of, set(ids)) is None and c.execute("SELECT COUNT(*) FROM spools").fetchone()[0] == N - len(ids),
        wrong(c, of, set(ids)))
-ok(f"{len(ids)} spools: prints looked through once", s <= 2, s)
+ok(f"{len(ids)} spools: prints looked through once for the bin, once to forget them", s <= 3, s)
 of = fill()
 s = scans(scanning.reset_storage)
 with db.session() as c:

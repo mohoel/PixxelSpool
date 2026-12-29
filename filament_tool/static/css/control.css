@@ -109,6 +109,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 /* Jobs › Prints: removed prints of the last 30 days, quiet at the end of the list */
 .ptrash { margin: 10px 0 0; text-align: right; }
 .ptrash button { background: none; border: 0; padding: 4px 2px; min-height: 0; color: var(--quiet); font: inherit; font-size: 13px; cursor: pointer; }
+.askdlg .delnew { display: block; margin-top: 14px; text-align: left; }
 .ptrash button:hover { color: var(--accent-ink); }
 .ptrashdlg li button { min-height: 0; padding: 4px 12px; font-size: 13px; margin-left: 10px; }
 

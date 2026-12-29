@@ -71,6 +71,8 @@ def get_spool(conn: sqlite3.Connection, spool_id: int) -> dict:
     if r is None:
         raise InventoryError("Spool not found")
     sp = {**dict(r), "last_used": last_used(conn, spool_id).get(spool_id), "dry_clock": None}     # said, too: an open card keeps what is left out
+    if sp.get("order_id"):
+        sp["order_day"] = order_days().get(sp["order_id"])
     if sp.get("opened_at") and sp.get("status") != "empty":
         from . import drying, settings
         st = settings.load()
@@ -78,6 +80,12 @@ def get_spool(conn: sqlite3.Connection, spool_id: int) -> dict:
         weeks = st["dry_weeks_dry"] if db.is_dry(sp["line"]) else st["dry_weeks_other"]
         sp["dry_clock"] = {"rate": rate, "why": why, "days": sp.get("exposure"), "limit": weeks * 7}
     return sp
+
+
+def order_days() -> dict:
+    """The day of every recorded order."""
+    from . import settings
+    return {o.get("id"): str(o.get("date") or "")[:10] for o in settings.load().get("orders") or [] if isinstance(o, dict)}
 
 
 def last_used(conn: sqlite3.Connection, spool_id: Optional[int] = None) -> dict:

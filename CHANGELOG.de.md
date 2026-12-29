@@ -103,6 +103,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Projekte:** „kunde müller“ wird kein zweites Projekt mehr neben „Kunde Müller“.
 - **Rollen einlegen mit mehreren Druckern:** Das Fenster nennt den Drucker, in den die Rolle soll. Landet sie im AMS eines anderen, sagt es das, statt wortlos zu warten.
 - **Bestellung erfassen:** Das Fenster fragt gleich nach dem Tag der Bestellung, damit eine nachgetragene im richtigen Monat zählt. Und eine Bestellung bei Bambu Lab ohne Filament, etwa eine Düse oder eine Druckplatte, lässt sich auch ohne Rechnung eintragen.
+- **Gelöschte Rollen:** Sie lassen sich 30 Tage lang wiederherstellen, mit Verlauf, Wiegungen und Drucken, gleich mit „Rückgängig“ oder später unter Lager › Gelöscht.
+- **Rolle mit Ersatz:** Löschst du eine Rolle aus einer Bestellung, fragt PixxelSpool, ob Ersatz kommt. Die Bestellung wartet dann wieder auf sie.
+- **Bestellung einer Rolle:** Die Karte zeigt, mit welcher Bestellung sie kam, und du kannst sie nachträglich zuordnen, etwa nach einem falschen „Nein“ beim Einlagern.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

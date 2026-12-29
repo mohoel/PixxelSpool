@@ -26,9 +26,10 @@ def overview(conn: sqlite3.Connection) -> dict:
     slots = [dict(r) for r in conn.execute("SELECT * FROM slots ORDER BY kind, cabinet, row, pos")]
     spools = [dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.status != 'empty' "
                                             "ORDER BY l.name, p.bambu_no")]
-    used = logic.last_used(conn)
+    used, days = logic.last_used(conn), logic.order_days()
     by_slot: dict = {}
     for sp in spools:
+        sp["order_day"] = days.get(sp.get("order_id"))
         sp["last_used"] = used.get(sp["id"])
         if sp["slot_id"]:
             by_slot.setdefault(sp["slot_id"], []).append(sp)

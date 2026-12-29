@@ -12,7 +12,7 @@ from datetime import date
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
-from .. import (archive, auth, bambu, brands, clocks, db, host, live, logic, logs, newdevices, news, notices, queries, remote, settings, shelves,
+from .. import (archive, auth, bambu, brands, clocks, db, host, live, logic, logs, newdevices, news, notices, queries, remote, settings, shelves, spooltrash,
                 stats, updater, wireless_reader)
 from ..live import MOCK, broadcast, printers
 from ..web import Body, Router
@@ -26,6 +26,7 @@ def overview():
     from .. import __version__
     with db.session() as conn:
         data = queries.overview(conn)
+        data["spools_deleted"] = spooltrash.count(conn)
         data["prints_today"] = conn.execute("SELECT COUNT(*) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()[0]
         # #173: filament used today (finished prints) and spools in storage untouched for half a year, for the "Today" bar
         g, c = conn.execute("SELECT SUM(grams), SUM(cost) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()

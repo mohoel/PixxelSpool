@@ -103,6 +103,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Projects:** “kunde müller” no longer becomes a second project beside “Kunde Müller”.
 - **Putting in spools with several printers:** the window names the printer the spool goes into. If it lands in the AMS of another one, the window says so instead of waiting without a word.
 - **Recording an order:** it asks for the day of the order right away, so an order added later counts for the right month. And an order from Bambu Lab without filament, a nozzle or a build plate, can be typed in without its invoice.
+- **Deleted spools:** they can be restored for 30 days, with their history, weighings and prints, either right away with “Undo” or later under Storage › Deleted.
+- **A spool that has to be replaced:** when you delete one that came with an order, PixxelSpool asks whether another one is coming. The order then waits for it again.
+- **The order of a spool:** its card says which one it came with, and it can be assigned later, for example after a wrong “No” when it was stored.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

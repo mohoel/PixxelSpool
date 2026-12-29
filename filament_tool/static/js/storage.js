@@ -114,6 +114,7 @@ function drawStorage() {
   document.querySelectorAll('[data-mode="compact"]').forEach((cb) => { cb.textContent = narrow ? T("viewCompact") : L("Grid"); });
   const asList = cabMode === "list" && !pick;          // choosing a slot needs the cabinet grid
   $("#spoollist").hidden = !asList;
+  const del = overview?.spools_deleted || 0; $("#strash").hidden = !del; $("#strash button").onclick = spoolTrash; $("#strash button").textContent = L("Deleted ({0})", del);
   $("#cabmode").hidden = false; $("#selmode").hidden = false;
   ordMenu(asList || !CABS().length);   // every device: the order suggestion works without a mouse, dragging only with one
   $("#today").hidden = !$("#today .tchip");

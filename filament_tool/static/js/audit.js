@@ -272,13 +272,10 @@ function bindAudit() {
       toast(L("Booked to {0}", slot)); await refresh(); openOpt("audittool"); drawAudit(); } };
     showView("storage"); markPick();
   });
-  // gone for good (lost, given away): delete it, the counter of empty spools stays
+  // not there any more (lost, given away): delete it, the counter of empty spools stays
   q("[data-adel]", async (b) => {
     const sp = allSpools().find((x) => x.id === +b.dataset.adel); if (!sp) return;
-    if (!await askConfirm(esc(L("Delete {0} permanently?", `${sp.line} ${cname(sp)}`)) +
-      `<span class="dlgnote">${esc(L("Meant for spools added by mistake or given away. Unlike “Empty”, the counter of empty spools does not change and the spool disappears from storage and statistics. A backup is made first."))}</span>`,
-      { ok: L("Delete"), danger: true, html: true, title: L("Delete spool") })) return;
-    try { await api(`api/spools/${sp.id}`, { method: "DELETE" }); await refresh(); drawAudit(); toast(L("Spool deleted")); } catch (e) { toast(e.message || String(e)); }
+    try { if (await deleteSpool(sp)) drawAudit(); } catch (e) { toast(tr(e.message)); }
   });
   q("[data-aempty]", async (b) => {
     const sp0 = allSpools().find((x) => x.id === +b.dataset.aempty);

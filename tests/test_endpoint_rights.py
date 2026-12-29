@@ -238,6 +238,7 @@ OWNER = """
 /api/spools/{spool_id}/live POST
 /api/spools/{spool_id}/move POST
 /api/spools/{spool_id}/notmine POST
+/api/spools/{spool_id}/order GET POST
 /api/spools/{spool_id}/price POST
 /api/spools/{spool_id}/refill-on-spool POST
 /api/spools/{spool_id}/reserve POST
@@ -261,6 +262,8 @@ OWNER = """
 /api/timelapse/{vid}/picture GET
 /api/timelapse/{vid}/stop POST
 /api/timelapse/{vid}/video GET
+/api/trash/spools GET
+/api/trash/spools/{trash_id}/restore POST
 /api/update GET POST
 /api/usage POST
 /api/usedup GET

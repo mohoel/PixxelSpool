@@ -756,8 +756,51 @@ def not_come(conn: sqlite3.Connection, gone: list) -> None:
         settings.save({"shop_list": lst, "orders": orders})
 
 
-def deleted(conn: sqlite3.Connection, rows: list) -> None:
-    """Spools deleted: one that came in today and was never opened was stored by mistake, so its order waits for it again."""
+def order_of(conn: sqlite3.Connection, spool_id: int) -> dict:
+    """The order a spool came with, and the orders from Bambu Lab it could be from: of its color, not after it came in, and with
+    fewer spools here than ordered. {"now", "fits"}: {id, date, shop (another shop: its name), qty, here, paid}."""
+    s = conn.execute("SELECT product_id, created_at FROM spools WHERE id = ?", (spool_id,)).fetchone()
+    if not s:
+        raise ValueError("Spool not found")
+    st, pid, now, fits = settings.load(), s["product_id"], None, []
+    every = all_order_spools(conn, st)
+    for o in st.get("orders") or []:
+        if not isinstance(o, dict) or o.get("kind") == "other":
+            continue
+        its, here = [it for it in o.get("items") or [] if str(it.get("id")) == str(pid)], [r["id"] for r in (every.get(o["id"]) or {}).get(pid) or []]
+        if not its:
+            continue
+        x = {"id": o["id"], "date": o.get("date"), "shop": o.get("shop") or "", "imported": bool(o.get("imported")), "here": len(here),
+             "qty": sum(max(1, int(it.get("qty") or 1)) for it in its), "paid": _each(its, pid)}
+        if spool_id in here:
+            now = x
+        elif o.get("kind") != "shop" and x["here"] < x["qty"] and str(o.get("date") or "") <= s["created_at"][:10]:
+            fits.append(x)
+    return {"now": now, "fits": fits[::-1]}
+
+
+@settings.changes
+def give_order(conn: sqlite3.Connection, spool_id: int, oid: str) -> None:
+    """A spool belongs to this order from Bambu Lab after all ("" to none), said later than when it was stored."""
+    have, s = order_of(conn, spool_id), dict(conn.execute("SELECT * FROM spools WHERE id = ?", (spool_id,)).fetchone())
+    now, to = have["now"], next((x for x in have["fits"] if x["id"] == oid), None)
+    if oid and not to or now and now["shop"]:
+        raise ValueError("Order not found")
+    conn.execute("UPDATE spools SET order_id = ?, not_ordered = ? WHERE id = ?", (oid or None, 0 if oid else 1, spool_id))
+    if now and not now["imported"]:
+        not_come(conn, [{**s, "order_id": now["id"]}])         # the one it was with waits for a spool again
+    if to and to["paid"] is not None and not s["price_own"]:
+        conn.execute("UPDATE spools SET price = ? WHERE id = ?", (to["paid"], spool_id))
+        from . import stats
+        stats.fill_costs(conn)
+    creditbook.book_credits()
+
+
+def deleted(conn: sqlite3.Connection, rows: list, replace: Optional[bool] = None) -> None:
+    """Spools deleted: one that came in today and was never opened was stored by mistake, so its order waits for it again. replace:
+    said by the user, another one comes for it or not."""
+    if replace is not None:
+        return not_come(conn, [r for r in rows if r.get("order_id")]) if replace else None
     today = datetime.now().strftime("%Y-%m-%d")
     again = [r for r in rows if r.get("order_id") and not r.get("opened_at") and not r.get("not_ordered") and str(r.get("created_at") or "")[:10] == today]
     past = {o.get("id") for o in settings.load().get("orders") or [] if o.get("imported")}       # read from an old invoice: nothing of it is on the way
