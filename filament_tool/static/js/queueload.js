@@ -78,17 +78,18 @@ async function openLoad() {
   // the slot of another one tapped in the picture: that one comes first
   const under = (e) => { if (!c.begun || !c.at || c.flash || e.target.closest(".ldcard, .ldtop, .ldmode")) return null; const r = w.box.getBoundingClientRect(), bar = e.target.closest(".ldbar"), g = c.two ? bar && +bar.dataset.gid : c.scene.hit(e.clientX - r.left, e.clientY - r.top); return g == null ? null : loadGoes().find((x) => !x.in && loadGid(x) === g && x.spool !== c.at) || null; };
   w.box.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && !c.two) { const x = under(e); w.box.style.cursor = x ? "pointer" : ""; c.scene?.hover(x ? loadGid(x) : null); } });
+  // the second tap of a double tap meets the buttons of the next step, which nobody has read yet (c.drawn)
   w.box.addEventListener("click", (e) => {
     const v = e.target.closest("[data-ldview]"); if (v) return view(v.dataset.ldview);
     const x = under(e); if (x) { c.at = c.pick = x.spool; c.note = ""; return loadDraw(); }
     const back = e.target.closest("[data-ldback]"), b = e.target.closest("[data-ld]");
-    if (back) { back.disabled = true; back.classList.add("on"); return orSay(api(`api/spools/${back.dataset.ldback}/return`, { method: "POST" }).then(refresh)); }
-    if (!b || b.disabled) return; const now = loadGoes().find((y) => y.spool === c.at), t = now && loadTray(now);
+    if (back) { back.disabled = true; back.classList.add("on"); return orSay(api(`api/spools/${back.dataset.ldback}/return`, { method: "POST" }).then(refresh, (err) => { back.disabled = false; back.classList.remove("on"); throw err; })); }
+    if (!b || b.disabled || e.detail && performance.now() - c.drawn < 350) return; const now = loadGoes().find((y) => y.spool === c.at), t = now && loadTray(now);
     if (b.dataset.ld === "close") return w.close();
     if (b.dataset.ld === "in") { delete c.swap[c.at]; return loadSay([c.at]); }
     if (b.dataset.ld === "swap" && t) { c.out[loadGid(t)] = true; c.told[c.at] = 1; c.note = ""; if (isExt(t)) return loadSay([c.at]); c.swap[c.at] = Date.now(); }
     if (b.dataset.ld === "unload" && t) {
-      const g = loadGid(t), u = c.unload[g] = { at: Date.now() }; c.note = "";
+      const g = loadGid(t); if (c.unload[g] && !c.unload[g].failed) return; const u = c.unload[g] = { at: Date.now() }; c.note = "";
       ctl(t.printer, "unload", { entity: t.entity }).catch((err) => { Object.assign(u, { failed: true, why: tr(err.message) }); if (loadWin === c) loadDraw(); });
     }
     if (b.dataset.ld === "past" && t && c.unload[loadGid(t)]) c.unload[loadGid(t)].past = true;
@@ -217,6 +218,6 @@ async function loadDraw() {
   // in one movement: the old text goes, the card finds its new height, the new text comes
   const old = c.shown, from = card.offsetHeight, had = body.contains(document.activeElement); c.shown = h;
   if (old && !calmOn()) { body.classList.add("swap"); await new Promise((r) => setTimeout(r, 130)); if (loadWin !== c || c.shown !== h) return; }
-  body.innerHTML = h; c.step = !!c.at && c.begun; body.classList.remove("swap"); card.scrollTop = 0; const to = c.high = card.offsetHeight; if (old && !calmOn() && Math.abs(to - from) > 2) motion.run(card, [{ height: `${from}px` }, { height: `${to}px` }], motion.S.open);
+  body.innerHTML = h; c.drawn = performance.now(); c.step = !!c.at && c.begun; body.classList.remove("swap"); card.scrollTop = 0; const to = c.high = card.offsetHeight; if (old && !calmOn() && Math.abs(to - from) > 2) motion.run(card, [{ height: `${from}px` }, { height: `${to}px` }], motion.S.open);
   loadRoom(); if (had || !old) body.querySelector(".ldgo")?.focus({ preventScroll: true, focusVisible: false });
 }
