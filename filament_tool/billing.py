@@ -482,30 +482,19 @@ def earn_rate(st: dict, exchange: float = 1) -> float:
 
 
 def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:
-    """An invoice read while recording an order ("Record an order"): its filament per color (one line per color, as in
+    """An invoice read while recording an order ("Record an order"): its filament per color, spool or refill, and gift (as in
     the dialog), shipping and credits as they go to the spools, and the order it was recorded with already, if any."""
     st = settings.load()
     got = inv_items(conn, inv)
     bare = not got["items"] and not got["unknown"]      # the two parts of a mixed invoice are two orders
     same = next((o for o in st.get("orders") or [] if isinstance(o, dict) and o.get("shop_no") and o.get("shop_no") == inv.get("order_no")
                  and (o.get("kind") == "other") == bare), None)
-    lines: dict = {}
-    for it in got["items"]:
-        ln = lines.get(it["id"])
-        if not ln:
-            p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?",
-                             (it["id"],)).fetchone()
-            lines[it["id"]] = {**(dict(p) if p else {"id": it["id"]}), "name": it["name"], "qty": it["qty"], "total": it["total"],
-                               "refill": it["refill"], "_refills": it["qty"] if it["refill"] else 0}
-        else:                               # spools and refills of one color: one line, refill if most were refills
-            ln["qty"] += it["qty"]
-            ln["total"] = round(ln["total"] + it["total"], 2)
-            ln["_refills"] += it["qty"] if it["refill"] else 0
-            ln["refill"] = ln["_refills"] * 2 > ln["qty"]
-    for ln in lines.values():
-        ln.pop("_refills", None)
+    lines = []
+    for it in got["items"]:         # a color can be there twice: with a spool and as a refill, or one as a gift
+        p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (it["id"],)).fetchone()
+        lines.append({**(dict(p) if p else {"id": it["id"]}), **{k: it[k] for k in ("name", "qty", "total", "refill", "free") if k in it}})
     part = other_part([o for o in st.get("orders") or [] if isinstance(o, dict)], inv, got)
-    return {"invoice": _inv_summary(inv), "items": list(lines.values()), "other": got["other"], "unknown": got["unknown"],
+    return {"invoice": _inv_summary(inv), "items": lines, "other": got["other"], "unknown": got["unknown"],
             "shipping": got["shipping"], "credits_used": got["credits_used"], "earn_rate": earn_rate(st, (inv.get("exchange") or {}).get("rate") or 1),
             "part": {k: part[k] for k in ("order", "date", "total")} if part else None,
             "same": {"id": same["id"], "date": same.get("date")} if same else None}

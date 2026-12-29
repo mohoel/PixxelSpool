@@ -190,12 +190,17 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
         o = orders.get(e.get("order")) if state == "ordered" else None
         # an ordered color split over parcels: a row per parcel (and one for what is not shipped yet); qty_entry: all still to come
         parts = parcel_parts(e, g, parcels) if state == "ordered" and split_of(e) else [(None, want - g)]
+        its = [it for it in (o or {}).get("items") or [] if str(it.get("id")) == str(e["id"])]
+        both = len({bool(it.get("refill")) for it in its}) > 1      # ordered with a spool and as a refill: how many of them are refills
+        ref = min(want - g, sum(max(1, int(it.get("qty") or 1)) for it in its if it.get("refill")))
         for part, n in parts:
+            ref -= (m := min(n, ref))
             out.append({**dict(p), "qty": n, "qty_total": want, "qty_entry": want - g, "state": state,
                     # beta.15: colors Bambu Lab sells only one way are always bought that way
                     "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(e.get("refill"))),
                     "price": e.get("price"), "order": e.get("order") or "",
                     **price_hints(conn, p, info, cart),
+                    **({"refills": m} if both else {}),
                     **({"order_date": o.get("date"), "order_total": o.get("total"), "order_invoice": bool(o.get("invoice"))} if o else {}),
                     **({"parcel": parcels[part]} if part in parcels else {})})
     if len(keep) != len(lst):
@@ -260,7 +265,11 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
         # still to come, per line (a color can be on the order as a spool and as a refill): first on the line that says so
         away: dict = {}
         onway = {p["id"]: bool(p.get("refill")) for p in mine if p["state"] == "ordered" and p["order"] == o["id"]}
-        for it in sorted(o.get("items") or [], key=lambda it: bool(it.get("refill")) != onway.get(it.get("id"), False)):
+        ways: dict = {}
+        for it in o.get("items") or []:
+            ways.setdefault(it.get("id"), set()).add(bool(it.get("refill")))
+        # of a color ordered both ways the ones with a spool are stored first (orderbook.next_order)
+        for it in sorted(o.get("items") or [], key=lambda it: bool(it.get("refill")) != (len(ways[it.get("id")]) > 1 or onway.get(it.get("id"), False))):
             k = (o["id"], it.get("id"))
             away[id(it)] = min(left.get(k, 0), int(it.get("qty") or 1))
             if k in left:

@@ -658,14 +658,15 @@ async function orderView(oid) {
   if ((other && (o.name || +o.subtotal)) || (shop && o.name)) { try { goods = (await api(`api/orders/${encodeURIComponent(oid)}/goods`)).lines; } catch (e) { goods = []; } }
   const grows = goods.map((g) => `<li><span class="ordchk"><span class="gico" aria-hidden="true">${icon("box")}</span><span class="grow"><span class="oname">${esc(g.name)}</span></span></span>
       <span class="ordf"><span class="oqv">${g.qty || 1}×</span>${goods.some((x) => x.total != null) ? `<b>${g.total != null ? money(g.total) : "–"}</b>` : ""}</span></li>`).join("");
-  const lineOf = (it) => lines.find((l) => String(l.id) === String(it.id) && !!l.refill === !!it.refill) || lines.find((l) => String(l.id) === String(it.id));
+  const same = (a, b) => String(a.id) === String(b.id), given = new Set(), sent = new Map();      // a color can be there twice (with a spool and as a refill, or one for free): each line once
+  const lineOf = (it) => { const mine = lines.filter((l) => same(l, it) && !given.has(l)), l = mine.find((x) => !!x.refill === !!it.refill && !!x.free === !!it.free) || mine.find((x) => !!x.refill === !!it.refill) || mine[0]; given.add(l); return l; };
   const n = (o.items || []).reduce((a, i) => a + i.qty, 0), used = +o.credits_used || 0, earned = +o.credits_earned || 0;
   const rows = (o.items || []).map((it) => {
     const l = lineOf(it), p = l || (products || []).find((x) => String(x.id) === String(it.id));
     const got = l ? Math.min(+l.arrived || 0, it.qty) : null, left = got == null ? 0 : it.qty - got;
-    const way = Math.min(left, (insights?.shopping?.noted || []).filter((x) => x.state === "ordered" && x.order === oid && x.parcel && String(x.id) === String(it.id) && !!x.refill === !!it.refill).reduce((a, x) => a + (x.qty || 1), 0));
+    const way = Math.min(left, (insights?.shopping?.noted || []).filter((x) => x.state === "ordered" && x.order === oid && x.parcel && same(x, it)).reduce((a, x) => a + (x.qty || 1), 0) - (sent.get(String(it.id)) || 0)); sent.set(String(it.id), (sent.get(String(it.id)) || 0) + way);
     return `<li><span class="ordchk">${p ? sw(p) : `<span class="swatch none"></span>`}<span class="grow"><span class="oname">${esc(it.name)}</span>
-      <span class="ometa">${p?.bambu_no ? `<span class="sub">${esc(p.bambu_no)}</span>` : ""}${got ? `<span class="oarr">${esc(L("{0} arrived", got))}</span>` : ""}${way ? `<span class="oway">${esc(L("{0} on the way", way))}</span>` : ""}${left > way ? `<span class="sub">${esc(L("{0} not shipped yet", left - way))}</span>` : ""}${it.refill ? `<span class="rfl on">${L("Refill")}</span>` : ""}${it.free ? `<span class="ogift">${L("Gift")}</span>` : ""}</span></span></span>
+      <span class="ometa">${p?.bambu_no ? `<span class="sub">${esc(p.bambu_no)}</span>` : ""}${got ? `<span class="oarr">${esc(L("{0} arrived", got))}</span>` : ""}${way ? `<span class="oway">${esc(L("{0} on the way", way))}</span>` : ""}${left > way ? `<span class="sub">${esc(L("{0} not shipped yet", left - way))}</span>` : ""}${it.refill ? `<span class="rfl on">${L("Refill")}</span>` : ""}${it.free ? `<span class="ogift">${L("Free")}</span>` : ""}</span></span></span>
       <span class="ordf"><span class="oqv">${it.qty}×</span><b>${it.total != null ? money(it.total) : "–"}</b></span></li>`;
   }).join("");
   const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true">${icoSvg("file")}</span><div class="grow">

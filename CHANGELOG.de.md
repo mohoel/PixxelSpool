@@ -71,6 +71,9 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Gewähltes Filament nicht eingelegt:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, wird er nicht mehr in der Farbe der Datei gedruckt. Die Warteschlange sagt es dir, und das Startfenster fragt nach dem gewählten.
 - **Zwei Farben, ein Filament:** Ersetzt du zwei Farben einer Datei durch dasselbe Filament, werden jetzt beide damit gedruckt. Die zweite konnte in der Farbe der Datei herauskommen.
 - **Eine Farbe mit Spule und als Refill in einer Bestellung:** Beim Einlagern zählen jetzt so viele Rollen als Refill, wie du bestellt hast. Bisher wurden alle mit Spule eingelagert. Und eine Gratisrolle wird beim Hinzufügen der Rechnung nicht mehr mit der gekauften vertauscht.
+- **Bestellung erst erfasst, als die Rollen schon eingelagert waren:** Sie blieb für immer „unterwegs“. Berichtige ihren Tag unter „Bearbeiten“ oder erfasse sie mit der Rechnung: Rollen, die seitdem kamen, zählen jetzt dazu und bekommen ihren Preis.
+- **Rechnung in „Bestellung erfassen“:** Ein Refill oder eine Gratisrolle derselben Farbe steht in einer eigenen Zeile und wird nicht mehr zur gekauften Rolle gezählt.
+- **PLA Translucent Lila und ASA Grau:** Sie galten als nicht mehr erhältlich. Bambu Lab verkauft sie weiterhin.
 - **Dateien, die dem Drucker die Düse überlassen:** Bei Druckern mit zwei Düsen warten sie nicht mehr wegen der falschen Düse in der Warteschlange.
 - **Währung wechseln:** Die Kosten gelöschter Drucke und gelöschter Rollen werden jetzt mit umgerechnet.
 - **Drucken auf niedrigem Bildschirm:** Am quer gehaltenen Handy und am aufgeklappten iPhone Duo stehen die Knöpfe in einer Reihe, damit du die Filamente siehst.

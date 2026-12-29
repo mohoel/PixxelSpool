@@ -1,6 +1,6 @@
 """What reading the changes of 1.5.1 once more brought up: one spool for two filaments, prints without filament, a quick swap, costs in the trash."""
 import json
-from helper import Client, begin, clear, done, new_spool, ok, print_file, printer, put_in, report, tray, watcher
+from helper import Client, begin, clear, done, new_spool, ok, print_file, printer, report, tray, watcher
 
 begin()
 from filament_tool import archive, bambu, brands, db, queueload  # noqa: E402

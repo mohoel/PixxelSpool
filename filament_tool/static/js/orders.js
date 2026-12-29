@@ -878,7 +878,7 @@ function drawInsights() {
   // out of stock goes to the end of the list (stable sort keeps the rest in order)
   const open = noted.filter((p) => p.state !== "ordered").sort((a, b) => (a.state === "soldout") - (b.state === "soldout")), ordered = noted.filter((p) => p.state === "ordered");
   // #63: spool balance: every refill (in storage, on the list, in the cart, ordered) needs an empty spool
-  const rq = (f) => noted.filter((p) => p.refill && f(p.state || "")).reduce((a, p) => a + (p.qty || 1), 0);
+  const rq = (f) => noted.filter((p) => (p.refills ?? p.refill) && f(p.state || "")).reduce((a, p) => a + (p.refills ?? (p.qty || 1)), 0);
   const empt = +(SET().empty_spools ?? 0), rStock = sh.refills_stored || 0, rList = rq((s) => s === ""), rCart = rq((s) => s === "cart"), rOrd = rq((s) => s === "ordered");
   const rNeed = rStock + rList + rCart + rOrd, short = rNeed - empt;
   // #63/#65: one line: what is missing (big) and the sum behind it; terms that are 0 are left out

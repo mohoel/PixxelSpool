@@ -142,6 +142,7 @@ OWNER = """
 /api/offsite/run POST
 /api/offsite/trust POST
 /api/orders GET POST
+/api/orders/color/{pid} GET
 /api/orders/export/{year}.zip GET
 /api/orders/shop POST
 /api/orders/shop/read POST

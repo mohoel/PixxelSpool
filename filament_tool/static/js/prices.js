@@ -171,7 +171,7 @@ function invoiceDialog(p, ordersList) {
     const prod = (id) => (products || []).find((x) => String(x.id) === String(id));
     const swOf = (id) => prod(id) ? sw(prod(id)) : `<span class="swatch none"></span>`;
     const li = (id, nm, right, cls = "") => `<li class="${cls}"><span class="ordchk">${swOf(id)}<span class="grow"><span class="oname">${nm}</span></span></span><span class="ordf">${right}</span></li>`;
-    const name = (x) => esc(`${x.qty}× ${x.name}`) + (x.refill ? ` <span class="rfl on">${L("Refill")}</span>` : "") + (x.free ? ` <span class="ogift">${L("Gift")}</span>` : "");
+    const name = (x) => esc(`${x.qty}× ${x.name}`) + (x.refill ? ` <span class="rfl on">${L("Refill")}</span>` : "") + (x.free ? ` <span class="ogift">${L("Free")}</span>` : "");
     const arrow = (a, b) => a == null || Math.abs(+a - +b) < 0.006 ? `<b>${money(b)}</b>` : `<span class="sub">${money(a)}</span> → <b>${money(b)}</b>`;
     const okMark = `<span class="invok">✓</span>`;
     let body, none = false;

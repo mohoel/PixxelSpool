@@ -147,6 +147,11 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
         order["invoice"] = billing.inv_meta(inv)
     settings.save({"shop_list": new, "orders": (st.get("orders") or []) + [order],
                    "credits": balance - order["credits_taken"]})     # #170: earned ones come later
+    if order["date"] < datetime.now().strftime("%Y-%m-%d") and any(str(it["id"]).isdigit() for it in order["items"]):
+        try:            # the day of the invoice is before today: spools that came since then are those of this order
+            order = edit_order(conn, oid, lines=order_lines(conn, oid)["lines"])["order"]
+        except ValueError:
+            pass        # (recorded as it is)
     if inv is None:
         return order
     # the printer etc. of a mixed invoice: an order without filament of its own, as when importing it
@@ -656,7 +661,12 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
                 x["refill"] = bool(lst[n].get("refill"))
             left = min(left, max(0, before + x["qty"] - sum(max(1, int(it.get("qty") or 1)) for it in was)))
         lst = on_way(conn, lst, oid, pid, left, x["refill"])
+    plain = lambda *w: re.sub(r"[^a-z0-9äöüß]+", " ", " ".join(str(x or "") for x in w).lower()).strip()
+    new = {plain(p["line"], p[c]) for pid in sums if str(pid) not in old for p in conn.execute(
+        "SELECT p.name_en, p.name_de, p.color_name, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)) for c in ("name_en", "name_de", "color_name")}
     for k, its in old.items():
+        if not k.isdigit() and all(plain(it.get("name")) in new for it in its):
+            continue                            # an invoice named it before the catalog knew it: that color stands for it now
         if not k.isdigit() or not conn.execute("SELECT 1 FROM products WHERE id = ?", (int(k),)).fetchone():
             items.extend(its)                   # not a color of the catalog (or an own one deleted since): stays as it is
             continue
@@ -738,6 +748,8 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
         raise ValueError("The order has changed in the meantime")
     if day is not None and re.fullmatch(r"\d{4}-\d\d-\d\d", str(day)):       # checked below; the spools that came since then may count for it now
         o["date"] = str(day)
+    if lines is None and totals is None and not other and day is not None and o["date"] != old.get("date"):
+        lines = order_lines(conn, oid)["lines"]         # only another day: spools that were here before it was recorded may count for it now
     if lines is not None and not other:         # the colors themselves changed (number, refill, taken out, added)
         o["items"], relisted = _relines(conn, st, o, lines, mine)
         had = {r["id"] for rows in mine.values() for r in rows}

@@ -21,6 +21,11 @@ def note(*ids, qty=1):
     settings.save({"orders": [], "shop_list": [{"id": i, "qty": qty, "since": SINCE} for i in ids], "credits": 100})
 
 
+def empty(conn):
+    for t in [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND sql LIKE '%REFERENCES spools%'")] + ["spools"]:
+        conn.execute(f"DELETE FROM {t}")
+
+
 def on(state="ordered"):
     return sorted((x["id"], x["qty"]) for x in settings.load()["shop_list"] if (x.get("state") == "ordered") == (state == "ordered"))
 
@@ -110,4 +115,53 @@ ok("a gift that is on the invoice as well", x.status_code == 200 and [t[:4] for 
 r = c.get(f"/api/orders/color/{a}").json()
 ok("a line for the window", r["id"] == a and r["qty"] == 1 and {"price_hint", "price_hint_refill", "uvp", "uvp_refill", "line"} <= set(r), r)
 ok("no color, no line", c.get("/api/orders/color/999999").status_code >= 400)
+
+# the invoice read while recording: a gift and a refill are lines of their own
+d_ = c.post("/api/invoice/read?order=draft", data=pdf("DE3", [(a, "SPL", 1, 20), (a, "RFL", 2, 17), (a, "RFL", 1, 0), (b, "RFL", 1, 0)]), headers={"Content-Type": "application/pdf"}).json()
+ok("the window gets each of them", [(i["id"], i["qty"], i["total"], i["refill"], bool(i.get("free"))) for i in d_["items"]]
+   in ([(a, 1, 20, False, False), (a, 3, 34, True, False), (b, 1, 0, True, False)], [(a, 1, 20, False, False), (a, 2, 34, True, False), (a, 1, 0, True, True), (b, 1, 0, True, True)]), d_)
+
+# with a spool and as a refill: what has arrived, and how many refills are still to come
+with db.session(write=True) as conn:
+    empty(conn)
+note()
+post([{"id": d, "qty": 1, "total": "20", "added": True}, {"id": d, "qty": 3, "total": "45", "refill": True, "added": True}])
+oid = order()["id"]
+way = lambda: [(x["qty"], x.get("refills")) for x in shoplist.noted(conn, settings.load()) if x["id"] == d]
+with db.session() as conn:
+    ok("three of four are refills", way() == [(4, 3)], way())
+first = store(d, oid)
+with db.session() as conn:
+    now = settings.load()
+    here = [(x["qty"], x["refill"]) for x in shoplist.arrived(conn, now, shoplist.noted(conn, now)) if x["id"] == d]
+    ok("the one with a spool is here, the refills are not", first[0] is False and here == [(1, False)] and way() == [(3, 3)], (first, here, way()))
+
+# recorded only after the spool was put away: the day of the order corrected
+with db.session(write=True) as conn:
+    empty(conn)
+note()
+store(e, "")
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET created_at = datetime('now', 'localtime', '-2 days'), received_at = date('now', 'localtime', '-2 days'), price = NULL, not_ordered = 0, order_id = NULL")
+    day = conn.execute("SELECT date('now', 'localtime', '-5 days')").fetchone()[0]
+post([{"id": e, "qty": 1, "total": "18", "added": True}], shipping="2")
+oid = order()["id"]
+ok("at first it is on its way", on() == [(e, 1)], on())
+r = c.patch(f"/api/orders/{oid}", json={"date": day})
+with db.session() as conn:
+    sp = dict(conn.execute("SELECT price, order_id FROM spools").fetchone())
+ok("its spool is here already", r.status_code == 200 and not on() and sp == {"price": 20, "order_id": oid}, (r.text[:200], on(), sp))
+
+# an invoice named a color before the catalog knew it
+with db.session(write=True) as conn:
+    empty(conn)
+    p_ = conn.execute("SELECT l.name || ' ' || p.name_en FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (e,)).fetchone()[0]
+note(a)
+post([{"id": a, "qty": 1, "total": "20"}])
+oid = order()["id"]
+o = order()
+o["items"].append({"id": "u1", "name": p_, "qty": 1, "total": 22.0, "price": 22.0, "refill": False})
+settings.save({"orders": [o]})
+r = c.patch(f"/api/orders/{oid}", json={"items": [{"id": a, "qty": 1, "total": "20"}, {"id": e, "qty": 1, "total": "22"}]})
+ok("the color stands for that line, it is not paid twice", r.status_code == 200 and [i["id"] for i in order()["items"]] == [a, e] and order()["total"] == 42, (r.text[:200], order()))
 done()

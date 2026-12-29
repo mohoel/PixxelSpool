@@ -71,6 +71,9 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Chosen filament not loaded:** when the filament you chose for a print is not loaded, it is no longer printed in the color of the file. The queue says so, and the start window asks for the one you chose.
 - **Two colors, one filament:** if you replace two colors of a file with the same filament, both are now printed with it. The second one could come out in the color of the file.
 - **One color with spool and as a refill in one order:** when it is stored, as many spools count as refills as were ordered. Before, all of them were stored with a spool. A free spool and a bought one no longer swap when you add the invoice.
+- **Order recorded after its spools were put away:** it stayed “underway” for good. Correct its day under “Edit”, or record it with its invoice: the spools that came since then now count for it and get their price.
+- **Invoice in “Record an order”:** a refill or a free spool of the same color is a line of its own, no longer added to the bought one.
+- **PLA Translucent Purple and ASA Gray:** They were shown as no longer available. Bambu Lab still sells them.
 - **Files that leave the nozzle to the printer:** on printers with two nozzles they no longer wait in the queue because of the wrong nozzle.
 - **Changing the currency:** The costs of removed prints and of deleted spools are converted too.
 - **Printing on a low screen:** On a phone held sideways and on an unfolded iPhone Duo the buttons stand in one row, so that you see the filaments.
