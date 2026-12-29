@@ -42,4 +42,27 @@ if node or sys.platform == "darwin":
     got = json.loads(r.stdout or "{}")
     ok("the print is whole", all(got.get(k) for k in ("size", "last", "up", "z", "inside", "small")) and got.get("flat") == 0, got or r.stderr)
     ok("it is as tall as it says and in three colors", got.get("tall") == got.get("top") and got.get("one") == 0 and got.get("colors") == 3, got)
+
+# an example with a finger runs through on its own: nobody taps, types or scrolls meanwhile, only the x and Escape end it, all at once
+m = re.search(r"^function demoFinger\(quit\) \{.*?^\}", app["js/demostage.js"], re.M | re.S)
+code = """var heard = {}, setTimeout = function () {}, innerWidth = 400, innerHeight = 800, body = { classList: { add: function () {}, remove: function () {} } };
+var document = { body: body, createElement: function () { return { classList: body.classList, setAttribute: function () {}, remove: function () {}, style: {} }; } };
+var addEventListener = function (e, f) { heard[e] = f; }, removeEventListener = function (e) { delete heard[e]; };
+""" + (m.group(0) if m else "") + """
+var ended = 0, tell = function (type, more, x) { var r = [0, 0], e = Object.assign({ type: type, isTrusted: true, cancelable: true, target: { closest: function () { return x ? {} : null; } }, preventDefault: function () { r[0] = 1; }, stopImmediatePropagation: function () { r[1] = 1; } }, more); if (heard[type]) heard[type](e); return r.join(""); };
+var start = function () { return demoFinger(function () { ended++; }); }, out = {}; start();
+out.held = ["pointerdown", "mousedown", "click", "touchmove", "wheel", "keydown"].map(function (t) { return tell(t); }).join(" ") + " " + ended;
+out.own = tell("click", { isTrusted: false }) + " " + tell("keydown", { metaKey: true, key: "r" });
+out.x = tell("pointerdown", {}, true) + " " + ended + " " + tell("click", {}, true) + " " + ended + " " + tell("click") + " " + ended;
+start(); out.esc = tell("keydown", { key: "Escape" }) + " " + ended + " " + Object.keys(heard).length;
+var f = start(); f.off(); out.off = tell("click") + " " + ended;"""
+file = f"{DATA}/finger.js"
+if node or sys.platform == "darwin":
+    text = code + "console.log(JSON.stringify(out));" if node else f"""ObjC.import("JavaScriptCore"); const c = $.JSContext.alloc.init; c.evaluateScript({json.dumps(code)}); JSON.stringify(ObjC.deepUnwrap(c.evaluateScript("out").toDictionary));"""
+    open(file, "w", encoding="utf-8").write(text)
+    r = subprocess.run([node, file] if node else ["/usr/bin/osascript", "-l", "JavaScript", file], capture_output=True, text=True, timeout=60)
+    got = json.loads(r.stdout or "{}")
+    for name, key, want in (("nothing else can be tapped, typed or scrolled", "held", "11 11 11 11 11 11 0"), ("what the finger taps itself, and the keys of the browser", "own", "00 00"),
+                            ("the x ends the example once, after that all is as ever", "x", "00 0 11 1 00 1"), ("Escape, too", "esc", "11 2 0"), ("over by itself: nothing is held any more", "off", "00 2")):
+        ok(name, got.get(key) == want, got.get(key, r.stderr[:300]))
 done()

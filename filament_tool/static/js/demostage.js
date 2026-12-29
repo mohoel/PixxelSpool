@@ -22,22 +22,28 @@ function demoStage({ answer = () => undefined, data = {}, tag = L("Example, noth
     real.refresh().catch(() => {}); if (queueData || view === "print") loadQueue();      // what came meanwhile
   };
 }
-// The finger of an example that shows something by itself: it shows up beside the place, goes there at a pace one can follow, presses and is away until the next one. With the first
-// tap, key or turn of the wheel by somebody else it is gone, and whatever it still had to do never comes: its promises stay open.
-function demoFinger() {
-  const dot = document.createElement("i"), born = Date.now(), OWN = ["pointerdown", "keydown", "wheel"]; let on = true, run = null; dot.className = "demofinger"; dot.setAttribute("aria-hidden", "true");
+// The finger of an example that shows something by itself: it shows up beside the place, goes there at a pace one can follow, presses and is away until the next one. Meanwhile nothing
+// else can be tapped, typed or scrolled: the example runs through and is over by itself. Only the x and Escape still work, they end all of it (quit). When it is gone, whatever it still
+// had to do never comes: its promises stay open.
+function demoFinger(quit) {
+  const dot = document.createElement("i"), HELD = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu", "touchstart", "touchmove", "touchend", "wheel", "keydown"]; let on = true, run = null; dot.className = "demofinger"; dot.setAttribute("aria-hidden", "true");
   const wait = (ms) => new Promise((r) => setTimeout(() => on && r(), ms)), mid = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, put = ([x, y]) => `translate(${x}px, ${y}px)`;
-  const off = () => { if (!on) return; on = false; OWN.forEach((e) => document.removeEventListener(e, mine, true)); dot.classList.add("out"); setTimeout(() => dot.remove(), 300); };
-  const mine = (e) => { if (e.isTrusted && !(e.type === "wheel" && Date.now() - born < 1500)) off(); };      // the page may still be rolling from before
-  OWN.forEach((e) => document.addEventListener(e, mine, { capture: true, passive: true }));
+  const off = () => { if (!on) return; on = false; HELD.forEach((e) => removeEventListener(e, hold, true)); document.body.classList.remove("fingering"); dot.classList.add("out"); setTimeout(() => dot.remove(), 300); };
+  const stop = () => { off(); quit?.(); };
+  const hold = (e) => {
+    if (!e.isTrusted || e.metaKey || e.ctrlKey) return;      // what the finger does itself, and the keys of the browser
+    const x = !!e.target.closest?.("[data-ox]"), leave = x ? e.type === "click" : e.key === "Escape"; if (x && !leave || leave && !quit) return leave ? off() : undefined;
+    if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); if (leave) stop();
+  };
+  HELD.forEach((e) => addEventListener(e, hold, { capture: true, passive: false })); document.body.classList.add("fingering");
   // find: gives the element, it may be drawn anew on the way. act: what the tap does there, else it is clicked. swipe: how far the finger then goes up (-) or down
   async function tap(find, act = (el) => el.click(), swipe = 0) {
-    let el = find(); if (!el) { off(); return wait(0); }
+    let el = find(); if (!el) { stop(); return wait(0); }
     if (!el.contains(document.elementFromPoint(...mid(el)))) { el.scrollIntoView({ block: "center", behavior: calmOn() ? "auto" : "smooth" }); await wait(650); }
     let to = mid(find() || el); const from = [Math.min(innerWidth - 30, to[0] + 90), Math.min(innerHeight - 30, to[1] + 150)], way = Math.hypot(to[0] - from[0], to[1] - from[1]);
     run?.cancel(); dot.style.transform = put(from); if (!dot.isConnected) document.body.append(dot); dot.classList.remove("out");
     if (!calmOn()) { const ms = Math.min(1200, 650 + way); run = dot.animate([{ transform: put(from) }, { transform: put(to) }], { duration: ms, easing: "cubic-bezier(.45, 0, .2, 1)", fill: "forwards" }); await wait(ms); }
-    el = find(); if (!el) { off(); return wait(0); }
+    el = find(); if (!el) { stop(); return wait(0); }
     to = mid(el); dot.style.transform = put(to); run?.cancel();
     await wait(450); dot.classList.add("down"); await wait(320); act(el);
     if (swipe && !calmOn()) { run = dot.animate([{ transform: put(to) }, { transform: put([to[0], to[1] + swipe]) }], { duration: 420, easing: "cubic-bezier(.3, 0, .3, 1)", fill: "forwards" }); await wait(260); }
@@ -45,8 +51,10 @@ function demoFinger() {
   }
   // all is shown: long enough to see what has changed, then the example is over by itself
   const end = async (close) => { await wait(3200); off(); close(); };
-  return { wait, tap, off, end };
+  return { wait, tap, off, stop, end };
 }
+// The window of an example with all that stands above it, the top one first
+const demoShut = (win) => { const all = [...document.querySelectorAll(".dlgwrap")], at = all.indexOf(win.wrap); if (at >= 0) all.slice(at).reverse().forEach((w) => w._win.close(null)); };
 // a real file on its way meanwhile (qupRun) waits with its window: in the example it would only go into the queue of the example
 const demoOver = async () => { while (demoStage.on) await new Promise((r) => setTimeout(r, 400)); };
 

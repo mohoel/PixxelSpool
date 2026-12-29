@@ -2,6 +2,7 @@
 .demobar { position: fixed; z-index: 990; top: calc(var(--sa-top, 0px) + 10px); left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
 .demobar > span { max-width: calc(100% - 32px); padding: 6px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; line-height: 1.3; text-align: center; color: var(--ink); background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 6px 20px rgba(0,0,0,.18); }
 body.demoing { --lowgap: 56px; }
+body.fingering .dlgwrap :not([data-ox]) { cursor: default; }      /* it taps alone, nothing else can be tapped meanwhile */
 /* the finger that shows where an example taps by itself (demoFinger) */
 .demofinger { position: fixed; z-index: 985; top: 0; left: 0; width: 0; height: 0; pointer-events: none; transition: opacity .25s; animation: demofin .3s; } .demofinger.out { opacity: 0; } @keyframes demofin { from { opacity: 0; } }
 .demofinger::before, .demofinger::after { content: ""; position: absolute; inset: -21px; border-radius: 50%; }
