@@ -13,6 +13,8 @@ const bkWhen = (t, sec) => { const d = new Date(t); return `${dateShort(t)} · $
 // after a restore: reload everything; started from the setup wizard, the wizard is done then
 async function afterRestore(left = 0) {
   cabDraft = null; panel = null; render(); await refresh();     // OPT-2: an open card showed the state before
+  // only the database: the storages and settings are not in it, so the setup goes on
+  if (wiz.open && !SET().setup_done) return toast(L("Only the spools are in this file, not your storage and settings. Better choose the whole ZIP file of the backup."), null, 12000);
   if (wiz.open) { showView("storage"); closeWizard(true); } else drawCabEditor();
   toast(left ? Lp(left, "Backup restored, but {0} invoice is missing: damaged or no space left", "Backup restored, but {0} invoices are missing: damaged or no space left") : L("Backup restored"));
   keepCountry();        // a backup from before 1.2
@@ -115,7 +117,7 @@ async function applyCabs(quiet) {   // true when the layout was saved; quiet: in
 $("#cabapply").onclick = () => applyCabs();
 // Options › Alerts: every change counts right away
 [["setLow", "low_remain_pct"], ["setTight", "tight_pct"], ["setReturn", "return_min"], ["setReaderLow", "reader_low_pct"],
-  ["setDryDry", "dry_weeks_dry"], ["setDryOther", "dry_weeks_other"]].forEach(([id, key]) => ($("#" + id).onchange = (e) => { if (e.target.value !== "") saveSettings({ [key]: e.target.value }).then(() => refresh()); }));
+  ["setDryDry", "dry_weeks_dry"], ["setDryOther", "dry_weeks_other"]].forEach(([id, key]) => ($("#" + id).onchange = (e) => { if (e.target.value === "") e.target.value = SET()[key] ?? 0; else saveSettings({ [key]: e.target.value }).then(() => refresh()); }));      // emptied: what counts stands there again
 [["minnotice", "min_notice"], ["amshumon", "ams_hum_on"], ["roomnotice", "room_notice"]].forEach(([id, key]) => ($("#" + id).onchange = (e) => saveSettings({ [key]: e.target.checked })));
 $("#amshumi").dataset.ihelp = L("Leave it empty and the material in the AMS decides: 50 % for PLA, 30 % for PETG, ABS and ASA, 20 % for nylon, PC, TPU and PVA. With mixed filaments the most sensitive one counts. Or enter your own limit.");
 $("#setAmsHum").onchange = (e) => saveSettings({ ams_hum_max: e.target.value || 0 }).then(() => refresh());      // empty: the loaded material decides

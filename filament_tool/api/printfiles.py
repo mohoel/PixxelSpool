@@ -57,7 +57,9 @@ def archive_printing() -> dict:
 
 @router.delete("/api/archive")
 def archive_clear():
-    return {"removed": archive.clear()}
+    with db.session() as conn:
+        keep = printqueue.shas(conn)
+    return {"removed": archive.clear(keep)}
 
 
 @router.get("/api/cache")

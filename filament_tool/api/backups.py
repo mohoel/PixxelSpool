@@ -187,6 +187,17 @@ async def backup_restore(request: Request):
 _IMG_IN_ZIP = re.compile(r"printer-images/[A-Za-z0-9_-]{1,40}\.img")
 
 
+def _flat(z: zipfile.ZipFile) -> zipfile.ZipFile:
+    """A backup unpacked (Safari does it by itself) and packed again has everything in a folder: its names without that folder."""
+    db_ = [n for n in z.namelist() if n.rsplit("/", 1)[-1] == "inventory.db" and not n.startswith("__MACOSX/")]
+    if len(db_) == 1 and "/" in db_[0]:
+        folder = db_[0][:-len("inventory.db")]
+        for i in z.infolist():
+            i.filename = i.filename[len(folder):] if i.filename.startswith(folder) else "-/" + i.filename
+        z.NameToInfo = {i.filename: i for i in z.infolist()}
+    return z
+
+
 def _restore_upload(path: Path, pw: str):
     """The uploaded file: a ZIP, the same protected with a password, or a database."""
     with open(path, "rb") as fh:
@@ -206,7 +217,7 @@ def _restore_upload(path: Path, pw: str):
         return _restore({})
     files = {}
     try:
-        with zipfile.ZipFile(path) as z:
+        with _flat(zipfile.ZipFile(path)) as z:
             names = z.namelist()
             for name in ("inventory.db", "settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
                 if name in names:
@@ -222,7 +233,7 @@ def _restore_upload(path: Path, pw: str):
                         files[name] = zips.read(z, name)
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError):     # (RuntimeError: packed with a ZIP password)
         raise logic.InventoryError("The ZIP file is damaged")
-    with zipfile.ZipFile(path) as z:
+    with _flat(zipfile.ZipFile(path)) as z:
         return _restore(files, pdfs=z)
 
 

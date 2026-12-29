@@ -294,7 +294,7 @@ async function printLapse(ps) {
   shot.append(b); requestAnimationFrame(() => b.classList.add("in"));
 }
 async function emptyArchive() {
-  if (!await askConfirm(L("Remove all print files from the archive? Your prints and their pictures stay."), { ok: L("Empty archive"), danger: true })) return;
+  if (!await askConfirm(L("Remove all print files from the archive? Your prints and their pictures stay, and so do the files that wait in the queue."), { ok: L("Empty archive"), danger: true })) return;
   try { await api("api/archive", { method: "DELETE" }); } catch (e) { toast(tr(e.message)); return; }
   toast(L("Archive emptied")); loadArchive(); loadCache();
 }
@@ -321,7 +321,8 @@ $("#cachelapclear").onclick = async () => {
   toast(L("Fetched timelapses deleted")); loadCache(); if (lapData) loadLapse(0);
 };
 async function removeArchived(sha, name) {
-  if (!await askConfirm(L("Remove the print file of “{0}”? The print and its picture stay in the history.", name), { ok: L("Remove"), danger: true })) return;
+  const wait = await api("api/queue").then((d) => d.entries.some((e) => e.sha === sha)).catch(() => false);
+  if (!await askConfirm(L("Remove the print file of “{0}”? The print and its picture stay in the history.", name) + (wait ? " " + L("It still waits in the queue and cannot be printed from there then.") : ""), { ok: L("Remove"), danger: true })) return;
   try { await api(`api/archive/${sha}`, { method: "DELETE" }); } catch (e) { toast(tr(e.message)); return; }
   toast(L("Removed")); loadArchive(); if (prnLogOpen()) loadPrnLog();
   const ps = printSheet; if (ps?.p.archive === sha) { ps.p.archive = null; ps.same = null; ps.v3d?.dispose(); ps.v3d = ps.v3dEl = ps.v3dUrl = null; ps.d3 = false; redrawPrintSheet(); }

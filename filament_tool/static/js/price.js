@@ -107,7 +107,7 @@ function openPrice(x) {
 const priceShare = () => !!navigator.share && matchMedia("(pointer: coarse)").matches;
 // the costs of a recorded print are not known: a spool without a price
 async function askPrice(p) {
-  const d = (p.detail || []).find((r) => r.grams > 0 && r.cost == null && r.spool_id), s = d && allSpools().find((x) => x.id === d.spool_id);
+  const d = (p.detail || []).find((r) => r.grams > 0 && r.cost == null && r.spool_id), s = d && (allSpools().find((x) => x.id === d.spool_id) || await api(`api/spools/${d.spool_id}`).catch(() => null));      // used up by now
   if (!s) return false;
   await editPrice(s); return true;
 }

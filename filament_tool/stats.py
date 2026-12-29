@@ -513,12 +513,16 @@ def _whole(text) -> str:
 
 
 def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60,
-            star: bool = False, tags: Optional[list] = None, why: str = "") -> dict:
+            star: bool = False, tags: Optional[list] = None, why: str = "", frm: str = "", to: str = "") -> dict:
     """The history (Jobs › Prints): recorded prints, newest first, in parts of limit, with the sums of all that match.
     q: every word has to be in the name, project, printer, a tag or a filament, or q is a project in quotes: just its prints; sha: the prints of one file; pid: one
-    print; star, tags (ids): only those marked like that (marks.py). why: only the failed prints with this reason, "none": without one (misprints.py)."""
+    print; star, tags (ids): only those marked like that (marks.py). why: only the failed prints with this reason, "none": without one (misprints.py).
+    frm, to: only the days of this period, as the statistics count them."""
     from . import archive, marks
     w, a = _pf(printer)
+    if _day(frm) or _day(to):
+        frm, to = period(frm, to)
+        w, a = w + " AND ts >= ? AND ts <= ?", (*a, frm, to + " 99")
     if sha:
         w, a = w + " AND archive = ?", (*a, sha)
     if pid:
@@ -565,9 +569,20 @@ def rename_print(conn: sqlite3.Connection, print_id: int, name: str) -> bool:
     return conn.execute("UPDATE prints SET name = ? WHERE id = ?", (name or None, print_id)).rowcount > 0
 
 
+def spelled(conn: sqlite3.Connection, project: str) -> str:
+    """A project as its other prints have it: "kunde müller" is no second one beside "Kunde Müller"."""
+    project = " ".join(str(project or "").split())[:80]
+    names = [r[0] for r in conn.execute("SELECT project FROM prints WHERE project IS NOT NULL GROUP BY project ORDER BY MAX(ts) DESC")]
+    return project if project in names else next((n for n in names if n.casefold() == project.casefold()), project)
+
+
 def set_project(conn: sqlite3.Connection, print_id: int, project: str) -> bool:
     """Put a print into a project (several prints of one thing, a gift, an order). Empty = no project."""
     project = " ".join(str(project or "").split())[:80]
+    was = conn.execute("SELECT project FROM prints WHERE id = ?", (print_id,)).fetchone()
+    if was and was[0] and project != was[0] and project.casefold() == was[0].casefold():       # only its spelling: for all its prints
+        return conn.execute("UPDATE prints SET project = ? WHERE project = ?", (project, was[0])).rowcount > 0
+    project = spelled(conn, project)
     return conn.execute("UPDATE prints SET project = ? WHERE id = ?", (project or None, print_id)).rowcount > 0
 
 

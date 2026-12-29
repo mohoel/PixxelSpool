@@ -160,8 +160,10 @@ def milestones_get():
 @router.post("/api/job/name")
 def job_name(payload: dict = Body()):
     """#192: name and project for a print while it runs (or for its file next time). {"file", "name", "project"}."""
+    with db.session() as conn:
+        project = stats.spelled(conn, str(payload.get("project") or ""))
     try:
-        r = jobnames.put(str(payload.get("file") or ""), str(payload.get("name") or ""), str(payload.get("project") or ""))
+        r = jobnames.put(str(payload.get("file") or ""), str(payload.get("name") or ""), project)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
@@ -194,7 +196,7 @@ def print_rename(print_id: int, payload: dict = Body()):
                 raise logic.InventoryError("Print not found")
             given = jobnames.get(was["file"])       # else the next print of this file would be in the old project again
             if given.get("project") and given["project"] == was["project"]:
-                jobnames.put(was["file"], given["name"], " ".join(str(payload.get("project") or "").split()))
+                jobnames.put(was["file"], given["name"], conn.execute("SELECT COALESCE(project, '') FROM prints WHERE id = ?", (print_id,)).fetchone()[0])
         if "price" in payload:
             try:
                 found = prices.set_print(conn, print_id, payload["price"])
@@ -288,10 +290,11 @@ def print_skipped_pick(print_id: int):
 
 
 @router.get("/api/prints/list")
-def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60, star: int = 0, tags: str = "", why: str = ""):
+def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60, star: int = 0, tags: str = "", why: str = "",
+                   frm: str = Query("", alias="from"), to: str = ""):
     """The history of prints (Jobs › Prints), in parts, also for one print file (sha) or one print (id)."""
     with db.session() as conn:
-        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit, bool(star), [int(t) for t in tags.split(",") if t.isdigit()][:20], why[:10])
+        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit, bool(star), [int(t) for t in tags.split(",") if t.isdigit()][:20], why[:10], frm, to)
 
 
 @router.put("/api/prints/mark/{key}")

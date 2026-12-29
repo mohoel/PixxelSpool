@@ -21,6 +21,8 @@ const loadTrays = () => { const ps = loadWin.pids; return (overview?.ams || []).
 const loadGid = (x) => loadWin.pids.indexOf(x.printer) * 1000 + +String(x.entity).split(":")[1];      // the picture numbers the slots of all printers
 const loadTray = (x) => loadTrays().find((t) => t.printer === x.printer && t.entity === x.entity);
 const loadName = (s) => (s ? `${s.line} ${cname(s)}` : "");
+// another color than in the file, the closest there is: said, else one looks for the mistake
+const loadInstead = (x) => { const s = loadSpool(x.spool), p = s && x.for && qFileProduct(x.for); return p && p.id !== s.product_id ? L("instead of {0}", `${p.line} ${cname(p)}`) : ""; };
 const loadNb = (s) => unbroken(s).replace(/ /g, "\u00a0");
 // where each one goes: one that went into another slot than planned stands there, the one planned for that slot takes its place
 function loadGoes() {
@@ -177,8 +179,8 @@ function loadCard(goes, open, x, what) {
     const back = c.outs.map(loadSpool).filter((s) => s && !s.ams_slot && !usedUp(s) && (s.needs_return || c.back.has(s.id))); c.back = new Set(back.map((s) => s.id));
     return `<h2>${esc(L("All loaded"))}</h2><p class="sub">${esc(loadFor(c.prints))}</p>${back.length ? `<div class="ldlist">${back.map((s) => `<button type="button" class="ldback${s.needs_return ? "" : " on"}" data-ldback="${s.id}"${s.needs_return ? "" : " disabled"}>${sw(s)}<span class="grow">${s.slot_id ? L("{0} goes back to {1}", esc(cname(s)), `<b>${esc(unbroken(s.slot_id))}</b>`) : esc(L("{0} goes back into the storage", cname(s)))}</span><i class="ldcheck" aria-hidden="true">${icoSvg("tick")}</i></button>`).join("")}</div>` : ""}${go("close", L("Done"))}`;
   }
-  if (!c.begun) return `<h2>${esc(loadTitle(open.length))}</h2><p class="sub">${esc(loadFor(c.prints))}</p><ul class="ldlist">${open.map((y) => { const s = loadSpool(y.spool), from = shelf(s); return `<li>${sw(s)}<span class="grow"><b>${esc(loadName(s))}</b><small>${esc(`${from ? from + " → " : ""}${[of(y), at(y)].filter(Boolean).join(" · ")}`)}</small></span></li>`; }).join("")}</ul>${go("go", L("Let's go"))}`;
-  const s = loadSpool(x.spool), t = loadTray(x), over = goes.length > 1 ? `<div class="ldover">${esc([L("Spool {0} of {1}", goes.filter((y) => y.in && y.spool !== x.spool).length + 1, goes.length), of(x)].filter(Boolean).join(" · "))}</div>` : "", head = `${over}<h2>${esc(loadName(s))}</h2>`;
+  if (!c.begun) return `<h2>${esc(loadTitle(open.length))}</h2><p class="sub">${esc(loadFor(c.prints))}</p><ul class="ldlist">${open.map((y) => { const s = loadSpool(y.spool), from = shelf(s); return `<li>${sw(s)}<span class="grow"><b>${esc(loadName(s))}</b><small>${esc(`${from ? from + " → " : ""}${[of(y), at(y)].filter(Boolean).join(" · ")}`)}</small>${loadInstead(y) ? `<small>${esc(loadInstead(y))}</small>` : ""}</span></li>`; }).join("")}</ul>${go("go", L("Let's go"))}`;
+  const s = loadSpool(x.spool), t = loadTray(x), over = goes.length > 1 ? `<div class="ldover">${esc([L("Spool {0} of {1}", goes.filter((y) => y.in && y.spool !== x.spool).length + 1, goes.length), of(x)].filter(Boolean).join(" · "))}</div>` : "", head = `${over}<h2>${esc(loadName(s))}</h2>${loadInstead(x) ? `<p class="sub" style="margin:-6px 0 14px">${esc(loadInstead(x))}</p>` : ""}`;
   if (c.flash) return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread done">${LOAD_TICK}<span>${esc(L("Recognized"))}</span></div>`;
   const later = open.some((y) => y.spool !== x.spool && loadStage(y) !== "busy") ? `<button type="button" class="ldlink" data-ld="later">${esc(L("Later"))}</button>` : "", say = (text) => `<p class="sub" role="status">${esc(c.note || text)}</p>`;
   if (what === "busy") return `${head}${loadWay(shelf(s), at(x))}<p class="sub">${esc(x.until > Date.now() ? L("The print still needs this slot, until about {0}.", when(x)) : L("The print still needs this slot."))}</p>${go("close", L("Close"))}`;

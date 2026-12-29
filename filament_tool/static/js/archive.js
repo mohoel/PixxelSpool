@@ -74,7 +74,7 @@ async function loadArchive() {
 }
 // the archive view, built like Statistics › Prints: tiles on top, a printer filter and a search, the files as cards
 // (big picture, printer, colors, grams, time, cost of the last print, how often and when printed), last printed first
-let arcPrn = "", arcQ = "", arcWhy = "";      // arcWhy: only failed prints with this reason ("none": without one), from the statistics
+let arcPrn = "", arcQ = "", arcWhy = "", arcSpan = null;      // arcSpan: {from, to, name}, the period of the statistics it was opened from; arcWhy: only failed prints with this reason ("none": without one), from the statistics
 // one window "Prints" with three looks: "log", every single print (stats.history, loaded in parts), "files", every print
 // file once, and "lapse", the timelapse videos of the printers. Printer and search count for all of them
 let prnMode = ["files", "lapse"].includes(pref("prnMode", "log")) ? pref("prnMode", "log") : "log", prnLog = null, prnAsk = 0, prnWait = 0, prnCalm = 0;
@@ -83,15 +83,15 @@ const PRN_PART = 60;
 const prnFail = { log: "", files: "", lapse: "" };
 const prnFailed = () => jobEmpty("alert", L("The list could not be loaded."), prnFail[prnMode], `<button type="button" data-prnretry>${esc(L("Try again"))}</button>`);
 const prnLogOpen = () => listDlg?.which === "arctool" && prnMode === "log";
-function openPrints(mode, why = "") {
-  arcWhy = why;
+function openPrints(mode, why = "", span = null) {
+  arcWhy = why; arcSpan = span;
   if (mode) { prnMode = mode; setPref("prnMode", mode); }
   closeNav(); openListDlg("arctool");      // over the page you are on: closing it leads back there
 }
 // more: the next part; else from the start, as many as are shown now
 // more: the next part; anew: another search or printer, from the first part (what is there stays until the answer comes)
 async function loadPrnLog(more = false, anew = false) {
-  const n = ++prnAsk, have = prnLog?.prints || [], q = new URLSearchParams({ printer: arcPrn, q: arcQ.trim(), offset: more ? have.length : 0, limit: more || anew ? PRN_PART : Math.max(PRN_PART, have.length), why: arcWhy, ...markQuery() });
+  const n = ++prnAsk, have = prnLog?.prints || [], q = new URLSearchParams({ printer: arcPrn, q: arcQ.trim(), offset: more ? have.length : 0, limit: more || anew ? PRN_PART : Math.max(PRN_PART, have.length), why: arcWhy, ...(arcSpan ? { from: arcSpan.from, to: arcSpan.to } : {}), ...markQuery() });
   let d; try { d = await api(`api/prints/list?${q}`); } catch (e) { if (n === prnAsk) { if (prnLog) toast(tr(e.message)); else { prnFail.log = tr(e.message); drawArchive(); } } return; }
   const rest = prnCalm - performance.now(); if (rest > 0) await new Promise((r) => setTimeout(r, rest));
   if (n !== prnAsk) return;      // typed on meanwhile
@@ -101,6 +101,7 @@ async function loadPrnLog(more = false, anew = false) {
 // after a change to a print: everything that shows it
 function printsChanged() {
   if (statsData) loadStatsView();
+  document.querySelector(".monthdlg")?.parentElement.redraw?.();
   if (prnLogOpen()) loadPrnLog();
   if (arcData) loadArchive();
 }
@@ -111,7 +112,7 @@ const prnSums = (p) => `<span class="prnsums"><b${!p.grams ? ` title="${esc(L("N
 const prnTiles = (d) => `<div class="kpis arckpis prnkpis">${[[L("Prints"), d ? d.count : "–"], [L("Usage"), d?.grams ? gkg(d.grams) : "–"],
   [L("Costs"), d?.cost != null && d.grams ? (d.unpriced ? "≥ " : "") + money(d.cost) : "–", ihelp(L("Costs are estimates from the information available (filament used and spool prices). Electricity, purge waste (flushing) and the prime tower are not included."))],
   [L("Successful"), d && !arcWhy && d.ok + d.failed ? `${Math.floor(100 * d.ok / (d.ok + d.failed))} %` : "–"]].map(([l, v, i]) => `<div class="kpi"><span class="sub">${i ? withI(esc(l), i) : esc(l)}</span><b>${esc(String(v))}</b></div>`).join("")}</div>`;
-const prnFiltered = () => !!(arcPrn || arcQ.trim() || markFiltered() || arcWhy && prnMode === "log");
+const prnFiltered = () => !!(arcPrn || arcQ.trim() || markFiltered() || (arcWhy || arcSpan) && prnMode === "log");
 const prnNone = () => jobEmpty("search", L("Nothing found."));
 // the history: a block per day with its sums, each print a small card (picture, name, when and where, colors, amount)
 function prnLogHtml() {
@@ -185,6 +186,7 @@ function drawArchive() {
       if (m && m.dataset.prnmode !== prnMode) { prnMode = m.dataset.prnmode; setPref("prnMode", prnMode); drawArchive(); if (prnMode === "log") loadPrnLog(); else if (prnMode === "lapse") loadLapse(); else loadArchive(); }
       if (p && p.dataset.arcprn !== arcPrn) { arcPrn = p.dataset.arcprn; drawArchive(); if (prnMode === "log") loadPrnLog(false, true); }
       if (markFilterClick(e)) return;
+      if (e.target.closest("[data-arcspan]")) { arcSpan = null; drawArchive(); return void loadPrnLog(false, true); }
       if (e.target.closest("[data-arcwhy]")) { arcWhy = ""; drawArchive(); return void loadPrnLog(false, true); }
       if (e.target.closest("[data-prnretry]")) { prnFail[prnMode] = ""; drawArchive(); return void (prnMode === "log" ? loadPrnLog() : prnMode === "files" ? loadArchive() : loadLapse()); }
       if (e.target.closest("[data-prnaddpr]")) { closeListDlg(true); openOpt("bambutool"); $("#bbAdd").click(); return; }
@@ -193,7 +195,7 @@ function drawArchive() {
   }
   setHtml(box.querySelector(".prnseg"), seg(L("View"), [["log", L("History")], ["files", L("Files")], ["lapse", lapData?.videos.some(lapRec) ? L("Videos") : L("Timelapses")]], prnMode, "data-prnmode"));
   setHtml(box.querySelector(".prnprn"), prns.length > 1 ? seg(L("Printer"), ["", ...prns].map((p) => [p, p || L("All printers")]), arcPrn, "data-arcprn") : "");
-  setHtml(box.querySelector(".prnmarks"), lapse ? "" : (log && arcWhy ? `<div class="tagbar"><button type="button" class="tagchip on" data-arcwhy aria-label="${esc(L("Remove the filter “{0}”", whyName(arcWhy)))}">${esc(whyName(arcWhy))} <span aria-hidden="true">×</span></button></div>` : "") + markBar(prnLog?.stars || fs.some((f) => f.star)));
+  setHtml(box.querySelector(".prnmarks"), lapse ? "" : (log && (arcWhy || arcSpan) ? `<div class="tagbar">${[arcWhy && ["arcwhy", whyName(arcWhy)], arcSpan && ["arcspan", arcSpan.name]].filter(Boolean).map(([k, t]) => `<button type="button" class="tagchip on" data-${k} aria-label="${esc(L("Remove the filter “{0}”", t))}">${esc(t)} <span aria-hidden="true">×</span></button>`).join("")}</div>` : "") + markBar(prnLog?.stars || fs.some((f) => f.star)));
   // nothing at all in this view: nothing to search
   box.querySelector(".arcsearch").hidden = !prnFiltered() && (log ? prnLog ? !prnLog.prints.length : !!prnFail.log : lapse ? lapData ? !lapData.videos.length : !!prnFail.lapse : arcData ? !fs.length : !!prnFail.files);
   const body = box.querySelector(".prnbody");

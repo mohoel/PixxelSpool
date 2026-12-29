@@ -6,9 +6,8 @@ async function loadProducts() {
   try { manLines = (await api("api/brands")).lines; } catch (e) { manLines = []; }
   const brands = [...new Set(manLines.map((l) => l.brand))].sort();
   const cur = $("#manBrand").value;
-  $("#manBrand").innerHTML = [BAMBU_BRAND, ...brands].map((b) => `<option>${esc(b)}</option>`).join("");
+  $("#manBrand").innerHTML = [BAMBU_BRAND, ...brands].map((b) => `<option>${esc(b)}</option>`).join("") + `<option value="+">${esc(L("Add another brand …"))}</option>`;
   if ([BAMBU_BRAND, ...brands].includes(cur)) $("#manBrand").value = cur;
-  $("#manBrandRow").hidden = $("#manBrand").hidden = !brands.length;     // only needed once other brands exist
   fillManLines(); drawProject(); drawImgPick();
 }
 function fillManLines() {
@@ -32,7 +31,8 @@ function drawMan() {
   $("#manroll").style.cssText = p ? swBg(p) : "";
   $("#manname").innerHTML = p ? title(p) : esc(l);
   const n = p ? allSpools().filter((s) => s.product_id === p.id).length : 0;
-  $("#mansub").textContent = !p ? L("No colors yet. Add them under Other brands.") : [p.bambu_no, n ? L("you have {0}", n) : L("you have none yet")].filter(Boolean).join(" · ");
+  if (!p) $("#mansub").innerHTML = `<button type="button" class="uline" onclick="openOpt('brandtool')">${esc(L("No colors yet. Add them under Other brands."))}</button>`;
+  else $("#mansub").textContent = [p.bambu_no, n ? L("you have {0}", n) : L("you have none yet")].filter(Boolean).join(" · ");
   setHtml(dots, list.map((x) => `<button type="button" data-mc="${x.id}" style="${swBg(x)}" title="${esc(cname(x))}" aria-label="${esc(cname(x))}"></button>`).join(""));
   dots.querySelectorAll("button").forEach((b) => { const on = Number(b.dataset.mc) === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   $("#manAdd").disabled = !p;
@@ -53,7 +53,10 @@ function manFor() {       // opened in any other way: a spool without a sticker,
   $("#manhint").hidden = !!manStick; $("#manstick").hidden = !manStick;
   $("#manstick").textContent = manStick ? L("The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.", manStick.from) : "";
 }
-$("#manBrand").onchange = fillManLines;
+$("#manBrand").onchange = (e) => {
+  if (e.target.value !== "+") return fillManLines();
+  e.target.value = BAMBU_BRAND; fillManLines(); openOpt("brandtool");
+};
 $("#manLine").onchange = fillManColors;
 $("#mandots").onclick = (e) => { const b = e.target.closest("[data-mc]"); if (b) { $("#manColor").value = b.dataset.mc; drawMan(); manPrefill(); } };
 $("#manWhere").onclick = (e) => { const b = e.target.closest("[data-mw]"); if (b) document.querySelectorAll("#manWhere button").forEach((x) => x.classList.toggle("on", x === b)); };

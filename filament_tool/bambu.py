@@ -215,9 +215,12 @@ def save_printer(pid: Optional[str], name: str, ip: str, serial: str, code: Opti
         raise ValueError("Please enter the access code again for the new address")
     code = code or (old or {}).get("code") or ""
     ip, serial, code = _clean(ip, serial, code)
+    name = str(name or "")
     if any(p.get("serial") == serial and p["id"] != pid for p in cur):
         raise ValueError("This printer is already set up")
-    summary = test_connection(ip, serial, code) if test else {}
+    # only another name: that needs no printer that is switched on
+    same = old and name.strip()[:40] not in ("", old["name"]) and (ip, serial, code) == (old.get("ip"), old.get("serial"), old.get("code"))
+    summary = test_connection(ip, serial, code) if test and not same else {}
     name = (name or "").strip()[:40] or model_name(serial) or "Printer"
     if any(p["name"].lower() == name.lower() and p["id"] != pid for p in cur):
         raise ValueError("Another printer already has this name")
@@ -2536,15 +2539,15 @@ class BambuThread(threading.Thread):
         this printer stands in. A print whose slots or duration don't match what the printer reports now is not the
         same print (a changed model often keeps its file name)."""
         from . import printerfiles
-        w, when = {}, None
+        w, when, now = {}, None, self.plate_now()
         try:
             with db.session() as conn:
                 # #192: matched by the file name (the shown name may be the user's own); older prints only have the name
-                rows = conn.execute("SELECT ts, detail, minutes FROM prints WHERE (file IN (?, ?, ?, ?) OR (file IS NULL AND name = ?)) "
+                rows = conn.execute("SELECT ts, detail, minutes, plate FROM prints WHERE (file IN (?, ?, ?, ?) OR (file IS NULL AND name = ?)) "
                                     "AND state = 'finish' AND grams > 0 AND (printer = ? OR printer IS NULL) ORDER BY ts DESC LIMIT 10",
                                     (jb["name"], b := _bare(jb["name"]), b + ".gcode.3mf", b + ".3mf", jb["name"], name_of(self.pid) or None)).fetchall()
                 for r in rows:
-                    if not printerfiles.same_time(self.total_min, r["minutes"]):
+                    if not printerfiles.same_time(self.total_min, r["minutes"]) or r["plate"] and now and r["plate"] != now:       # another plate of the same file
                         continue
                     cand, ok = {}, True
                     for d in json.loads(r["detail"] or "[]"):

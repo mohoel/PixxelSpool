@@ -136,4 +136,72 @@ c.post(f"/api/spools/{s2['id']}/take")
 with db.session() as conn:
     ask2 = conn.execute("SELECT refill_ask FROM spools WHERE id = ?", (s2["id"],)).fetchone()[0]
 ok("taken out: asked which spool, only for the refill", (ask, ask2) == (1, 0), (ask, ask2))
+
+# ---- from the statistics into the history: the same period; the export says what failed
+clear()
+for n, (day, st, why) in enumerate((("2026-11-05", "failed", None), ("2026-12-05", "finish", "warp"), ("2026-12-06", "failed", "fine"))):
+    i = a_print(state=st, task=f"s{n}")
+    with db.session(write=True) as conn:
+        conn.execute("UPDATE prints SET ts = ?, reason = ? WHERE id = ?", (day + " 10:00:00", why, i))
+g = lambda q: c.get("/api/prints/list" + q).json()
+ok("the history of a period", (g("")["count"], g("?from=2026-12-01&to=2026-12-31")["count"], g("?from=2026-12-06")["count"]) == (3, 2, 1))
+rows = [r.split(",") for r in c.get("/api/export/prints.csv").text.lstrip("\ufeff").splitlines()]
+ok("failed prints in the export as the statistics count them", [r[-1] for r in rows] == ["failure", "unknown", "warp", ""], rows)
+
+# ---- Spoolman: a file saved again by Excel, the price of the filament, a table that is something else
+from filament_tool import spoolman                 # noqa: E402
+CSV_ = "id,remaining_weight,price,filament.name,filament.material,filament.price,filament.vendor.name\n1,500,,Grün,PLA,19.5,Acme\n2,400,12.5,Grün,PLA,19.5,Acme\n"
+for how, blob in (("comma", CSV_.encode()), ("semicolon", CSV_.replace(",", ";").encode("utf-8-sig")), ("Windows", CSV_.replace(",", ";").encode("cp1252")),
+                  ("tabs", CSV_.replace(",", "\t").encode("utf-16"))):
+    got = spoolman.parse_file(blob)
+    ok(f"Spoolman file with {how}", [(x["id"], x["filament"]["name"]) for x in got] == [("1", "Grün"), ("2", "Grün")], got)
+try:
+    spoolman.parse_file(c.get("/api/export/spools.csv").content); ok("an own export is not from Spoolman", False)
+except spoolman.InventoryError as e:
+    ok("an own export is not from Spoolman", "Spoolman" in str(e))
+
+# ---- a backup unpacked on a Mac and packed again
+import io                                          # noqa: E402
+import zipfile                                     # noqa: E402
+raw = c.get("/api/backup/download")
+src, out = zipfile.ZipFile(io.BytesIO(raw.content)), io.BytesIO()
+with zipfile.ZipFile(out, "w") as z:
+    for n in src.namelist():
+        z.writestr("pixxelspool-backup/" + n, src.read(n))
+        z.writestr("__MACOSX/pixxelspool-backup/._" + n, b"x")
+r = c.post("/api/backup/restore", content=out.getvalue(), headers={"Content-Type": "application/zip"})
+ok("a backup in a folder is restored", r.status_code == 200, r.text)
+
+# ---- a printer gets another name: its prints, dryings and the hours of its parts go along
+from filament_tool import spareparts               # noqa: E402
+clear()
+settings.save({"parts": [{"id": "p1", "name": "Nozzle", "qty": 0, "mounted": [{"id": "m1", "printer": "A1", "since": "2026-01-01"}]}]})
+one = a_print(task="r1")
+with db.session(write=True) as conn:
+    conn.execute("UPDATE prints SET printer = 'A1', minutes = 120, ts = '2026-05-05 10:00:00' WHERE id = ?", (one,))
+spareparts.printer_renamed("A1", "Workshop")
+with db.session() as conn:
+    m = settings.load()["parts"][0]["mounted"][0]
+    ok("the prints of a renamed printer", conn.execute("SELECT printer FROM prints WHERE id = ?", (one,)).fetchone()[0] == "Workshop")
+    ok("its parts keep their hours", (m["printer"], spareparts._part_hours(conn, m)) == ("Workshop", 2.0), m)
+ok("a limit with a comma", (settings._clamp("2,5", 0, 50, 5), settings._clamp("7.6", 0, 50, 5), settings._clamp("x", 0, 50, 5), settings._clamp("inf", 0, 50, 5)) == (2, 8, 5, 5))
+
+# ---- one project, written in two ways
+clear()
+a, b = a_print(task="j1"), a_print(task="j2")
+proj = lambda: [x["project"] for x in sorted(c.get("/api/prints/list").json()["prints"], key=lambda x: x["id"])]
+c.patch(f"/api/prints/{a}", json={"project": "Kunde Müller"}); c.patch(f"/api/prints/{b}", json={"project": "kunde müller"})
+ok("the same project", proj() == ["Kunde Müller"] * 2, proj())
+c.patch(f"/api/prints/{b}", json={"project": "KUNDE Müller"})
+ok("another spelling is for all its prints", proj() == ["KUNDE Müller"] * 2, proj())
+
+# ---- the queue: files that wait stay when the archive is emptied, what runs now takes its part first
+from filament_tool import archive, planned_check   # noqa: E402
+gone, real = [], (archive._files, archive.remove)
+archive._files, archive.remove = lambda: [(__import__("pathlib").Path(x + ".3mf"), {}) for x in "ab"], lambda sha: gone.append(sha) or 1
+ok("a file that waits stays", (archive.clear({"a"}), gone) == (1, ["b"]), gone)
+archive._files, archive.remove = real
+was, planned_check._running = planned_check._running, lambda pid, slots: {0: 300, 1: 20, 2: 5}
+ok("what the running print still takes, by product", planned_check.running("p1", [{"gid": 0, "product_id": 7}, {"gid": 1, "product_id": 7}, {"gid": 2, "product_id": None}]) == {7: 320})
+planned_check._running = was
 done()

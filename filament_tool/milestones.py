@@ -377,7 +377,7 @@ def look() -> bool:
                          [(m, live[m]["at"], json.dumps(live[m]["v"], ensure_ascii=False)) for m in fresh] + ([] if FIRST in have else [(FIRST, "", "{}")]))
     _seen["looked"] = sig
     if FIRST not in have and len(fresh) != 1:
-        return bool(fresh) and notices.add("medal", "medals", "Your prints so far have earned {0} medals", [len(fresh)], "ok", "view:medals")
+        return bool(fresh) and notices.add("medal", "medals", "Your prints so far have earned {0} medals", [sum(1 for m in fresh if m not in SECRET) or len(fresh)], "ok", "view:medals")
     new = False
     for m in fresh:
         text, args = title(m)

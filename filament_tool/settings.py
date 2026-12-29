@@ -917,8 +917,8 @@ def _clean_text(v, fallback: str, n: int = 24) -> str:
 
 def _clamp(v, lo: int, hi: int, fallback: int) -> int:
     try:
-        return max(lo, min(hi, int(v)))
-    except (TypeError, ValueError):
+        return max(lo, min(hi, v if isinstance(v, int) else round(float(str(v).replace(",", ".")))))
+    except (TypeError, ValueError, OverflowError):
         return fallback
 
 

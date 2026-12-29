@@ -334,7 +334,14 @@ def of_printer(pid: str, entries: list, spools: list, taken: set):
     ready = _rest(pr, start, es, 0)[1]
     if ready and 1 + _trips(pr, st, es, i, spools, taken | set(puts.values())) > _trips(pr, start, es, 0, spools, taken):
         return None
-    return {"printer": pid, "prints": n, "put": [{"gid": g, "entity": pr.trays[g]["entity"], "slot": pr.trays[g]["name"], "side": pr.side(g), "spool": sp,
+    by = {s["id"]: s for s in spools}
+
+    def meant(sp):       # the color of the file it stands in for, the page says so when it is another one
+        s = by[sp]
+        fes = [fe for e in es for fe in e["one"] if not e["prefer"].get(str(fe["id"])) and _wants(fe, {}, {"product_id": s["product_id"], "type": s["type"], "color": s["hex"]})]
+        fe = min(fes, key=lambda x: archive.de00(x["color"], s["hex"]), default=None)
+        return fe and {k: fe.get(k) for k in ("type", "color", "fid")}
+    return {"printer": pid, "prints": n, "put": [{"for": meant(sp), "gid": g, "entity": pr.trays[g]["entity"], "slot": pr.trays[g]["name"], "side": pr.side(g), "spool": sp,
                                                   "out": (pr.have.get(g) or {}).get("spool"), "printing": g in pr.printing} for g, sp in sorted(puts.items())]}
 
 

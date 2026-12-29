@@ -46,6 +46,17 @@ def _running(pid: str, slots: list) -> dict:
     return out
 
 
+def running(pid: str, slots: list) -> dict:
+    """{product: grams} the running print still takes: the queue counts them, the stock goes down when the print is over."""
+    out: dict = {}
+    if slots:
+        by = {s["gid"]: s.get("product_id") for s in slots}
+        for g, n in _running(pid, slots).items():
+            if by.get(g) and n > 0:
+                out[by[g]] = round(out.get(by[g], 0) + n, 1)
+    return out
+
+
 def problems(pid: str, rows: list) -> dict:
     """{entry id: what stands in its way, None: nothing} for entries of the queue on this printer, in the order they print.
     Empty as long as nobody knows what is in the printer. One without a time would print now."""

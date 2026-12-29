@@ -520,10 +520,12 @@ def clear_previews() -> int:
     return n
 
 
-def clear() -> int:
+def clear(keep=()) -> int:
+    """keep: files that still wait in the queue"""
     n = 0
     for f, _ in _files():
-        n += remove(f.stem)
+        if f.stem not in keep:
+            n += remove(f.stem)
     return n
 
 

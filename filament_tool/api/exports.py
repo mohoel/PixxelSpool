@@ -10,7 +10,7 @@ import zipfile
 
 from starlette.responses import JSONResponse, Response
 
-from .. import creditbook, db, logic, orderbook, settings
+from .. import creditbook, db, logic, misprints, orderbook, settings
 from ..web import Router
 
 router = Router()
@@ -98,10 +98,11 @@ def api_export(what: str):
                             num(r["price"]), r["received_at"] or "", r["opened_at"] or "",
                             1 if r["is_refill"] else 0, num(r["line_price"]), txt(r["note"])])
         elif what == "prints":
-            w.writerow(["id", "date", "name", "state", "printer", "project", "grams", "cost", "kwh", "power_cost"])
+            w.writerow(["id", "date", "name", "state", "printer", "project", "grams", "cost", "kwh", "power_cost", "failure"])
             for r in conn.execute("SELECT * FROM prints ORDER BY ts"):
                 w.writerow([r["id"], r["ts"], txt(r["name"]), txt(r["state"]), txt(r["printer"]), txt(r["project"]),
-                            num(r["grams"]), num(r["cost"]), num(r["kwh"], 3), num(r["power_cost"])])
+                            num(r["grams"]), num(r["cost"]), num(r["kwh"], 3), num(r["power_cost"]),
+                            (r["reason"] or "unknown") if misprints.bad(r) else ""])       # as the statistics count: also finished ones marked later
         else:
             return JSONResponse({"error": "Not found"}, status_code=404)
     name = f"pixxelspool-{what}-{time.strftime('%Y%m%d')}.csv"

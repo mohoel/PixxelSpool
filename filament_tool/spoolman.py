@@ -130,7 +130,10 @@ def parse_file(blob: bytes) -> list:
         raise InventoryError("No file received")
     if len(blob) > MAX_BYTES:
         raise InventoryError("The file is too large")
-    text = blob.decode("utf-8-sig", errors="replace").strip()
+    try:
+        text = blob.decode("utf-16" if blob[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig").strip()
+    except UnicodeDecodeError:          # saved again by Excel on Windows
+        text = blob.decode("cp1252", errors="replace").strip()
     if text[:1] in "[{":
         try:
             data = json.loads(text)
@@ -142,10 +145,12 @@ def parse_file(blob: bytes) -> list:
             raise InventoryError("The file is not a Spoolman export")
         return [_unflatten(x) if any("." in str(k) for k in x) else x for x in data if isinstance(x, dict)]
     try:
-        rows = list(csv.DictReader(io.StringIO(text)))
+        head = text.split("\n", 1)[0]        # Excel saves with ";" where the comma is the decimal sign
+        rows = list(csv.DictReader(io.StringIO(text), delimiter=max(",;\t", key=head.count)))
     except csv.Error:
         rows = []
-    if not rows or "id" not in rows[0]:
+    # "id" alone is in other tables too, also in the exports of PixxelSpool itself
+    if not rows or "id" not in rows[0] or not any(str(k).startswith("filament.") for k in rows[0]):
         raise InventoryError("The file is not a Spoolman export")
     out = []
     for r in rows:
@@ -154,7 +159,8 @@ def parse_file(blob: bytes) -> list:
             if isinstance(v, str) and v.startswith(_CSV_ESC):
                 v = v[1:]           # Spoolman protects spreadsheet formulas with a leading quote
             clean[k] = None if v == "" else v
-        out.append(_unflatten(clean))
+        if any(v is not None for k, v in clean.items() if str(k).startswith("filament.")):       # else a line left empty
+            out.append(_unflatten(clean))
     return out
 
 
@@ -410,6 +416,7 @@ def preview(conn: sqlite3.Connection, token: str) -> dict:
     for it in got["items"]:
         row = {k: it[k] for k in ("sid", "vendor", "name", "material", "hex", "colors", "remain_g", "remain_pct",
                                   "initial_g", "price", "location", "archived", "comment", "lot")}
+        row["price"] = it["price"] if it["price"] is not None else it["fil_price"]
         row["remain_pct"] = int(it["remain_pct"]) if it["remain_pct"] is not None else None
         row["tag"] = bool(it["tags"] or _bambu_uuid(it))
         dup = refs.get(REF.format(it["sid"])) or next((tags[t] for t in it["tags"] + [_bambu_uuid(it) or ""] if t in tags), None)
@@ -522,7 +529,10 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
         slot, in_cab = (None, 0) if empty else _place(conn, pid, where)
         if not empty and slot is None:
             noplace += 1
-        net = conn.execute("SELECT l.net_g FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()["net_g"]
+        ln = conn.execute("SELECT l.net_g, l.price FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+        net, price = ln["net_g"], _price(it["price"])
+        if price is None and _price(it["fil_price"]) != ln["price"]:       # in Spoolman the price is often only with the filament; the line here has one for all colors
+            price = _price(it["fil_price"])
         weight = it["initial_g"] if it["initial_g"] and 100 <= it["initial_g"] <= 10000 and it["initial_g"] != (net or DEFAULT_NET_G) else None
         pct = 0 if empty and it["remain_pct"] is None else it["remain_pct"]
         opened = it["first_used"] or (it["registered"] if pct is not None and pct < 98 else None)
@@ -531,7 +541,7 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
             "remain_pct, received_at, opened_at, import_ref, not_ordered, created_at) "      # older stock, not a delivery
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, COALESCE(?, datetime('now', 'localtime')))",
             (pid, tray_uid, tag_uid, weight, "empty" if empty else "stored", slot, in_cab, _note(it, labels),
-             _price(it["price"]),
+             price,
              pct, it["registered"], opened, REF.format(it["sid"]),
              f"{it['registered']} 12:00:00" if it["registered"] else None))
         sp_id = cur.lastrowid

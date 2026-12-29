@@ -147,8 +147,8 @@ function bindStat(tab) {
   const tap = (sel, fn) => root.querySelectorAll(sel).forEach((b) => (b.onclick = b.onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); fn(b.dataset, b); }));
   tap("[data-stfil]", (x) => openColor(+x.stfil));
   tap("[data-stprn]", (x) => { statPrinter = x.stprn; setPref("statPrinter", statPrinter); loadStatsView(); window.scrollTo({ top: 0, behavior: calmOn() ? "auto" : "smooth" }); });      // the choice shows at the top
-  tap("[data-stwhy]", (x) => { arcPrn = statPrinter; arcQ = ""; openPrints("log", x.stwhy); const q = document.querySelector("[data-arcq]"); if (q) q.value = ""; loadPrnLog(false, true); });
-  tap("[data-stproj]", (x) => { arcPrn = ""; arcQ = `"${x.stproj}"`; openPrints("log"); const q = document.querySelector("[data-arcq]"); if (q) q.value = arcQ; loadPrnLog(false, true); });
+  tap("[data-stwhy]", (x) => { arcPrn = statPrinter; arcQ = ""; openPrints("log", x.stwhy, statSpan()); const q = document.querySelector("[data-arcq]"); if (q) q.value = ""; loadPrnLog(false, true); });
+  tap("[data-stproj]", (x) => { arcPrn = statPrinter; arcQ = `"${x.stproj}"`; openPrints("log", "", statSpan()); const q = document.querySelector("[data-arcq]"); if (q) q.value = arcQ; loadPrnLog(false, true); });
   if (CH[statPick[tab]]) stRead(tab, statMonth[tab]);
 }
 function drawStatsView() {
@@ -322,6 +322,12 @@ function rangeQuery() {
     : r.p === "year" ? `${now.getFullYear()}-01-01` : r.p === "all" ? "2000-01-01" : r.p === "custom" ? r.from || "" : "";
   const to = r.p === "custom" ? r.to || "" : "";
   return from || to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : "";
+}
+// the same period for the list a number leads to, null: all of them
+function statSpan() {
+  if (statRange.p === "all") return null;
+  const now = new Date(), q = new URLSearchParams(rangeQuery());
+  return { from: q.get("from") || (rangeQuery() ? "" : isoDay(new Date(now.getFullYear(), now.getMonth() - 11, 1))), to: q.get("to") || "", name: rangeName() };
 }
 function drawRange() {
   const el = $("#statrange"); if (!el) return;

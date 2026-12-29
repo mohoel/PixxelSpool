@@ -190,10 +190,10 @@ $("#bbSave").onclick = async () => {
   try {
     const r = await api("api/bambu/config", { method: "PUT", body: { id: bbEdit === "new" ? null : bbEdit, name: $("#bbName").value,
       ip: $("#bbIp").value, serial: $("#bbSerial").value, code: $("#bbCode").value } });
-    $("#bbCode").value = ""; toast(L("Printer connected"));
-    const s = r.summary || {}, j = s.job || {};
+    const s = r.summary || {}, j = s.job || {}, known = !!r.summary && Object.keys(s).length > 0;      // none: only its name changed
+    $("#bbCode").value = ""; toast(known ? L("Printer connected") : L("Saved"));
     const noz = String(s.nozzle || "").replace("stainless_steel", L("stainless steel")).replace("hardened_steel", L("hardened steel"));
-    $("#bbOut").innerHTML = `<p class="sub">✓ ${s.ams_units ? L("Connected. {0} AMS with {1} slots", s.ams_units, s.trays || 0) : L("Printer connected")}${noz ? ` · ${L("Nozzle")} ${esc(noz)}` : ""}${j.name ? ` · ${esc(j.name)}` : ""}</p>`;
+    $("#bbOut").innerHTML = !known ? "" : `<p class="sub">✓ ${s.ams_units ? L("Connected. {0} AMS with {1} slots", s.ams_units, s.trays || 0) : L("Printer connected")}${noz ? ` · ${L("Nozzle")} ${esc(noz)}` : ""}${j.name ? ` · ${esc(j.name)}` : ""}</p>`;
     bbEdit = null; bbCfg = { printers: r.printers }; drawBambuCfg(); setTimeout(loadBambuCfg, 2000); setTimeout(loadPrinter, 2500);
   } catch (e) {      // "… not reachable (No route to host)": the words of the system in brackets help nobody here, the log has them
     const ip = $("#bbIp").value.trim(), why = ip && e.message.includes(ip) ? e.message.replace(/\s*\([^()]*\)$/, "") : e.message;

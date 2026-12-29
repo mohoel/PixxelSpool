@@ -81,7 +81,26 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **“Linked with your stock”:** “No, it's a new spool” is there for spools in the storage as well, not only for those in the reserve.
 - **Stock check without a reader:** two spools that lie the wrong way round can be swapped right there.
 - **Refill without an AMS:** when you take it out, PixxelSpool asks for the empty spool as it does with an AMS, and it can be weighed.
-- **Colors in stock** are the same number in the statistics and on the page “Colors”.
+- **Colors in stock:** The statistics and the page “Colors” show the same number.
+- **From the statistics to the prints:** a tap on a reason for failed prints or on a project shows the prints of the chosen period and printer, not all of them. Tap the period above the list to see the rest.
+- **Changing the amounts of a print:** used-up spools can be chosen, a deleted spool keeps its name, and “From .gcode.3mf” only counts the part a cancelled print got to.
+- **Price of a used-up spool:** Tapping “Enter price” at a print now opens the field.
+- **Export of the prints:** a new last column says what failed and why, as the statistics count it.
+- **Import from Spoolman:** spools without a price of their own take the price of their filament. Files that Excel saved again are read as well, and an export of PixxelSpool itself is no longer taken for one from Spoolman.
+- **Backup unpacked and packed again on a Mac:** It can be restored. If you choose only the database during the setup, PixxelSpool says that just the spools are in it, instead of leaving an empty page.
+- **Queue on a new computer:** an entry whose print file is missing keeps its name and says what to do.
+- **Medals:** the message after the first count gives the same number as the page.
+- **Printer with a new name:** its earlier prints go along, the history and the statistics no longer show it as two. For the name alone it does not have to be switched on any more.
+- **Print planned for a time:** the time stays in the queue when the printer is switched off in the meantime.
+- **First spool of another brand:** “Add spool manually” leads to your own brands, also when a brand has no colors yet.
+- **Limits under Alerts:** a number like 2.5 is rounded instead of falling back to the default, and an emptied field shows again what counts.
+- **Queue and another color:** when a similar color lies in the slot, the queue, “Edit job” and “Load spools” say so, for example “Gold instead of Sunflower Yellow”, and count what is on that spool.
+- **“Start next print” with too little filament:** the button at the printer and in Home Assistant no longer starts a print the spool is clearly not enough for. “Start” in the queue still does, after asking.
+- **Queue while a print runs:** what the running print still needs is taken off, so “May not be enough” no longer disappears in the meantime.
+- **Emptying the archive:** It keeps the print files that wait in the queue, and removing a single one says that it still waits there.
+- **Printer without an AMS:** a print with several filaments says that only one is possible there, instead of sending you to the AMS.
+- **File with several plates:** while the print file cannot be read, the amounts of another plate no longer stand in.
+- **Projects:** “kunde müller” no longer becomes a second project beside “Kunde Müller”.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

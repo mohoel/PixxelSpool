@@ -175,8 +175,11 @@ function queueNear(e, fe) {
   const lab = rgb2lab(hex2rgb(fe.color)), sps = allSpools().filter((s) => s.hex && (ids.includes(s.id) || s.ams_slot && (s.printer_id || "p1") === pr) && matOf(s.line) === matOf(fe.type));
   return sps.map((s) => [dE00(lab, rgb2lab(hex2rgb(s.hex))), s]).filter(([d]) => d <= 15).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
 }
+// "Beige instead of Jade White", with the lines when both colors have the same name
+const qInstead = (x) => { const a = cname(x.near), b = x.prod ? cname(x.prod) : x.fe.type; return a === b && x.prod ? L("{0} instead of {1}", `${x.near.line} ${a}`, x.name) : L("{0} instead of {1}", a, b); };
 function queueFilament(entries) {
-  const taken = new Map(), out = {};
+  const taken = new Map(), out = {}, runs = {};
+  for (const p of queueData?.printers || []) for (const [id, g] of Object.entries(p.uses || {})) runs[id] = (runs[id] || 0) + g;       // the print that runs now takes its part first
   for (const e of entries) {
     if (e.gone) continue;
     const copies = Math.max(1, e.copies - e.done);
@@ -190,13 +193,15 @@ function queueFilament(entries) {
       const need = (fe.grams || 0) * copies;
       let left = 0, unknown = false;
       for (const s of sps) { const g = gramsLeft(s); if (g == null) unknown = true; else left += g; }
-      const key = sps.map((s) => s.id).sort().join(","), before = taken.get(key) || 0;
+      const key = sps.map((s) => s.id).sort().join(","), before = taken.get(key) ?? [...new Set(sps.map((s) => s.product_id))].reduce((a, id) => a + (runs[id] || 0), 0);
       if (key) taken.set(key, before + need);
       const state = !sps.length ? "none" : unknown || left >= before + need ? "ok" : "low";
       // not there, but one as close as the printer takes it: it lies in the AMS or is to be loaded (queueload.py)
-      const near = state === "none" && !pid && queueNear(e, fe);
+      // or another one lies in the slot it prints from, while its own color is somewhere else
+      const other = !pid && prod && e.at?.[fe.id]?.product && e.at[fe.id].product !== prod.id ? (products || []).find((p) => p.id === e.at[fe.id].product) : null;
+      const near = other || state === "none" && !pid && queueNear(e, fe);
       // the printer would take it from this slot (the server knows), whether or not a spool of the storage is known to lie there
-      const at = e.at?.[fe.id] || null, st = at && !near && state === "none" ? (at.have != null && at.have < need ? "low" : "ok") : near ? "near" : state;
+      const at = e.at?.[fe.id] || null, st = at && !near && state === "none" ? (at.have != null && at.have < need ? "low" : "ok") : other && at.have != null && at.have - (runs[other.id] || 0) < need ? "low" : near ? "near" : state;
       return { fe, prod, sps, at, state: st, need, near, name: prod ? `${prod.line} ${cname(prod)}` : fe.type };
     });
   }
@@ -243,16 +248,16 @@ function drawQueue() {
     const sending = q.printers.find((p) => p.sending != null && String(p.sending) === String(e.id));
     const st = (kind, t) => `<span class="qst ${kind}">${kind === "plan" ? icon("clock") : "<i></i>"}<span>${t}</span></span>`;
     const when = sending ? st("busy", esc(L("Sending the print file to {0} …", sending.name)))
-      : e.gone ? st("warn", esc(L("The print file is no longer in the archive")))
+      : e.gone ? st("warn", esc(L("The print file is no longer in the archive. Upload it again, then it goes on.")))
       : e.stuck && e.problem ? st("warn", esc(L("Did not start by itself")))
-      : e.why ? st("warn", esc(qWhy(e)))
+      : e.why ? st("warn", (e.start_at ? `<b>${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>` : "") + esc(qWhy(e)))      // switched off until then: the plan holds
       : e.waits ? st("plan", `<b>${esc(L("Waits since {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}`)
       : e.start_at ? st("plan", `<b>${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}${dryLine(e.dry)}`)
       : e.ready ? st("good", `${esc(pname(e.ready))} · ${esc(L("free. Clear the build plate, then start."))}`)
       : st("", `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`);
     const dots = qFils(e, fs);
-    const names = (xs) => xs.map((x) => x.name).join(", ");
-    const warn = [...fs.filter((x) => x.near && x.prod).map((x) => L("{0} instead of {1}", cname(x.near), cname(x.prod))), miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
+    const names = (xs) => xs.map((x) => (x.near ? `${x.near.line} ${cname(x.near)}` : x.name)).join(", ");
+    const warn = [...fs.filter((x) => x.near && x.prod).map((x) => qInstead(x)), miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
     const plan = !e.start_at || e.gone || sending ? "" : e.module ? esc(L(e.waits ? "Take the module off the toolhead first" : "The module is on the toolhead. The print waits until you take it off."))
       : e.waits && !e.clear && !e.occupied ? esc(L("Is the build plate empty? The print starts as soon as you confirm.")) : e.late ? esc(L("The printer is still printing then"))
       : !e.clear ? esc(e.occupied ? L("Confirm after the running print that the build plate is empty.") : L("Is the build plate empty? Without your confirmation it does not start.")) : "";

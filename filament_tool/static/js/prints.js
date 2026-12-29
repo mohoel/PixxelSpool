@@ -258,9 +258,13 @@ function usageEditor(det, p, list, done, cancelled) {
   const have = allSpools(), gone = new Map((p.detail || []).filter((d) => d.spool_id && d.line && !have.some((s) => s.id === d.spool_id)).map((d) => [d.spool_id, { ...d, id: d.spool_id }]));
   const spools = [...have.filter((s) => s.status !== "empty" || (p.detail || []).some((d) => d.spool_id === s.id)), ...gone.values()]
     .sort((a, b) => (b.ams_slot ? 1 : 0) - (a.ams_slot ? 1 : 0) || title(a).localeCompare(title(b)));
-  const opt = (sel) => `<option value="">${esc(L("Choose spool …"))}</option>` + spools.map((s) => `<option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(title(s))}${s.ams_slot ? " · " + esc(amsWhere(s)) : s.slot_id ? " · " + esc(s.slot_id) : ""}</option>`).join("");
-  const dot = (sid) => sw(spools.find((s) => s.id === +sid) || null);
-  const row = (sid, g) => `<div class="urow">${dot(sid)}<select aria-label="${esc(L("Spool"))}">${opt(sid)}</select><input type="text" inputmode="decimal" autocomplete="off" value="${g == null ? "" : String(inW(Math.round(g * 10) / 10)).replace(".", DEC())}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
+  let empty = [];      // used up by now, but it may have printed this
+  const optOf = (s, sel) => `<option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(title(s))}${s.ams_slot ? " · " + esc(amsWhere(s)) : s.slot_id && s.status !== "empty" ? " · " + esc(s.slot_id) : ""}</option>`;
+  const emptyOpts = (sel) => (empty.length ? `<optgroup label="${esc(L("Used up"))}">${empty.map((s) => optOf(s, sel)).join("")}</optgroup>` : "");
+  const opt = (sel, was) => `<option value="">${esc(was || L("Choose spool …"))}</option>` + spools.map((s) => optOf(s, sel)).join("") + emptyOpts(sel);
+  const dot = (sid, was) => sw(spools.find((s) => s.id === +sid) || empty.find((s) => s.id === +sid) || was || null);
+  // was: the filament of a spool deleted since, its color and price stay with the print
+  const row = (sid, g, was) => `<div class="urow"${was ? " data-was" : ""}>${dot(sid, was)}<select aria-label="${esc(L("Spool"))}">${opt(sid, was && title(was))}</select><input type="text" inputmode="decimal" autocomplete="off" value="${g == null ? "" : String(inW(Math.round(g * 10) / 10)).replace(".", DEC())}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
   // no number field: a browser that is not in the language of the app drops the comma of "12,5" there, and 125 g were saved
   const gramsOf = (i) => i.dataset.g && i.value === i.defaultValue ? +i.dataset.g : outW(plainNum(i.value)) || 0;
   const start = (p.detail || []).filter((d) => d.grams > 0);
@@ -268,11 +272,12 @@ function usageEditor(det, p, list, done, cancelled) {
   box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")
     : p.state === "failed" ? L("The print was not finished. Weigh what was printed including the purge waste and enter the grams per spool so the usage is correct. The estimate comes from the progress.")
     : L("Enter the grams Bambu Studio shows after slicing, or load the .gcode.3mf.")}</p>
-    <div class="ucard"><div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams)).join("")}</div>
+    <div class="ucard"><div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams, !d.spool_id && d.line ? d : null)).join("")}</div>
     <button type="button" class="uline" data-uadd>${L("Add filament")}</button><label class="uline">${L("From .gcode.3mf")}<input type="file" accept=".3mf" hidden data-ufile></label></div>
     <div class="row uend"><button data-ucancel>${L("Cancel")}</button><button class="primary" data-usave>${L("Save")}</button></div>`;
   det.querySelector(".ueditor")?.remove(); det.appendChild(box);
   const rowsEl = box.querySelector(".urows");
+  api("api/usedup").then((l) => { empty = l.filter((s) => !spools.some((x) => x.id === s.id)).slice(0, 200); rowsEl.querySelectorAll("select").forEach((s) => s.insertAdjacentHTML("beforeend", emptyOpts())); }).catch(() => {});
   rowsEl.onchange = (e) => { if (e.target.matches("select")) e.target.previousElementSibling.outerHTML = dot(e.target.value); };
   box.onclick = async (e) => {
     if (e.target.closest("[data-urm]")) { e.target.closest(".urow").remove(); if (!rowsEl.children.length) rowsEl.insertAdjacentHTML("beforeend", row()); }
@@ -282,8 +287,8 @@ function usageEditor(det, p, list, done, cancelled) {
       // "-5" or "1e" is a slip of the finger, not "no filament": saved, it would take the amounts of the print away without a word
       const bad = [...rowsEl.querySelectorAll("input")].find((i) => i.value.trim() && !(+plainNum(i.value) >= 0));
       if (bad) { toast(L("Please enter a number")); return bad.focus(); }
-      const rows = [...rowsEl.querySelectorAll(".urow")].map((r) => ({ spool_id: r.querySelector("select").value || null, grams: gramsOf(r.querySelector("input")) })).filter((r) => r.grams > 0);
-      if (rows.some((r) => !r.spool_id) && !await askConfirm(L("Some amounts have no spool: they count for the grams, but without a price."))) return;
+      const rows = [...rowsEl.querySelectorAll(".urow")].map((r) => ({ spool_id: r.querySelector("select").value || null, grams: gramsOf(r.querySelector("input")), was: "was" in r.dataset })).filter((r) => r.grams > 0);
+      if (rows.some((r) => !r.spool_id && !r.was) && !await askConfirm(L("Some amounts have no spool: they count for the grams, but without a price."))) return;
       try { await api(`api/prints/${p.id}/usage`, { method: "PUT", body: { rows } }); } catch (err) { toast(tr(err.message)); return; }
       toast(L("Saved")); if (done) { box.remove(); return done(); }
       if (list) box.remove(); loadStatsView();
@@ -298,9 +303,10 @@ function usageEditor(det, p, list, done, cancelled) {
     const used = (data.filaments || []).filter((x) => x.used && (x.exact_g || x.est_g) > 0);
     if (!used.length) { toast(L("No filament amounts in this file.")); return; }
     if (!data.sliced) toast(L("This file is not sliced: the amounts are an estimate."));
+    const part = p.state === "failed" && p.reached != null ? Math.max(0, Math.min(100, p.reached)) / 100 : 1;       // only so far did it get
     rowsEl.innerHTML = used.map((x) => {
       const m = tmfMatch(x), sp = m.own.find((s) => s.ams_slot) || m.own[0];
-      return row(sp?.id, Math.round((x.exact_g || x.est_g) * 10) / 10);
+      return row(sp?.id, Math.round((x.exact_g || x.est_g) * part * 10) / 10);
     }).join("");
   };
 }
@@ -322,7 +328,7 @@ async function removePrint(p) {
   toast(L("Print removed from the statistics"), { label: L("Undo"), run: async () => {
     try { await api(`api/prints/${p.id}/restore`, { method: "POST" }); } catch (e) { toast(tr(e.message)); return; }
     if (at >= 0) list.splice(at, 0, p);
-    document.querySelector(".monthdlg")?.parentElement.redraw?.(); printsChanged();
+    printsChanged();
   } });
   return true;
 }

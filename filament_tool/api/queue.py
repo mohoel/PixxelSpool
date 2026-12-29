@@ -7,7 +7,7 @@ from typing import Optional
 from .. import archive, bambu, db, queueload, logic, notices, planned, planned_check, printqueue, push, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
-from . import control, printfiles, signin
+from . import ams, control, printfiles, signin
 
 router = Router()
 
@@ -42,6 +42,9 @@ def view(load: bool = True) -> dict:
     # picks). Else it waits for a person (held: the printer it would start on, the "Start" in the queue still opens the
     # dialog), and Home Assistant does not say "the next print waits".
     checks = planned_check.all_problems(rows)
+    for pid in {i["ready"] for i in pl["entries"].values() if i.get("ready")}:       # nor one its filament is not enough for: that is a question for somebody
+        one = [e for e in rows if pl["entries"][e["id"]].get("ready") == pid and not checks.get(e["id"])]
+        checks.update({i: p for i, p in planned_check.problems(pid, one).items() if p and p["code"] == "short"})
     for e in rows:
         info, p = pl["entries"][e["id"]], checks.get(e["id"])
         if p:
@@ -65,6 +68,12 @@ def view(load: bool = True) -> dict:
             info = pl["entries"][e["id"]]
             v["ready"] = info.get("ready") == pid if info["printer_now"] == pid else pick_slots(e, pid)[0] is not None
     there = {p["id"]: printfiles.loaded(p["id"]) for p in prs if p["online"]} if load else {}
+    lost = [e["sha"] for e in rows if not e["meta"]]
+    if lost:            # moved to another computer: the archive is not in a backup, the history knows the name
+        with db.session() as conn:
+            gone = {r["archive"]: r["name"] for r in conn.execute(f"SELECT archive, name FROM prints WHERE name IS NOT NULL AND archive IN ({','.join('?' * len(lost))}) ORDER BY ts", lost)}
+    else:
+        gone = {}
     out, put = [], queueload.for_queue(rows, pl, prs) if load else []
     for e in rows:
         m = e.pop("meta") or {}
@@ -72,10 +81,10 @@ def view(load: bool = True) -> dict:
         e.pop("dry_st"); e.pop("seen"); e.pop("hold"); pl["entries"][e["id"]].pop("runs", None)
         plate = next((x for x in m.get("plates") or [] if x["plate"] == e["plate"]), {})
         pid = (w := pl["entries"][e["id"]]).get("ready") or w.get("held") or w.get("printer_now") or e["printer"]
-        out.append({**e, **w, "at": _lies(e, pid, plate.get("filaments") or [], there[pid]) if there.get(pid) else {}, "name": m.get("name") or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
+        out.append({**e, **w, "at": _lies(e, pid, plate.get("filaments") or [], there[pid]) if there.get(pid) else {}, "name": m.get("name") or gone.get(e["sha"]) or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
                     "filaments": plate.get("filaments") or []})
-    return {"entries": out, "load": put, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "said_empty": planned.said_empty(p["id"]),
+    return {"entries": out, "load": put, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "uses": planned_check.running(p["id"], there.get(p["id"]) or []), "said_empty": planned.said_empty(p["id"]),
                                           "state": p["state"], "job": p["job"], **pl["printers"][p["id"]],
                                           "sending": printfiles.sending_q.get(p["id"]), "starting": p["id"] not in printfiles.sending_q and p["pending"],
                                           "module": p["module"], "updating": p["updating"]} for p in prs]}
@@ -222,7 +231,8 @@ def queue_remove(qid: int):
 HOLD = (str(logic.InventoryError("No loaded slot with the right material for every filament: start it in PixxelSpool")),
                str(logic.InventoryError("Start it in PixxelSpool: the colors do not match the AMS")),
                str(logic.InventoryError("PixxelSpool does not know the model of this printer: check that the file was sliced for it.")),
-               str(logic.InventoryError("Start it in PixxelSpool: the chosen filament is not loaded")))
+               str(logic.InventoryError("Start it in PixxelSpool: the chosen filament is not loaded")),
+               str(logic.InventoryError("This print needs several filaments, without an AMS only one is possible.")))
 
 
 ASK = str(logic.InventoryError("Start it in PixxelSpool: the filament may not be enough"))
@@ -237,11 +247,17 @@ def sided(e: dict, pid: str, slots: list) -> tuple:
 
 
 def _lies(e: dict, pid: str, fils: list, slots: list) -> dict:
-    """{filament id: {gid, name, have}}: the slot of this printer each filament would print from as it is loaded now, those without one are left out."""
+    """{filament id: {gid, name, have, product}}: the slot of this printer each filament would print from as it is loaded now, those without one are left out."""
     slots, need = sided(e, pid, slots)
     pick, by = archive.auto_pick(fils, slots, e.get("prefer"), need, part=True), {s["gid"]: s for s in slots}
     away = {f["id"] for f in planned_check._away([f for f in fils if f["id"] in pick], slots, need, e.get("prefer") or {}, pick)}
-    return {i: {"gid": g, "name": by[g]["name"], "have": by[g].get("have_g")} for i, g in pick.items() if i not in away}
+    return {i: {"gid": g, "name": by[g]["name"], "have": by[g].get("have_g"), "product": by[g].get("product_id")} for i, g in pick.items() if i not in away}
+
+
+def _no_ams(pid: str) -> bool:
+    """The printer said what is connected to it, and it is no AMS: only the external spool."""
+    ts = [str(x.get("name") or "") for x in ams.view(pid)]
+    return bool(ts) and not any(n.startswith("AMS ") for n in ts)
 
 
 def pick_slots(e: dict, pid: str) -> tuple:
@@ -255,6 +271,8 @@ def pick_slots(e: dict, pid: str) -> tuple:
         return None, p["why"] if p else "Printer is not connected"
     if not p["model"] and (archive.meta(e["sha"]) or {}).get("model") and e.get("printer") != pid:       # nobody chose this printer for it
         return None, HOLD[2]
+    if len((plate or {}).get("filaments") or []) > 1 and printers.get(pid) and _no_ams(pid):
+        return None, HOLD[4]
     if not plate or not plate.get("filaments") or any(not any(archive._same_type(fe["type"], s["type"]) for s in p["slots"]) for fe in plate.get("filaments") or []):
         return None, HOLD[0]
     # Q3: as the "Print again" dialog picks: the replacement colours chosen for the entry, else the same material in a

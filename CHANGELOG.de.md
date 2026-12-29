@@ -82,6 +82,25 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Bestand prüfen ohne Leser:** Zwei vertauschte Rollen lassen sich gleich dort tauschen.
 - **Refill ohne AMS:** Beim Entnehmen fragt PixxelSpool wie beim AMS nach der leeren Spule, und du kannst es wiegen.
 - **Farben im Lager:** Statistik und Seite „Farben“ zeigen dieselbe Zahl.
+- **Von der Statistik zu den Drucken:** Ein Tipp auf einen Fehlergrund oder ein Projekt zeigt die Drucke des gewählten Zeitraums und Druckers, nicht mehr alle. Tippst du oben auf den Zeitraum, siehst du auch die übrigen.
+- **Mengen eines Drucks ändern:** Aufgebrauchte Rollen stehen zur Wahl, eine gelöschte Rolle behält ihren Namen, und „Aus .gcode.3mf“ zählt bei einem abgebrochenen Druck nur den gedruckten Teil.
+- **Preis einer aufgebrauchten Rolle:** Beim Druck auf „Preis eintragen“ zu tippen öffnet jetzt das Feld.
+- **Export der Drucke:** Eine neue letzte Spalte nennt Fehldrucke mit Grund, so wie die Statistik sie zählt.
+- **Import aus Spoolman:** Rollen ohne eigenen Preis übernehmen den Preis ihres Filaments. Von Excel neu gespeicherte Dateien werden auch gelesen, und ein Export aus PixxelSpool selbst gilt nicht mehr als Datei von Spoolman.
+- **Sicherung am Mac entpackt und neu gepackt:** Sie lässt sich wiederherstellen. Wählst du beim Einrichten nur die Datenbank, sagt PixxelSpool, dass darin nur die Rollen sind, statt eine leere Seite zu zeigen.
+- **Warteschlange auf einem neuen Rechner:** Ein Auftrag, dessen Druckdatei fehlt, behält seinen Namen und sagt, was zu tun ist.
+- **Medaillen:** Die Meldung nach dem ersten Zählen nennt dieselbe Zahl wie die Seite.
+- **Drucker mit neuem Namen:** Seine früheren Drucke gehen mit, Verlauf und Statistik zeigen ihn nicht mehr als zwei. Nur für den Namen muss er auch nicht mehr eingeschaltet sein.
+- **Druck mit fester Startzeit:** Die Zeit bleibt in der Warteschlange stehen, auch wenn der Drucker zwischendurch aus ist.
+- **Erste Rolle einer anderen Marke:** „Rolle manuell hinzufügen“ führt zu den eigenen Marken, auch wenn eine Marke noch keine Farben hat.
+- **Grenzen unter Hinweise:** Eine Zahl wie 2,5 wird gerundet, statt auf die Vorgabe zurückzufallen, und in einem geleerten Feld steht wieder, was gilt.
+- **Warteschlange und andere Farbe:** Liegt eine ähnliche Farbe im Platz, sagen es Warteschlange, „Auftrag bearbeiten“ und „Rollen einlegen“, zum Beispiel „Gold statt Sonnenblumen-Gelb“, und rechnen mit dem Rest dieser Rolle.
+- **„Nächsten Druck starten“ mit zu wenig Filament:** Der Knopf am Drucker und in Home Assistant startet keinen Druck mehr, für den die Rolle klar nicht reicht. „Starten“ in der Warteschlange geht weiterhin, mit Rückfrage.
+- **Warteschlange während eines Drucks:** Was der laufende Druck noch braucht, wird abgezogen. „Reicht vielleicht nicht“ verschwindet dadurch nicht mehr zwischendurch.
+- **Archiv leeren:** Druckdateien, die in der Warteschlange warten, bleiben. Entfernst du eine einzelne, steht dabei, dass sie dort noch wartet.
+- **Drucker ohne AMS:** Bei einem Druck mit mehreren Filamenten steht jetzt, dass dort nur eines geht, statt dich zum AMS zu schicken.
+- **Datei mit mehreren Platten:** Solange die Druckdatei nicht lesbar ist, gelten nicht mehr die Mengen einer anderen Platte.
+- **Projekte:** „kunde müller“ wird kein zweites Projekt mehr neben „Kunde Müller“.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.
