@@ -45,6 +45,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
   - Was erledigt ist, verschwindet von selbst aus der Glocke.
 - **Refill:** Nach einer leeren Spule fragt PixxelSpool nur noch, wenn welche vorrätig sind. Es fragt jetzt auch, wenn du ein Refill ohne AMS entnimmst.
 - **Suche:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.
+- **Was ist neu:** Was du auf einem Gerät gesehen hast, geht auf dem nächsten nicht noch einmal auf. Neues steht groß oben, Bekanntes klein am Ende.
 - **Mitgezählt werden:** Ob du das möchtest, fragt PixxelSpool jetzt direkt nach „Was ist neu“. Ohne Antwort zählt nichts, und ein Nein bleibt ein Nein.
 - **Schneller da:** Das merkst du auf langsamen Geräten und bei großem Lager.
 

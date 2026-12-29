@@ -47,6 +47,7 @@ DEFAULTS = {
     "prev_version": "",       # the version before the last update
     "first_version": "",      # the version this installation was set up with ("" = before 1.4.0-beta.1, not remembered then)
     "news_seen": [],          # messages after the start that were shown once for the installation (news.py)
+    "news_topics": None,      # topics of what's new that were shown, by their titles (news.py). None: not remembered yet
     "nopw_hint": {"n": 0, "at": 0},     # the bell note "no app password": how often shown (twice at most) and when last
     "low_remain_pct": 5,
     "tight_pct": 15,          # print check: "tight" when less than the need plus this many percent is left
@@ -473,6 +474,15 @@ def mark_news(nid: str, known) -> None:
         cur = load()
         if nid in known and nid not in cur["news_seen"]:
             cur["news_seen"] = [x for x in cur["news_seen"] if x in known] + [nid]
+            _store(cur)
+
+
+def mark_topics(titles: list) -> None:
+    """These topics of what's new were shown: the whole list as it is from now on."""
+    with _lock:
+        cur = load()
+        if cur["news_topics"] != titles:
+            cur["news_topics"] = titles
             _store(cur)
 
 

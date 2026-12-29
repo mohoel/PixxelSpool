@@ -111,7 +111,7 @@ def _news_facts(since: str = "", got: str = "") -> dict:
            "reader": live.reader_state.get("kind") or [r for r in wireless_reader.entries() if r.get("kind") != "clock"], "control": st.get("lan_control"),
            "counting": st["count_installs"] is not None}
     return {"version": __version__, "since": since, "first_version": st["first_version"], "prev_version": st["prev_version"],
-            "setup_done": bool(st["setup_done"]), "today": date.today(), "seen": st["news_seen"], "device_seen": got[:2000].split(","),
+            "setup_done": bool(st["setup_done"]), "today": date.today(), "seen": st["news_seen"], "topics": st["news_topics"], "device_seen": got[:2000].split(","),
             "host": host.KIND, "models": [bambu.model_name(p.get("serial") or "") for p in prs], "facts": {k for k, v in has.items() if v}}
 
 
@@ -124,6 +124,8 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
     c = {**_news_facts(since, got), "greeted": greeted}
     if not show and page != c["version"]:
         return {"more": False, "version": since, "early": False, "notes": "", "item": None}
+    if not show:
+        since = c["since"] = news.since(c, updater._ver)
     if show:
         item = news.find(show, c["version"], updater._ver)
         notes = updater.local_notes("") if show == "latest" or (item or {}).get("release") else ""
@@ -144,6 +146,11 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
 @router.post("/api/news/seen")
 def news_seen(payload: dict = Body()):
     """answer: true or false, for a message that can be refused. Without one it was not answered, and comes again."""
+    if isinstance(payload.get("topics"), list):         # what's new was closed: from now on these are known, on every device
+        c, new = _news_facts(), {t for t in payload["topics"] if isinstance(t, str)}
+        had = news.known(c, updater._ver) | new
+        settings.mark_topics([t for t in news.topics_of(c["version"], updater._ver) if t in had])
+        return {"ok": True}
     ask = next((n.get("ask") for n in news.NEWS if n["id"] == payload.get("id")), None)
     if ask and not isinstance(payload.get("answer"), bool):
         return {"ok": True}

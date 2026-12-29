@@ -79,7 +79,8 @@ async function startNews(greeted = false, only = "") {
     const seen = () => {
       if (n?.scene) return api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});      // a greeting: the version's news still follows
       if (n?.once === "device") setPref("newsSeen", JSON.stringify([...newsIds(), n.id].slice(-50)));
-      else if (n && !n.release) api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});
+      else if (n?.release) api("api/news/seen", { method: "POST", body: { id: n.id, topics: (n.tiles || []).map((t) => t.title) } }).catch(() => {});      // known from now on, on every device
+      else if (n) api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});
       if (!only) setPref("seenVersion", r.version);
     };
     if (!n && !r.notes) return only ? null : seen();
@@ -494,8 +495,8 @@ async function newsWindow(r, seen, at = null) {
   const notes = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
   const opt = { block: true, noCancel: true, ok: L("Got it"), keep: true };
   // the larger ones first, by their size; after nine of them the others go into the list, all in the order of news.py
-  const rank = (t) => ({ hero: 1, big: 2, tall: 2 })[t.size] || 3, all = n.tiles || [], large = all.filter((t) => rank(t) < 3 && (NEWS_OWN[npKey(t)] || NEWS_PICS[npKey(t)])).sort((x, y) => rank(x) - rank(y)).slice(0, 9), BIG = large.length;
-  const tiles = [...large, ...all.filter((t) => !large.includes(t))];
+  const rank = (t) => ({ hero: 1, big: 2, tall: 2 })[t.size] || 3, all = n.tiles || [], large = all.filter((t) => !t.known && rank(t) < 3 && (NEWS_OWN[npKey(t)] || NEWS_PICS[npKey(t)])).sort((x, y) => rank(x) - rank(y)).slice(0, 9), BIG = large.length;
+  const tiles = [...large, ...all.filter((t) => !t.known && !large.includes(t)), ...all.filter((t) => t.known)], NEW = tiles.filter((t) => !t.known).length;      // at the end what was shown before
   let v;
   if (n.ask) {      // tells about something that can be refused; closed with Esc it comes again at the next start
     v = await ask([n.text, ...(n.lines || [])].map((t) => `<p class="sub">${esc(L(t))}</p>`).join(""),
@@ -523,11 +524,12 @@ async function newsWindow(r, seen, at = null) {
     const thanks = n.support ? `<p>${esc(L("PixxelSpool stays free and without ads. If it saves you time, you can buy a spool of filament or leave a star on GitHub."))}</p>
       <div class="newsgive">${DONATE.kofi ? `<a class="btn" href="https://ko-fi.com/${encodeURIComponent(DONATE.kofi)}" target="_blank" rel="noopener">${icon("spool")}${esc(L("Buy a spool"))}</a>` : ""}<a class="btn" href="${GH_REPO}" target="_blank" rel="noopener">${STAR_SVG}${esc(L("Leave a star"))}</a></div>` : "";
     const early = !thanks && r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
-    const rows = tiles.slice(BIG).map((t, i) => tile(t, i + BIG)).join(""), later = n.release ? `<p class="newslater">${esc(L("You find this again under Options › About."))}</p>` : "";
+    const list = (from, to, name) => { const l = tiles.slice(from, to).map((t, i) => tile(t, i + from)).join(""); return l && `${name ? `<h4>${esc(name)}</h4>` : ""}<div class="newsrows">${l}</div>`; };
+    const rows = list(BIG, NEW, BIG && L("And there is more")) + list(NEW, tiles.length, L("You already know these")), later = n.release ? `<p class="newslater">${esc(L("You find this again under Options › About."))}</p>` : "";
     // the ring around what has the focus is for the keyboard: after a tap, and where the window opens on its own, Safari drew it too
     const keys = document.activeElement?.matches(":focus-visible"), quiet = (byKey) => byKey ? { preventScroll: true } : { preventScroll: true, focusVisible: false };
     const shown = ask(`<div class="newsover"><button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button>${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}${n.film ? `<button type="button" class="newsmovie">${icon("play")}${esc(L("Watch the film"))}</button>` : ""}
-      ${tiles.length ? `${BIG ? `<div class="bento">${tiles.slice(0, BIG).map(tile).join("")}</div>` : ""}${rows ? `${BIG ? `<h4>${esc(L("And there is more"))}</h4>` : ""}<div class="newsrows">${rows}</div>` : ""}${notes ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${notes}</details>` : ""}` : notes}
+      ${tiles.length ? `${BIG ? `<div class="bento">${tiles.slice(0, BIG).map(tile).join("")}</div>` : ""}${rows}${notes ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${notes}</details>` : ""}` : notes}
       ${tiles.length ? `<div class="newsend">${thanks}${early}<button type="button" class="primary" data-dok>${esc(L("Let's go"))}</button>${later}</div>` : `${early}${later}`}</div><div class="newsone" inert></div>`,
       { ...opt, cls: `newsdlg${tiles.length ? " paged" : ""}`, esc: () => back(), extra: [...tiles.map((t, i) => ({ hidden: true, value: `tile:${i}` })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
     const dlg = [...document.querySelectorAll(".newsdlg")].pop(), over = dlg.querySelector(".newsover"), one = dlg.querySelector(".newsone");

@@ -45,6 +45,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
   - What is done disappears from the bell by itself.
 - **Refills:** PixxelSpool only asks for an empty spool when there are some in stock. It now also asks when you take out a refill without an AMS.
 - **Search:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.
+- **What's new:** What you have seen on one device no longer opens on the next one. New topics are large at the top, the ones you know stand small at the end.
 - **Being counted:** PixxelSpool now asks right after “What's new” whether you want that. Without an answer nothing is counted, and a no stays a no.
 - **Faster:** you notice it on slow devices and with a large storage.
 

@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, layernote, live, logic, notices, planned, rescue, settings, timelapse,
+from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, layernote, live, logic, news, notices, planned, rescue, settings, timelapse,
                vprinter, watcher, wireless_reader)
 from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, layernotes, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
@@ -57,6 +57,7 @@ def begin() -> None:
     uncopied = db.before_version(__version__)
     db.init()
     settings.note_version(__version__)
+    news.start()
     with db.session() as conn:
         brands.fill_shop_prices(conn)
     if uncopied:

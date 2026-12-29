@@ -29,7 +29,9 @@ An entry:
                 size: "hero" | "big" | "tall" | "": those with a size get a tile with their moving picture, up to nine of them,
                 hero first. The first one goes across the window, two large ones follow, then pairs. All others stand
                 in the list below, in the order they have here, with a small picture (NEWS_MINI in js/news.js), below: "1.3.1-alpha.1":
-                only for those who come from a version before this one, because the others know it already
+                only for those who come from a version before this one, because the others know it already.
+                The title is also how PixxelSpool remembers that a topic was shown (settings news_topics, for all devices): from then on it
+                stands small at the end under "You already know these", and a window with nothing else does not open by itself
     scene       "year": a greeting with this animated picture on top (yearScene in js/news.js): fireworks write the year after
                 `year`, and below stand the numbers so far (nobody has used PixxelSpool for a whole year yet) when anything
                 was printed. `lines` are its further paragraphs. It comes on its own before everything else, what's new
@@ -403,6 +405,36 @@ def applies(n: dict, c: dict, ver) -> bool:
     return _needs(n, c)
 
 
+def topics_of(version: str, ver) -> list:
+    """The titles of all topics in the releases up to this version."""
+    v = ver(version)
+    return list(dict.fromkeys(t["title"] for n in NEWS if n.get("release") and v and ver(n["version"]) <= v for t in n.get("tiles") or []))
+
+
+def known(c: dict, ver) -> set:
+    """The topics that were shown already, on whichever device (settings news_topics). Before this was remembered (None): those of
+    the versions up to the one before the last update."""
+    had = c.get("topics")
+    return {t for t in had if isinstance(t, str)} if isinstance(had, list) else set(topics_of(c.get("prev_version") or "", ver))
+
+
+def start() -> None:
+    """After an update: from now on the topics shown are remembered. Those of the version before count as known."""
+    from . import settings, updater
+    st = settings.load()
+    if st["news_topics"] is None and st["prev_version"]:
+        settings.mark_topics(topics_of(st["prev_version"], updater._ver))
+
+
+def since(c: dict, ver, items: Optional[list] = None) -> str:
+    """The version this device saw last. All topics of the newest release were shown already (on another device, or with a beta):
+    then it counts as seen here too, and no window opens for it."""
+    rel = [n for n in (NEWS if items is None else items) if n.get("release") and applies(n, c, ver)]
+    n = max(rel, key=lambda n: ver(n["version"])) if rel else {}
+    tiles = shown(n, c, ver)["tiles"] if n.get("tiles") else []
+    return n["version"] if tiles and all(t.get("known") for t in tiles) else c["since"]
+
+
 def _needs(n: dict, c: dict) -> bool:
     return all((f[1:] not in c["facts"]) if f.startswith("!") else (f in c["facts"]) for f in n.get("needs") or [])
 
@@ -438,9 +470,10 @@ def find(nid: str, version: str, ver) -> Optional[dict]:
 
 
 def shown(n: dict, c: dict, ver) -> dict:
-    """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
+    """What the browser needs of it: without the conditions, and without tiles that do not fit this installation. known: a topic that was
+    shown before, for the small list at the end. Opened by hand, the topics of the version itself are never that: they are what is asked for."""
     out = {k: n[k] for k in ("id", "version", "release", "support", "film", "title", "text", "lines", "scene", "button", "once", "ask", "yes", "no", "adv") if n.get(k)}
-    since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
-    out["tiles"] = [{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "need", "idea", "go", "demo", "site", "maker", "size") if t.get(k)} for t in n.get("tiles") or []
-                    if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]
+    had, known_ = ver(c["since"]), known(c, ver)         # none when the message is opened by hand: then with all tiles
+    out["tiles"] = [{**({"known": True} if t["title"] in known_ and (had or t.get("below")) else {}), **{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "need", "idea", "go", "demo", "site", "maker", "size") if t.get(k)}} for t in n.get("tiles") or []
+                    if _needs(t, c) and not (t.get("below") and had and had >= ver(t["below"]))]
     return out
