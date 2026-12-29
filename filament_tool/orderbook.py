@@ -46,7 +46,8 @@ def paid(price: float, subtotal: float, extra: float) -> float:
 
 
 @settings.changes
-def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used=0, credits_earned=0, inv: Optional[dict] = None, gift=0) -> dict:
+def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used=0, credits_earned=0, inv: Optional[dict] = None, gift=0, day="",
+                 goods: Optional[list] = None) -> dict:
     """#64: record a shop order for colors on the shopping list. items: [{id, qty, total, refill}] with the shop price
     of the line (all spools of that color). Shipping and the credits used are shared out over the spools by price, so each entry gets the price you
     really paid per spool; it is filled in when the new spool is scanned. The credits balance changes by
@@ -55,7 +56,14 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     An item with "added" was put into the order by hand and need not be on the list; what is noted of its color goes down by as many.
     "free": given away by the shop, costs nothing.
     inv: the shop invoice read for this order (invoice.read): the order gets its day and shop order number, and
-    colors on the invoice that are not on the list are added to it (as ordered)."""
+    colors on the invoice that are not on the list are added to it (as ordered).
+    day: when it was ordered, empty: today, or the day of the invoice. goods: what else was ordered [{name, qty, total}], a nozzle or
+    a plate: an order without filament of its own, as with a mixed invoice; there may be only that. Shipping, credits and gift are shared by price."""
+    if day and not is_day(day):
+        raise ValueError("Please choose a date")
+    if day and day > db.latest_day().isoformat():
+        raise ValueError("The date is in the future")
+    gl = _clean_goods(goods) if inv is None else []
     ship, used, earned = number(shipping, 0, settings.most(1000), "shipping"), int(number(credits_used, 0, 10 ** 7, "credits")), int(number(credits_earned, 0, 10 ** 7, "credits"))
     gift = round(number(gift, 0, settings.most(100000), "store credit"), 2)
     st = settings.load()
@@ -91,8 +99,16 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
             total = 0.0
         rows.append({"id": pid, "qty": qty, "total": total, "price": round(total / qty, 4) if total is not None else None,
                      "refill": bool(it.get("refill")), "free": free, "added": bool(it.get("added"))})
+    if not rows and gl:
+        return _record_goods(gl, day, ship, used, earned, gift)
     if not rows:
         raise ValueError("Nothing selected")
+    share = None
+    if gl:
+        cost = sum(g["total"] or 0 for g in gl)
+        k = cost / ((cost + sum(r["total"] or 0 for r in rows)) or 1)
+        share = round(ship * k, 2), int(used * k), int(earned * k), round(gift * k, 2)
+        ship, used, earned, gift = round(ship - share[0], 2), used - share[1], earned - share[2], round(gift - share[3], 2)
     alien = [{"id": f"u{n}", "name": u["name"][:80], "qty": int(u.get("qty") or 1), "total": round(float(u.get("total") or 0), 2)}
              for n, u in enumerate(billing.inv_items(conn, inv)["unknown"] if inv is not None else [], 1)]
     subtotal = round(sum(r["total"] for r in rows + alien if r["total"] is not None), 2)
@@ -131,7 +147,7 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
                     **({"price": r["paid"]} if r["paid"] is not None else {})})
     total = creditbook.due(subtotal, extra)
     balance = int(st.get("credits") or 0)
-    day = (inv or {}).get("date") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str((inv or {}).get("date") or "")) else None
+    day = day or ((inv or {}).get("date") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str((inv or {}).get("date") or "")) else None)
     order = {"id": oid, "date": day or datetime.now().strftime("%Y-%m-%d"), "shipping": round(ship, 2), "credits_used": used,
              "credits_taken": min(balance, used), "credits_earned": earned, "credits_booked": earned == 0, "subtotal": subtotal, "total": total,
              **({"gift": gift} if gift else {}),
@@ -152,11 +168,30 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
             order = edit_order(conn, oid, lines=order_lines(conn, oid)["lines"])["order"]
         except ValueError:
             pass        # (recorded as it is)
+    if gl:
+        rest = _record_goods(gl, day, *share)
+        return {**order, "total": round(order["total"] + rest["total"], 2), "also": rest["id"]}
     if inv is None:
         return order
     # the printer etc. of a mixed invoice: an order without filament of its own, as when importing it
     also = billing.part_apply(conn, inv, billing.other_part([o for o in st.get("orders") or [] if isinstance(o, dict)], inv, billing.inv_items(conn, inv)), order["invoice"], fresh=True)
     return {**order, "also": also}
+
+
+def _record_goods(gl: list, day: str, ship: float, used: int, earned: int, gift: float) -> dict:
+    """An order from Bambu Lab without filament, typed in: on its way, and it takes its credits from the balance."""
+    st = settings.load()
+    taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
+    stamp, n = "x" + datetime.now().strftime("%Y%m%d%H%M%S"), 1
+    oid = stamp
+    while oid in taken:
+        oid, n = f"{stamp}-{n}", n + 1
+    balance, sub = int(st.get("credits") or 0), round(sum(g["total"] or 0 for g in gl), 2)
+    order = {"id": oid, "kind": "other", "name": _goods_name(gl), "date": day or datetime.now().strftime("%Y-%m-%d"), "shipping": round(ship, 2),
+             "credits_used": used, "credits_taken": min(balance, used), "credits_earned": earned, "credits_booked": earned == 0, "subtotal": sub,
+             "total": creditbook.due(sub, ship - creditbook.value(used, None) - gift), **({"gift": gift} if gift else {}), "items": [], "goods_lines": gl}
+    settings.save({"orders": (st.get("orders") or []) + [order], "credits": balance - order["credits_taken"]})
+    return order
 
 
 def order_goods(o: dict) -> list:
@@ -812,7 +847,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     was_used, was_earned = int(old.get("credits_used") or 0), int(old.get("credits_earned") or 0)
     used = was_used if credits_used is None else int(number(credits_used, 0, 10 ** 7, "credits"))
     earned = was_earned if credits_earned is None else int(number(credits_earned, 0, 10 ** 7, "credits"))
-    if other and not used and not earned and not (old.get("shop_no") or old.get("imported")):
+    if other and not used and not earned and not (old.get("shop_no") or old.get("imported") or old.get("goods_lines")):
         raise ValueError("Please enter the credits")
     # BES-3: give back only what the order took, and take no more than there is
     have = int(st.get("credits") or 0) + creditbook.taken(old)

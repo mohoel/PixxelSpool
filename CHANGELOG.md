@@ -102,6 +102,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **File with several plates:** while the print file cannot be read, the amounts of another plate no longer stand in.
 - **Projects:** “kunde müller” no longer becomes a second project beside “Kunde Müller”.
 - **Putting in spools with several printers:** the window names the printer the spool goes into. If it lands in the AMS of another one, the window says so instead of waiting without a word.
+- **Recording an order:** it asks for the day of the order right away, so an order added later counts for the right month. And an order from Bambu Lab without filament, a nozzle or a build plate, can be typed in without its invoice.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

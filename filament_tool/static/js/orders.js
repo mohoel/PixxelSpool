@@ -161,7 +161,8 @@ function orderDialog(ed = null) {
     <div class="oa-list">
     <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
     <p class="sub ordnone" id="oNone">${L("Your shopping list is empty. Add here what you ordered, or read in the invoice.")}</p>
-    <div class="ordadd"><button type="button" class="small" data-oadd="">${icon("plus")}<span>${L("Add spool")}</span></button><button type="button" class="small" data-oadd="free">${icon("plus")}<span>${L("Add free spool")}</span></button></div>
+    ${ed ? "" : `<div class="ordgoods" hidden><p class="sub osec">${L("Without filament")}</p><ul class="shop orditems glines"></ul></div>`}
+    <div class="ordadd"><button type="button" class="small" data-oadd="">${icon("plus")}<span>${L("Add spool")}</span></button><button type="button" class="small" data-oadd="free">${icon("plus")}<span>${L("Add free spool")}</span></button>${ed ? "" : `<button type="button" class="small" data-gadd>${icon("plus")}<span>${L("Add something else")}</span></button>`}</div>
     <p class="sub ordhint">${L("Price of the whole line as in the cart, with volume discount.")}</p>
     ${ed?.extra?.length ? `<p class="sub ordhint">${esc(L("Not in the catalog yet: {0}", extraNames))}</p>` : ""}
     <div class="ordrestbox" id="oRestBox" hidden><h4>${L("Not on this invoice")}</h4><p class="sub">${L("They stay on your shopping list.")}</p>
@@ -173,7 +174,7 @@ function orderDialog(ed = null) {
       <button type="button" class="small" data-oinvp>${L("Choose PDF")}</button></div>
       <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>`}
     <div class="kpis ordkpis oa-kpis">
-      ${ed ? `<label class="kpi odate"><span class="sub">${L("Ordered on")}</span><span class="kin">${dayIn(`id="oDay" max="${todayIso()}"`, o0.date || "")}</span></label>` : ""}
+      <label class="kpi odate"><span class="sub">${L("Ordered on")}</span><span class="kin">${dayIn(`id="oDay" max="${todayIso()}"`, ed ? o0.date || "" : todayIso())}</span></label>
       <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.shipping || 0)) : priceStr(0)}"><span>${esc(CUR())}</span></span></label>
       <label class="kpi" title="${esc(L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}"><span class="sub">${L("Store credit used")}</span><span class="kin"><input id="oGift" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.gift || 0)) : priceStr(0)}"><span>${esc(CUR())}</span></span></label>
       <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="${ed ? +o0.credits_used || 0 : 0}"></span></label>
@@ -204,10 +205,14 @@ function orderDialog(ed = null) {
   };
   // lines without a color of the catalog: from the order being edited, or from the invoice just read
   let saving = false, extras = ed?.extra || [], inv0 = o0 || null;
-  const extraSum = () => extras.reduce((a, x) => a + (+x.total || 0), 0);
+  // what else was ordered (a nozzle, a plate), typed in; with an invoice that says it by itself
+  const goods = () => (wrap.querySelector(".ordinv.has") ? [] : [...wrap.querySelectorAll(".ordgoods .gline")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: +li.querySelector(".gqty").value || 1, total: plainNum(li.querySelector(".gp").value) })));
+  const extraSum = () => extras.reduce((a, x) => a + (+x.total || 0), 0) + goods().reduce((a, g) => a + (g.name ? +g.total || 0 : 0), 0);
   const sum = () => {
     applyBulk();
-    wrap.querySelector("#oNone").hidden = !!wrap.querySelector("[data-oi]");
+    wrap.querySelector("#oNone").hidden = !!wrap.querySelector("[data-oi], .ordgoods .gline");
+    const inv = !!wrap.querySelector(".ordinv.has"), gb = wrap.querySelector(".ordgoods"), gn = goods().filter((g) => g.name).reduce((a, g) => a + g.qty, 0);
+    if (gb) { gb.hidden = inv || !gb.querySelector(".gline"); wrap.querySelector("[data-gadd]").hidden = inv; }
     const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0) + extraSum(), ship = num($("#oShip").value), used = credInt($("#oUsed").value), gift = num($("#oGift").value);
     // with an invoice the credits earned are estimated (it does not say them): rate × paid for the spools, rounded up
     const eo = $("#oEarn"); if (eo.dataset.rate) eo.value = String(Math.ceil(+eo.dataset.rate * Math.max(0, sub - credVal(used, inv0)) - 1e-6));
@@ -217,14 +222,14 @@ function orderDialog(ed = null) {
     const after = ed ? ca.after : Math.max(0, cr - used);
     const later = ed ? (o0.credits_booked === false || !was ? earn : 0) : earn;
     $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - credVal(used, inv0) - gift))}</b>
-      <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", after.toLocaleString(NUMLOC()))}${later ? " · " + esc(L("+{0} 14 days after delivery", later.toLocaleString(NUMLOC()))) : ""}</span></div>
+      <span class="sub">${esc([n || !gn ? Lp(n, "{0} spool", "{0} spools") : "", gn ? Lp(gn, "{0} item", "{0} items") : ""].filter(Boolean).join(" · "))} · ${L("credits afterwards: {0}", after.toLocaleString(NUMLOC()))}${later ? " · " + esc(L("+{0} 14 days after delivery", later.toLocaleString(NUMLOC()))) : ""}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
       <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(credVal(used, inv0))}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>
       ${used > cr ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", cr.toLocaleString(NUMLOC())))}</span>` : ""}
       <span class="span2 ocrcmp"><button type="button" class="small${used > cr ? " primary" : ""}" data-ocrcmp>${L("Compare with Bambu Lab")}</button></span>`;
     // more credits typed in than PixxelSpool knows of: the tile itself turns orange right away, not only the note below
     $("#oUsed").closest(".kpi").classList.toggle("over", used > cr);
-    wrap.querySelector("[data-ook]").disabled = !r.length || saving;
+    wrap.querySelector("[data-ook]").disabled = !(r.length || gn) || saving;
   };
   wrap.oninput = (e) => {
     // a price nobody typed follows the number of spools; once typed, it stays as typed
@@ -271,7 +276,7 @@ function orderDialog(ed = null) {
   };
   let costsWas = null;       // shipping and credits used before an invoice filled them in
   const dropInvoice = () => {
-    if (costsWas) { [$("#oShip").value, $("#oUsed").value] = costsWas; costsWas = null; }
+    if (costsWas) { [$("#oShip").value, $("#oUsed").value] = costsWas; daySet($("#oDay"), costsWas[2]); costsWas = null; }
     invTok = ""; invPaid = inv0 = null; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
     wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();
     if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
@@ -322,7 +327,8 @@ function orderDialog(ed = null) {
     for (const li of [...ul.querySelectorAll("[data-oi]")]) if (!seen.has(li) && !(li.dataset.free && li.dataset.added)) {      // (a free spool added by hand stays: it need not be on the invoice)
       const cb = li.querySelector("input[type=checkbox]"); li.dataset.was = cb.checked ? "1" : ""; cb.checked = false; tag(li, "", ""); rest.append(li); }
     wrap.querySelector("#oRestBox").hidden = !rest.children.length;
-    costsWas ??= [$("#oShip").value, $("#oUsed").value];
+    costsWas ??= [$("#oShip").value, $("#oUsed").value, $("#oDay").value];
+    if (d.invoice?.date) daySet($("#oDay"), d.invoice.date);
     $("#oShip").value = priceStr(d.shipping || 0);
     $("#oUsed").value = String(d.credits_used || 0);
     if (d.earn_rate > 0 && (credInt($("#oEarn").value) === 0 || $("#oEarn").dataset.rate)) {    // a typed number stays
@@ -390,6 +396,8 @@ function orderDialog(ed = null) {
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
     if (e.target.closest("[data-oinvx]")) return dropInvoice();
     const ad = e.target.closest("[data-oadd]"); if (ad) return addSpool(!!ad.dataset.oadd);
+    if (e.target.closest("[data-gadd]")) { wrap.querySelector(".glines").insertAdjacentHTML("beforeend", gRow()); sum(); wrap.querySelector(".glines li:last-child .gname").focus(); return; }
+    if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); return sum(); }
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     // bring the credits up to date with the Bambu Lab shop without leaving the order
     const cc = e.target.closest("[data-ocrcmp]");
@@ -406,10 +414,11 @@ function orderDialog(ed = null) {
       return;
     }
     const okb = wrap.querySelector("[data-ook]"); if (okb.disabled) return;
+    if (goods().some((g) => !g.name && +g.total)) return toast(L("Give every item a name"));
     if (credInt($("#oUsed").value) > 0) await creditsInfo();
     okb.disabled = saving = true;
     try {
-      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok, paid: invPaid } });
+      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), date: $("#oDay").value, goods: goods().filter((g) => g.name), invoice: invTok, paid: invPaid } });
       insights = res; close(); await orSay(refresh()); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { okb.disabled = saving = false; toast(tr(err.message)); }
   };

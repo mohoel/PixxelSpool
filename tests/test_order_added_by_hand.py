@@ -164,4 +164,27 @@ o["items"].append({"id": "u1", "name": p_, "qty": 1, "total": 22.0, "price": 22.
 settings.save({"orders": [o]})
 r = c.patch(f"/api/orders/{oid}", json={"items": [{"id": a, "qty": 1, "total": "20"}, {"id": e, "qty": 1, "total": "22"}]})
 ok("the color stands for that line, it is not paid twice", r.status_code == 200 and [i["id"] for i in order()["items"]] == [a, e] and order()["total"] == 42, (r.text[:200], order()))
+
+# ---- the day of the order, and what else was ordered
+from datetime import date, timedelta       # noqa: E402
+with db.session(write=True) as conn:
+    empty(conn)
+past = (date.today() - timedelta(days=40)).isoformat()
+new = lambda **k: c.post("/api/orders", json={"items": [], "shipping": "0", "credits_used": "0", "credits_earned": "0", "gift": "0", **k})
+note(a)
+r = new(items=[{"id": a, "qty": 1, "total": "20"}], date=past)
+ok("ordered on that day", r.status_code == 200 and order()["date"] == past and on() == [(a, 1)], r.text[:200])
+ok("not in the future, not nonsense", all(new(items=[{"id": b, "qty": 1, "added": True}], date=x).status_code >= 400 for x in ("2999-01-01", "abc")))
+note(a)
+r = new(goods=[{"name": "Hardened nozzle", "qty": 2, "total": "30"}, {"name": "", "qty": 1}], shipping="4", credits_used="100", date=past)
+o = order()
+ok("only a nozzle", r.status_code == 200 and (o["kind"], o["name"], o["total"], o["date"], o["items"]) == ("other", "2× Hardened nozzle", 33.0, past, []), o)
+ok("its credits are taken", settings.load()["credits"] == 0, settings.load()["credits"])
+ok("it can be edited", c.patch(f"/api/orders/{o['id']}", json={"credits_used": "0", "shipping": "5"}).status_code == 200 and order()["total"] == 35.0, order())
+ok("nothing at all is refused", new().status_code >= 400)
+note(a)
+r = new(items=[{"id": a, "qty": 1, "total": "20"}], goods=[{"name": "Plate", "qty": 1, "total": "60"}], shipping="8", date=date.today().isoformat())
+fil, oth = settings.load()["orders"][-2:]
+ok("a spool and a plate: two orders, shipping by price", (fil["total"], oth["total"], fil["items"][0]["paid"], r.json()["order"]["total"]) == (22.0, 66.0, 22.0, 88.0), (fil, oth))
+ok("the plate is on its way", oth["id"] in [x["id"] for x in orderbook.running_goods(settings.load())])
 done()

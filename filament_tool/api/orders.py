@@ -73,7 +73,7 @@ def shoplist_toggle(payload: dict = Body()):
 def order_record(payload: dict = Body()):
     """#64: record a shop order for colors on the shopping list (prices, shipping, Bambu Lab credits).
     "invoice": token of a shop invoice read with /api/invoice/read?order=draft: kept with the order
-    ("paid" as there)."""
+    ("paid" as there). "date": when it was ordered, "goods": what else was ordered [{name, qty, total}]."""
     from .. import invoice
     tok, inv = str(payload.get("invoice") or ""), None
     if tok:
@@ -87,7 +87,8 @@ def order_record(payload: dict = Body()):
     with db.session() as conn:
         try:
             order = orderbook.record_order(conn, payload.get("items") or [], payload.get("shipping"),
-                                           payload.get("credits_used"), payload.get("credits_earned"), inv, payload.get("gift"))
+                                           payload.get("credits_used"), payload.get("credits_earned"), inv, payload.get("gift"),
+                                           str(payload.get("date") or ""), payload.get("goods"))
         except ValueError as e:
             raise logic.InventoryError(str(e))
         if inv is not None:
