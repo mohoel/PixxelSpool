@@ -1367,15 +1367,16 @@ class Watcher(threading.Thread):
             low = shoplist.shopping(conn, st)["low"]
             dry = drying.drying(conn, st)
         new = False
-        # E: check the desiccant of cans, boxes and the AMS every x weeks (as a push only when chosen, and not at night)
-        waits = [(c["id"], c["check_weeks"], c.get("checked_at") or "", "Check the desiccant: {0}", c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can"))
+        # E: check the desiccant of cans, boxes and the AMS every x weeks (in the bell, and not at night)
+        waits = [(c["id"], c["check_weeks"], c.get("checked_at") or "", "Check the desiccant: {0}", "opt:contstool", c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can"))
                  for c in st.get("containers") or [] if c.get("check_weeks") and c.get("desiccant")]
-        waits += [(pid, d["weeks"], d["at"], "Check the desiccant in the AMS: {0}", bambu.name_of(pid)) for pid, d in (st.get("ams_desiccant") or {}).items()]
+        waits += [(k, d["weeks"], d["at"], "Change the desiccant: {0}", f"ams:{k}", " · ".join(x for x in (self.get_pname(k.split(":")[0]), bambu.unit_name(int(k.split(":")[1]))) if x))
+                  for k, d in (st.get("ams_desiccant") or {}).items() if ":" in k]
         due = [w for w in waits if not w[2] or (date.today() - date.fromisoformat(w[2])).days >= w[1] * 7]
-        notices.hide_done("desiccant:", {f"desiccant:{i}:{last}" for i, _, last, _, _ in due})      # checked since
+        notices.hide_done("desiccant:", {f"desiccant:{i}:{last}" for i, _, last, *_ in due})      # checked since
         if datetime.now().hour >= MORNING:
-            for i, _, last, tpl, name in due:
-                new |= notices.add("care", f"desiccant:{i}:{last}", tpl, [name], "info", "opt:contstool")
+            for i, _, last, tpl, link, name in due:
+                new |= notices.add("care", f"desiccant:{i}:{last}", tpl, [name], "info", link)
         notices.hide_done("low:", {f"low:{sp['id']}" for sp in low})        # there is a spare now, or it is used up
         for sp in low:
             new |= notices.add("stock", f"low:{sp['id']}", "Spool almost empty: {0} ({1} %), no spare in storage",

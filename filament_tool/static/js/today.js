@@ -4,14 +4,14 @@
 const SEP = " · ";
 const TODAY_HINTS = [["prints", "Prints today", true], ["used", "Filament used today", true], ["humid", "Humidity too high (storage, AMS)", true],
   ["gone", "Spools empty according to the AMS", true], ["returns", "Spools to put back", true], ["low", "Colors almost used up", true],
-  ["dry", "Spools to dry", true], ["list", "Shopping list", true], ["orders", "Spools on the way", true], ["reader", "Reader battery low", true],
+  ["dry", "Spools to dry", true], ["beads", "Desiccant to change", true], ["list", "Shopping list", true], ["orders", "Spools on the way", true], ["reader", "Reader battery low", true],
   ["rupdate", "Reader firmware update available", true], ["scale", "Scale needs calibrating", true],
   ["running", "Print running", false], ["fit", "Filament does not suit the nozzle or the printer", false], ["hms", "Printer messages", false],
   ["bulk", "Volume discount: spools to the next step", false], ["idle", "Spools unused for half a year", false],
   ["air", "Room air: CO₂ or fine dust too high", true], ["room", "Room air: current values", false]];
 const todayOn = (id) => (SET().today || {})[id] ?? TODAY_HINTS.find((h) => h[0] === id)?.[2] ?? true;
 // in Options the hints are grouped by what they are about, each with a switch
-const TODAY_GROUPS = [["Prints and printers", ["prints", "used", "running", "hms", "fit"]], ["Storage", ["humid", "gone", "returns", "dry", "idle"]],
+const TODAY_GROUPS = [["Prints and printers", ["prints", "used", "running", "hms", "fit"]], ["Storage", ["humid", "gone", "returns", "dry", "beads", "idle"]],
   ["Shopping", ["low", "list", "orders", "bulk"]], ["Reader", ["reader", "rupdate", "scale"]], ["Room air", ["air", "room"]]];
 const unprefix = (t, g) => (t.startsWith(g + COLON) ? t.slice((g + COLON).length).replace(/^./, (c) => c.toUpperCase()) : t);   // "Room air: …" under "Room air"
 function drawTodayOpts() {
@@ -67,6 +67,7 @@ function drawToday() {
     on("returns") && ret && ["returns", "undo", Lp(ret, "{0} spool to put back", "{0} spools to put back")],
     on("low") && low && ["shop", "low", Lp(low, "{0} color almost used up", "{0} colors almost used up")],
     on("dry") && dry && ["dry", "dry", Lp(dry, "{0} spool to dry", "{0} spools to dry")],
+    ...(on("beads") ? Object.keys(SET().ams_desiccant || {}).filter(beadDue) : []).map((k) => [`ams:${k}`, "air", esc(L("Change the desiccant: {0}", beadName(k)))]),
     on("list") && list && ["shop", "cart", Lp(list, "{0} item on the shopping list", "{0} items on the shopping list")],
     bulk && ["shop", "cart", bulk],
     on("orders") && ord && ["orders", "truck", Lp(ord, "{0} spool on the way", "{0} spools on the way")],
@@ -99,6 +100,7 @@ $("#today").addEventListener("click", (e) => {
   const b = e.target.closest("[data-today]"); if (!b) return;
   const go = b.dataset.today;
   if (go === "more") return todayMore();
+  if (go.startsWith("ams:")) return openLink(go);
   if (go === "prints") openPrints("log");
   if (go === "returns") { const sp = allSpools().filter((x) => x.needs_return && !usedUp(x)); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
   if (go.startsWith("humid:")) { const k = go.slice(6);

@@ -510,8 +510,8 @@ def bambu_config_delete(printer: str = ""):
         if any(k.startswith(pid + ":") for k in own):
             settings.save({"ams_meters": {k: v for k, v in own.items() if not k.startswith(pid + ":")}})
         beads = dict(settings.load().get("ams_desiccant") or {})
-        if beads.pop(pid, None):
-            settings.save({"ams_desiccant": beads})
+        if any(k.startswith(pid + ":") for k in beads):
+            settings.save({"ams_desiccant": {k: v for k, v in beads.items() if not k.startswith(pid + ":")}})
     control.start_pending.pop(pid, None)
     control.sent_entry.pop(pid, None)
     sync_printers()

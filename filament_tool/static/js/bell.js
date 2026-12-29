@@ -186,6 +186,7 @@ async function openLink(link) {
   if (k === "dry") showDryList();
   if (k === "queue") showQueue();
   if (k === "shop") shopGo("list");
+  if (k === "ams") { if (beadTray(v)) amsSettings(v.split(":")[0], v); else openOpt("contstool"); }
   if (k === "medal") openMedals(v);
   // the order that waits for its invoice: open, with its "Add invoice"
   if (k === "order") { shopGo("orders"); await loadOrders(); orderView(v); }

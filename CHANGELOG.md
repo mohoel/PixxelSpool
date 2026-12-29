@@ -114,7 +114,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Failed prints:** a print cancelled before anything was printed no longer counts as a failed one. It stays in the history.
 - **Medal "First spaghetti":** it now needs a print that really went wrong. Cancelling one yourself is not enough.
 - **Damaged database:** after a power cut, for example, PixxelSpool now offers the newest healthy backup with its date, also when it could not start any more. Nothing is restored without your yes.
-- **Desiccant in the AMS:** PixxelSpool now reminds you to check it as well, per printer and every few weeks (Options › Storage › Cans and boxes). The reminder can also come as a push message. Wish of @mohoel.
+- **Desiccant in the AMS:** PixxelSpool reminds you to change it, for each AMS every few weeks. You set it right at the AMS (the sliders next to its name) or under Options › Storage › Cans and boxes. When it is due, the bell and “Today” say so. Wish of @mohoel.
 - **Dry the filament:** where a spool takes up moisture only half as fast, its card now names twice the days left.
 - **Planned prints:** two on one printer that overlap are now named, while you choose the time, in the queue and before you start a print by hand.
 - **Drying before a planned print:** moved to another time and then taken back, the AMS now stops drying for it.

@@ -244,8 +244,8 @@ def _tr(text: str) -> str:
     return re.sub(r"(^| · )External spool(?= \d$|$)", lambda m: m[1] + d.get("External spool", "External spool"), text)
 
 
-KINDS = ["print", "takeoff", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "care", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update", "medal"]
-DEFAULT_OFF = {"medal", "takeoff", "removed", "newspool", "minstock", "room", "invoice", "budget", "parts", "care"}   # new kinds that start switched off
+KINDS = ["print", "takeoff", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update", "medal"]
+DEFAULT_OFF = {"medal", "takeoff", "removed", "newspool", "minstock", "room", "invoice", "budget", "parts"}   # new kinds that start switched off
 ADDED_ON = {"backup", "reader"}            # new kinds that are on although an older choice does not know them
 
 

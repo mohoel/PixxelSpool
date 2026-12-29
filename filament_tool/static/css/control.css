@@ -19,7 +19,7 @@ button.amsdry.off:hover { color: #ff9f0a; }
 .amsdry[data-amsdry] { cursor: pointer; }
 /* the settings of the AMS, only at an open unit: its closed line stays as short as it is */
 button.amsset { display: none; min-height: 0; padding: 4px; margin-block: -4px; border: 0; background: transparent; color: var(--quiet); cursor: pointer; }
-.amsunit.open > .amsuh button.amsset { display: inline-flex; }
+.amsunit.open > .amsuh button.amsset, .scunit button.amsset { display: inline-flex; }
 button.amsset:hover { color: var(--accent-ink); }
 .dtile[data-nozset] .pen { margin-block: -2px; }
 button.amsset svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }

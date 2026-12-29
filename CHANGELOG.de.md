@@ -114,7 +114,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Fehldrucke:** Ein Druck, der abgebrochen wurde, bevor etwas gedruckt war, zählt nicht mehr als Fehldruck. Im Verlauf bleibt er.
 - **Medaille „Erste Spaghetti“:** Sie braucht jetzt einen Druck, der wirklich schiefging. Selbst abbrechen reicht nicht.
 - **Beschädigte Datenbank:** Etwa nach einem Stromausfall bietet PixxelSpool jetzt die neueste heile Sicherung mit Datum an, auch wenn es sonst gar nicht mehr starten könnte. Ohne dein Ja wird nichts eingespielt.
-- **Trockenmittel im AMS:** PixxelSpool erinnert dich jetzt auch daran, je Drucker und alle paar Wochen (Optionen › Lager › Dosen und Boxen). Die Erinnerung gibt es auf Wunsch auch als Push. Wunsch von @mohoel.
+- **Trockenmittel im AMS:** PixxelSpool erinnert dich ans Wechseln, für jedes AMS alle paar Wochen. Du stellst es direkt am AMS ein (Regler neben seinem Namen) oder unter Optionen › Lager › Dosen und Boxen. Fällig steht es in der Glocke und unter „Heute“. Wunsch von @mohoel.
 - **Filament trocknen:** Wo eine Rolle nur halb so schnell Feuchtigkeit zieht, nennt ihre Karte jetzt doppelt so viele verbleibende Tage.
 - **Geplante Drucke:** Überschneiden sich zwei auf einem Drucker, sagt PixxelSpool das jetzt beim Wählen der Zeit, in der Warteschlange und vor einem Start von Hand.
 - **Trocknen vor einem geplanten Druck:** Verschiebst du den Druck und nimmst ihn dann zurück, hört das AMS jetzt auf zu trocknen.

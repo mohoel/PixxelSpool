@@ -157,21 +157,47 @@ function amsDry(pid, u, us) {
   return !dr && canDry ? `<button type="button" class="amsdry off" data-amsdry="${esc(key)}" title="${esc(L("Dry"))}" aria-label="${esc(L("Dry"))}">${icoSvg("heat")}</button>`
     : dr ? `<span class="amsdry" tabindex="0" ${canDry ? `data-amsdry="${esc(key)}" role="button"` : 'role="img"'} aria-label="${esc(L("Drying"))}" data-tip="${esc([L("Drying"), dr.temp ? Math.round(tconv(dr.temp)) + "°" : "", dr.filament, L("{0} left", fmtMin(dr.min))].filter(Boolean).join(" · "))}">${icoSvg("heat")}</span>` : "";
 }
-// the settings of the AMS (bambu.ams_settings): one window for all units of a printer, opened from the head of an open unit
-const amsSet = (pid) => lanCtl(pid) && (printerData?.printers || []).find((p) => p.id === pid)?.ctl?.ams?.length
-  ? `<button type="button" class="amsset" data-amsset="${esc(pid)}" title="${esc(L("AMS settings"))}" aria-label="${esc(L("AMS settings"))}">${icoSvg("sliders")}</button>` : "";
+// the desiccant in an AMS: a reminder to change it every few weeks, for each unit ("p1:0"). An AMS lite is open, there is none in it
+const beadKey = (t) => t && !isExt(t) && t.ams && t.kind !== "lite" ? `${t.printer}:${t.ams - 1}` : "";
+const beadWeeks = (w0) => [0, 2, 4, 8, 12].map((w) => `<option value="${w}"${w0 === w ? " selected" : ""}>${w ? esc(Lp(w, "every week", "every {0} weeks")) : esc(L("never"))}</option>`).join("");
+const beadTray = (key) => (overview?.ams || []).find((t) => beadKey(t) === key);
+const beadName = (key) => { const t = beadTray(key), p = prnName(key.split(":")[0]); return [p, t ? tr(unitOf(t)) : `AMS ${+key.split(":")[1] + 1}`].filter(Boolean).join(" · "); };
+const beadDue = (key) => { const d = SET().ams_desiccant?.[key]; return !!d && daysSince(parseDay(d.at)) >= d.weeks * 7; };
+function beadRows(key) {
+  const d = SET().ams_desiccant?.[key];
+  return `<label class="optrow"><span>${esc(L("Remind me to change it"))}</span><select data-bead="${esc(key)}">${beadWeeks(d?.weeks || 0)}</select></label>
+    ${d ? `<div class="optrow"><span>${esc(L("Last changed"))}<small class="ohint${beadDue(key) ? " warntxt" : ""}">${esc(fmtDay(parseDay(d.at)))}</small></span><button type="button" class="small" data-beadok="${esc(key)}">${esc(L("Changed today"))}</button></div>` : ""}`;
+}
+const beadCard = (key, title) => `<div class="beads" data-beads="${esc(key)}"><h4>${esc(title)}</h4><div class="optcard">${beadRows(key)}</div></div>`;
+// Options › Cans and boxes: all of them, also one that was switched on for an AMS that is not there any more
+function beadAll() {
+  const keys = [...new Set([...(overview?.ams || []).map(beadKey), ...Object.keys(SET().ams_desiccant || {})].filter((k) => k.includes(":")))];
+  return keys.map((k) => beadCard(k, `${L("Desiccant")} · ${beadName(k)}`)).join("");
+}
+async function beadSave(el, key, weeks, at) {
+  el.disabled = true;
+  try { await saveInto("ams_desiccant", key, weeks ? { weeks, at } : null); toast(L("Saved")); } catch (e) { toast(tr(e.message)); }
+  document.querySelectorAll(`[data-beads="${key}"] .optcard`).forEach((x) => { x.innerHTML = beadRows(key); });
+  drawToday();
+}
+document.addEventListener("change", (e) => { const el = e.target.closest("[data-bead]"); if (el) beadSave(el, el.dataset.bead, +el.value, SET().ams_desiccant?.[el.dataset.bead]?.at || isoDay(new Date())); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-beadok]"); if (b) beadSave(b, b.dataset.beadok, SET().ams_desiccant[b.dataset.beadok].weeks, isoDay(new Date())); });
+// the settings of the AMS (bambu.ams_settings): one window for all units of a printer, opened from the head of an open unit. With the desiccant of that unit
+const amsOpts = (pid) => (lanCtl(pid) && (printerData?.printers || []).find((p) => p.id === pid)?.ctl?.ams || []).filter((o) => AMS_OPT[o.key]);
+const amsSet = (pid, us) => beadKey(us[0]) || amsOpts(pid).length
+  ? `<button type="button" class="amsset" data-amsset="${esc(pid)}" data-unit="${esc(beadKey(us[0]))}" title="${esc(L("AMS settings"))}" aria-label="${esc(L("AMS settings"))}">${icoSvg("sliders")}</button>` : "";
 const AMS_OPT = {
   insert: ["Read when put in", "Reads the chip of a Bambu Lab spool as soon as it is in"], power_on: ["Read when switched on", "Reads all slots each time the printer starts"],
   remain: ["Estimate what is left", "For Bambu Lab spools. PixxelSpool uses it for your storage"],
   refill: ["Automatic spool change", "When a spool runs out, the same filament from another slot takes over"], air: ["Detect air printing", "Pauses when no filament comes out of the nozzle"],
 };
-function amsSettings(pid) {
-  const p = (printerData?.printers || []).find((x) => x.id === pid), list = (p?.ctl?.ams || []).filter((o) => AMS_OPT[o.key]); if (!list.length) return;
+function amsSettings(pid, unit) {
+  const list = amsOpts(pid), beads = beadTray(unit) ? beadCard(unit, L("Desiccant")) : ""; if (!list.length && !beads) return;
   const many = new Set((overview?.ams || []).filter((t) => t.printer === pid && !isExt(t)).map(unitOf)).size > 1;
-  ask(`<div class="ctlopts" data-printer="${esc(pid)}"><div class="optcard">${list.map((o) => `<label class="optrow"><span>${esc(L(AMS_OPT[o.key][0]))}<small class="ohint">${esc(L(AMS_OPT[o.key][1]))}</small></span><span class="tgl"><input type="checkbox" role="switch" data-amsopt="${o.key}"${o.on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
-    ${many ? `<p class="sub">${esc(L("Applies to every AMS on this printer."))}</p>` : ""}</div>`, { block: true, noCancel: true, title: L("AMS settings"), ok: L("Done"), cls: "amssetdlg" });
+  ask(`${beads}${!list.length ? "" : `<div class="ctlopts" data-printer="${esc(pid)}">${beads ? `<h4>${esc(L("Printer"))}</h4>` : ""}<div class="optcard">${list.map((o) => `<label class="optrow"><span>${esc(L(AMS_OPT[o.key][0]))}<small class="ohint">${esc(L(AMS_OPT[o.key][1]))}</small></span><span class="tgl"><input type="checkbox" role="switch" data-amsopt="${o.key}"${o.on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
+    ${many ? `<p class="sub">${esc(L("Applies to every AMS on this printer."))}</p>` : ""}</div>`}`, { block: true, noCancel: true, title: beads ? beadName(unit) : L("AMS settings"), ok: L("Done"), cls: "amssetdlg" });
 }
-document.addEventListener("click", (e) => { const b = e.target.closest("[data-amsset]"); if (b) amsSettings(b.dataset.amsset); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-amsset]"); if (b) amsSettings(b.dataset.amsset, b.dataset.unit); });
 document.addEventListener("change", async (e) => {
   const sw = e.target.closest("[data-amsopt]"); if (!sw) return;
   const pid = sw.closest("[data-printer]").dataset.printer, key = sw.dataset.amsopt; sw.disabled = true;
@@ -189,7 +215,7 @@ function amsUnits(ts, dflt) {
   return [...new Set(ts.map(unitOf))].map((u) => {
     const us = ts.filter((t) => unitOf(t) === u), key = `${us[0].printer}|${u}`, open = amsUnitOpen[key] ?? dflt;
     return `<div class="amsunit ${open ? "open" : ""}" data-unit="${esc(key)}">
-      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}${amsSet(us[0].printer)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(trayDot).join("")}</span><span class="chev">›</span></div>
+      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}${amsSet(us[0].printer, us)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(trayDot).join("")}</span><span class="chev">›</span></div>
       <ul>${us.map((t) => amsItem(t, true)).join("")}</ul></div>`;
   }).join("");
 }

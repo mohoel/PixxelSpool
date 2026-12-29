@@ -148,7 +148,7 @@ EXTRA = [
     "PixxelSpool is not allowed to control Tailscale. Run this once on the Pi: sudo tailscale set --operator=$USER",
     "HTTPS is still off in your Tailscale account. At https://login.tailscale.com/admin/dns turn on MagicDNS and click “Enable HTTPS” under “HTTPS Certificates”, then try again.",
     "Print finished, cancelled, paused", "Printer errors", "Not enough filament for the print", "Spool almost empty", "Network backup failed", "Network backup failed: {0}", "Nightly backup failed: {0}", "No backup was made before the update: {0}",
-    "Check the desiccant", "Check the desiccant in the AMS: {0}",
+    "Change the desiccant: {0}",
     "Spool taken out of the AMS (with its storage slot)", "Taken out of the AMS: {0} goes back to slot {1}",
     "Taken out of the AMS: {0} has no storage slot yet",
     "New Bambu Lab spool in the AMS", "New spool in the AMS: {0} in {1}. Add it to storage?",

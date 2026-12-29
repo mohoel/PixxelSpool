@@ -83,7 +83,7 @@ DEFAULTS = {
     "ha_extra": [],           # entities that are off unless switched on here (keys of HA_EXTRA)
     "plugs": {},              # a plug of Home Assistant per printer: {printer id: "switch.…"}
     "meters": {},             # its energy sensor per printer, for the electricity of the prints: {printer id: "sensor.…"}
-    "ams_desiccant": {},      # remind of the desiccant in the AMS of a printer: {"printer id": {"weeks": 4, "at": "2026-12-29" (last checked)}}
+    "ams_desiccant": {},      # remind to change the desiccant in an AMS: {"printer id:unit": {"weeks": 4, "at": "2026-12-29" (last changed)}}
     "ams_meters": {},         # the one of an AMS with a power supply of its own, for drying (amsdry.py): {"printer id:unit": "sensor.…"}
     "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
     "price_hour": None,       # what others pay per print hour, on top of filament and electricity (prices.py). None: not used yet
@@ -1043,7 +1043,7 @@ def save(patch: dict) -> dict:
                                  if re.fullmatch(r"p\d{1,3}:\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"sensor\.[\w.]{1,120}", v)}
         if isinstance(patch.get("ams_desiccant"), dict):
             cur["ams_desiccant"] = {str(k): {"weeks": min(52, max(1, int(v["weeks"]))), "at": str(v["at"])} for k, v in patch["ams_desiccant"].items()
-                                    if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, dict) and str(v.get("weeks")).isdigit() and int(v["weeks"]) and _is_day(v.get("at"))}
+                                    if re.fullmatch(r"p\d{1,3}:\d{1,3}", str(k)) and isinstance(v, dict) and str(v.get("weeks")).isdigit() and int(v["weeks"]) and _is_day(v.get("at"))}
         if "kwh_price" in patch:
             from .brands import InventoryError
             try:
