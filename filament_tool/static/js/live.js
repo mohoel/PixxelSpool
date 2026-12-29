@@ -61,6 +61,7 @@ function connectLive() {
   es.onmessage = async (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "reader") setReader(msg);
+    if (msg.type === "damaged") rescueAsk();
     if (msg.type === "halinks") drawHaLinks(true);
     if (msg.type === "newdevices") pairCard.take(msg.devices);
     if (["scan", "readerror", "weighing", "weighed", "sticker", "autoassign"].includes(msg.type)) pairCard.rest();

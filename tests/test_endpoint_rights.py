@@ -210,6 +210,7 @@ OWNER = """
 /api/reader/test POST
 /api/remote GET POST
 /api/reorg GET
+/api/rescue GET
 /api/reset POST
 /api/search GET
 /api/settings GET PUT

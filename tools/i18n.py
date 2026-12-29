@@ -326,6 +326,7 @@ def py_keys() -> set:
     lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "api" / "pages.py").read_text(encoding="utf-8"), re.S | re.M)
     if lt:                                  # texts of the label page (static/labels.html gets them from there)
         keys |= set(ast.literal_eval(lt.group(1)))
+    keys |= set(ast.literal_eval(re.search(r"^RESCUE_TEXTS = (\[.*?\])\n\n", (ROOT / "rescue.py").read_text(encoding="utf-8"), re.S | re.M).group(1)))      # static/rescue.html
     for f in [*ROOT.glob("*.py"), *ROOT.glob("api/*.py")]:
         for m in pat.finditer(f.read_text(encoding="utf-8")):
             raw = next(g for g in m.groups() if g)

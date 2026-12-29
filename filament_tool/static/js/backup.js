@@ -24,6 +24,18 @@ async function restoreAuto(b) {
   try { await api("api/backups/restore", { method: "POST", body: { name: b.name } }); await afterRestore(); }
   catch (e) { toast(tr(e.message)); }
 }
+// the database is damaged (rescue.py): the newest backup that is whole is offered, once per opened page. Nothing is restored without a yes
+async function rescueAsk() {
+  if (rescueAsk.asked) return; rescueAsk.asked = true;
+  const d = await api("api/rescue").catch(() => null); if (!d?.damaged) { rescueAsk.asked = false; return; }
+  const b = d.backup, why = L("This can happen after a power cut.") + " ";
+  const ok = await ask(`<p class="sub">${esc(why + (b ? L("The newest healthy backup is from {0}. What came after it will be missing.", bkWhen(b.time)) : L("There is no healthy backup on this device. Do you have a backup file you downloaded?")))}</p><p class="sub">${esc(L("The damaged file is kept."))}</p>`,
+    { title: L("The database is damaged"), block: true, ok: b ? L("Restore backup") : L("Choose file …"), cancel: L("Later") });
+  if (!ok) return toast(L("You can restore a backup under Options › System at any time."), null, 8000);
+  if (!b) return $("#bkfile").click();
+  toast(L("Restoring …"), null, 60000);
+  try { await api("api/backups/restore", { method: "POST", body: { name: b.name } }); rescueAsk.asked = false; await afterRestore(); } catch (e) { rescueAsk.asked = false; toast(tr(e.message)); }
+}
 $("#bkrestore").onclick = async () => {
   let list = [];
   try { list = await api("api/backups"); } catch (e) { /* only the file choice then */ }

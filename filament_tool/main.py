@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, layernote, live, logic, notices, planned, settings, timelapse,
+from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, layernote, live, logic, notices, planned, rescue, settings, timelapse,
                vprinter, watcher, wireless_reader)
 from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, layernotes, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
@@ -37,24 +37,38 @@ async def startup() -> None:
         f.unlink(missing_ok=True)
     check3mf.forget_kept()
     settings.take_back()
+    live.loop = asyncio.get_running_loop()
+    host.secure_data_dir()
+    rescue.resume = begin
+    try:
+        if rescue.emptied():
+            rescue.stop("0 bytes, although there are backups")
+            return
+        begin()
+    except sqlite3.DatabaseError as e:
+        if not rescue.is_damage(e):
+            raise
+        rescue.stop(e)
+
+
+def begin() -> None:
+    """The start itself, also after a backup took the place of a damaged database (rescue.py). First all that needs the database."""
+    from . import __version__
+    uncopied = db.before_version(__version__)
+    db.init()
+    settings.note_version(__version__)
+    with db.session() as conn:
+        brands.fill_shop_prices(conn)
+    if uncopied:
+        notices.add("backup", f"noupdatebackup:{__version__}", "No backup was made before the update: {0}", [uncopied], "warn", "opt:backuptool")
     timelapse.start()
     timelapse.on_change = lambda: broadcast({"type": "timelapse"})
     threading.Thread(target=vprinter.start, daemon=True, name="vprinter-start").start()
     if habuttons.wanted():
         habuttons.start()
-    live.loop = asyncio.get_running_loop()
-    host.secure_data_dir()
-    from . import __version__
-    uncopied = db.before_version(__version__)
-    db.init()
-    settings.note_version(__version__)
-    if uncopied:
-        notices.add("backup", f"noupdatebackup:{__version__}", "No backup was made before the update: {0}", [uncopied], "warn", "opt:backuptool")
     if host.HAAPP:
         from . import supervisor
         supervisor.on_start()
-    with db.session() as conn:
-        brands.fill_shop_prices(conn)
     if not MOCK:
         live.reader = ReaderThread(scans.on_tag, scans.on_status, settings.load, quiet_missing=host.HAAPP)
         live.reader.start()
@@ -80,6 +94,7 @@ async def startup() -> None:
         threading.Thread(target=_confirm_update, daemon=True, name="update-guard").start()
     from . import power
     power.check_and_start()
+    rescue.watch()
     threading.Thread(target=archive.settle, daemon=True, name="print-archive").start()
     if not MOCK:
         threading.Thread(target=prints.plates_fix, daemon=True, name="print-plates").start()
@@ -150,6 +165,15 @@ async def disk_error(request: Request, exc: Exception):
     access.api_log.error("Not done %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
     why = db.cannot_write(exc)
     return JSONResponse({"error": why or "Internal Server Error"}, status_code=507 if why else 500)
+
+
+@app.on_error(sqlite3.DatabaseError)        # (those below are kinds of it with an answer of their own)
+async def database_damaged(request: Request, exc: Exception):
+    access.api_log.error("Database error %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
+    if not rescue.is_damage(exc):
+        return JSONResponse({"error": "Internal Server Error"}, status_code=500)
+    rescue.look_soon()
+    return JSONResponse({"error": str(logic.InventoryError("The database is damaged")), "damaged": True}, status_code=500)
 
 
 # two screens (or the AMS and a screen) changing the same thing at once: the database turned the later change down

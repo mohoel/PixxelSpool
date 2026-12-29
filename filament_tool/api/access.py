@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
-from .. import auth, halink, host, logic, push, settings
+from .. import auth, halink, host, logic, push, rescue, settings
 
 
 async def no_stale_cache(request: Request, call_next):
@@ -301,6 +301,6 @@ async def closed_without_password_file(request: Request, call_next):
 
 def install(app) -> None:
     """Every request passes these, from the last one to the first."""
-    for check in (no_stale_cache, log_calls, local_names_only, ha_direct_access, same_origin_only, require_login, closed_without_password_file):
+    for check in (rescue.gate, no_stale_cache, log_calls, local_names_only, ha_direct_access, same_origin_only, require_login, closed_without_password_file):
         app.check(check)
     app.add_middleware(BodyGuard)

@@ -343,6 +343,8 @@ async function api(path, opts = {}) {
     body: opts.body ? JSON.stringify(opts.body) : undefined }).catch(notThere);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
+  if (data.stopped && !rescueAsk.gone) { rescueAsk.gone = true; location.reload(); }      // the server only offers a backup now (rescue.py)
+  else if (data.damaged) rescueAsk();
   if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true, raw: data.error });
   return data;
 }

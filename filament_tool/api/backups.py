@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, brands, creditbook, db, host, insights, jsonfile, live, logic, offsite, planned, printqueue, queries, scales, scanning, settings, stats, zips
+from .. import auth, bambu, brands, creditbook, db, host, insights, jsonfile, live, logic, offsite, planned, printqueue, queries, rescue, scales, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -243,6 +243,12 @@ def backups_list():
     return db.list_backups()
 
 
+@router.get("/api/rescue")
+def rescue_state():
+    """Is the database damaged, and the newest backup that is whole (rescue.py)."""
+    return rescue.state()
+
+
 @router.post("/api/backups/restore")
 def backups_restore(payload: dict = Body()):
     """Restore one of the automatic backups listed above (by its name from the list, nothing else)."""
@@ -350,19 +356,25 @@ _restoring = threading.Lock()        # one after the other: started twice, or on
 
 def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     with _restoring:
-        try:
-            return _put_back(files, remove, pdfs)
-        except sqlite3.DatabaseError as e:      # the one in use, not that of the backup: too damaged even to be copied or written over
-            if type(e) is not sqlite3.DatabaseError and "no such table" not in str(e):
-                raise
-            logging.getLogger("backup").warning("The database replaced by the backup is unreadable and is put aside: %s", e)
-        db.put_aside()
-        try:
-            db.init()
-            return _put_back(files, remove, pdfs, anew=True)
-        except BaseException:
-            db.put_aside(back=True)
+        done = _over_this(files, remove, pdfs)
+    rescue.restored()
+    return done
+
+
+def _over_this(files: dict, remove: tuple, pdfs) -> dict:
+    try:
+        return _put_back(files, remove, pdfs)
+    except sqlite3.DatabaseError as e:      # the one in use, not that of the backup: too damaged even to be copied or written over
+        if type(e) is not sqlite3.DatabaseError and "no such table" not in str(e):
             raise
+        logging.getLogger("backup").warning("The database replaced by the backup is unreadable and is put aside: %s", e)
+    db.put_aside()
+    try:
+        db.init()
+        return _put_back(files, remove, pdfs, anew=True)
+    except BaseException:
+        db.put_aside(back=True)
+        raise
 
 
 def _of_now(read, instead):

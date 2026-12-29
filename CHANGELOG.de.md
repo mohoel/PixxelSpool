@@ -113,6 +113,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Was war los?:** Ein misslungener Druck aus der Warteschlange lässt sich mit einem Tipp wieder einreihen, mit allem, was dafür gewählt war.
 - **Fehldrucke:** Ein Druck, der abgebrochen wurde, bevor etwas gedruckt war, zählt nicht mehr als Fehldruck. Im Verlauf bleibt er.
 - **Medaille „Erste Spaghetti“:** Sie braucht jetzt einen Druck, der wirklich schiefging. Selbst abbrechen reicht nicht.
+- **Beschädigte Datenbank:** Etwa nach einem Stromausfall bietet PixxelSpool jetzt die neueste heile Sicherung mit Datum an, auch wenn es sonst gar nicht mehr starten könnte. Ohne dein Ja wird nichts eingespielt.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

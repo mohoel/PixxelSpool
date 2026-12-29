@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="__LANG__"><head><meta charset="utf-8"><title>__TITLE__ · PixxelSpool</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="static/favicon-32.png">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;var a=localStorage.getItem("accentCss");if(a){var y=document.createElement("style");y.textContent=a;addEventListener("DOMContentLoaded",function(){document.head.append(y);});}}catch(e){}</script>
+<style>
+/* the only page while the database is damaged (rescue.py): it needs nothing of the app itself */
+:root { --ink: #1d1d1b; --quiet: #62615c; --bg: #f6f5f2; --card: #fff; --accent: #1f6feb; --accent-fill: var(--accent); --on-fill: #fff; --bad: #b3261e; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #ecebe7; --quiet: #a9a8a2; --bg: #161615; --card: #22221f; --accent: #4c8dff; --accent-fill: #1f6feb; --bad: #ff8a80; color-scheme: dark; } }
+:root[data-theme="dark"] { --ink: #ecebe7; --quiet: #a9a8a2; --bg: #161615; --card: #22221f; --accent: #4c8dff; --accent-fill: #1f6feb; --bad: #ff8a80; color-scheme: dark; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); -webkit-text-size-adjust: 100%; }
+main { width: 100%; max-width: 440px; padding: 36px 28px 24px; border-radius: 28px; background: var(--card); box-shadow: 0 12px 40px rgb(0 0 0 / .08); text-align: center; }
+main > img { width: 60px; height: 60px; border-radius: 14px; } h1 { margin: 18px 0 8px; font-size: 25px; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+p { margin: 0 0 12px; color: var(--quiet); text-wrap: pretty; } p b { color: var(--ink); font-weight: 600; white-space: nowrap; } .small { margin: 14px 0 0; font-size: 14px; }
+button, input:not([type=file]) { width: 100%; min-height: 50px; border-radius: 25px; font: inherit; } button { border: 0; font-weight: 600; cursor: pointer; background: color-mix(in srgb, var(--ink) 7%, transparent); color: inherit; margin-top: 10px; }
+button.primary { background: var(--accent-fill); color: var(--on-fill); } button:disabled { opacity: .5; cursor: default; }
+input:not([type=file]) { margin-top: 10px; padding: 0 20px; border: 0; color: inherit; background: color-mix(in srgb, var(--ink) 7%, transparent); } :is(button, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#say { margin: 14px 0 0; font-size: 15px; } #say:empty { display: none; } #say.bad { color: var(--bad); }
+</style></head><body><main>
+<img src="static/icon-180.png" alt=""><h1 id="head"></h1><p id="text"></p>
+<form id="pwform" hidden><input id="pw" type="password" autocomplete="current-password"><button class="primary" id="pwok"></button></form>
+<div id="acts"><button class="primary" id="go" hidden></button><button id="file"></button><input type="file" id="pick" hidden></div>
+<p id="say" role="status"></p><p class="small" id="kept"></p>
+</main><script>
+const D = __DATA__, T = (k, ...a) => (D.T[k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]), $ = (s) => document.querySelector(s);
+const b = D.backup; let next = null;
+$("#head").textContent = T("The database is damaged"); $("#kept").textContent = T("The damaged file is kept.");
+$("#text").textContent = T("This can happen after a power cut.") + " ";
+if (b) {
+  const when = document.createElement("b"); when.textContent = new Date(b.time).toLocaleString(D.lang, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const [x, y] = T("The newest healthy backup is from {0}. What came after it will be missing.", "\0").split("\0"); $("#text").append(x, when, y || "");
+} else $("#text").append(T("There is no healthy backup on this device. Do you have a backup file you downloaded?"));
+$("#go").hidden = !b; $("#go").textContent = T("Restore backup"); $("#file").textContent = T("Choose file …"); if (!b) $("#file").className = "primary";
+const say = (t, bad) => { $("#say").textContent = t; $("#say").className = bad ? "bad" : ""; };
+const busy = (on) => document.querySelectorAll("button, input").forEach((x) => (x.disabled = on));
+// asked: the password of PixxelSpool, or that of the backup file
+function askPw(label, ok, then) { $("#pw").value = ""; $("#pw").placeholder = $("#pw").ariaLabel = label; $("#pwok").textContent = ok; $("#pwform").hidden = false; $("#acts").hidden = true; next = then; $("#pw").focus(); }
+$("#pwform").onsubmit = (e) => { e.preventDefault(); next($("#pw").value); };
+async function send(path, opts, again) {
+  busy(true); say(T("Restoring …"));
+  let r, d = {};
+  try { r = await fetch(path, { method: "POST", ...opts }); d = await r.json().catch(() => ({})); } catch (e) { busy(false); return say(T("PixxelSpool is not reachable. Is it running, and is this device in the same network?"), true); }
+  busy(false);
+  if (r.status === 401) { say(T("Please sign in first")); return askPw(T("Password"), T("Sign in"), async (pw) => {
+    const l = await fetch("api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) }).catch(() => null), x = await l?.json().catch(() => ({}));
+    if (!l?.ok) { say(T(x?.error || "PixxelSpool is not reachable. Is it running, and is this device in the same network?"), true); return $("#pw").select(); }
+    done(); again(); }); }
+  if (d.need_password) { say(T(d.error), true); return askPw(T("Password of the backup"), T("Restore backup"), (pw) => again(pw)); }
+  if (!r.ok) { done(); return say(T(d.error || String(r.status)), true); }
+  done(); busy(true); say(T("PixxelSpool is starting …"));
+  for (;;) { await new Promise((f) => setTimeout(f, 1500)); try { if ((await fetch("api/auth", { cache: "no-store" })).ok) return location.reload(); } catch (e) { /* it restarts */ } }
+}
+const done = () => { $("#pwform").hidden = true; $("#acts").hidden = false; };
+const go = () => send("api/backups/restore", { headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: b.name }) }, go);
+$("#go").onclick = go; $("#file").onclick = () => $("#pick").click();
+$("#pick").onchange = () => { const f = $("#pick").files[0]; if (!f) return; $("#pick").value = "";
+  const up = (pw) => send("api/backup/restore", { headers: { "Content-Type": "application/octet-stream", ...(pw ? { "X-Backup-Password": encodeURIComponent(pw) } : {}) }, body: f }, up); up(); };
+</script></body></html>

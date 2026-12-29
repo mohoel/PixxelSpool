@@ -12,7 +12,7 @@ from urllib.parse import quote
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 
-from .. import bundles, db, host, live, logic, push, remote, settings, stickers, updater
+from .. import bundles, db, host, live, logic, push, remote, rescue, settings, stickers, updater
 from ..web import Router
 from . import access
 
@@ -250,6 +250,8 @@ async def events(request: Request):
     async def stream():
         try:
             yield f"data: {json.dumps({'type': 'reader', **live.reader_state})}\n\n"
+            if rescue.found:
+                yield 'data: {"type": "damaged"}\n\n'
             while not await request.is_disconnected() and allowed():
                 try:
                     data = await asyncio.wait_for(q.get(), timeout=15)
