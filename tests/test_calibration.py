@@ -101,6 +101,6 @@ ok("Home Assistant: a calibration ends without \"finish\"", got == [("running", 
 got = seen(CALIBRATION, {"gcode_state": "FAILED"})
 ok("Home Assistant: broken off, no \"failed\"", got[-1][0] not in ("finish", "failed"), got)
 got = seen({**CALIBRATION, "subtask_name": "Benchy", "subtask_id": "5"}, over)
-ok("Home Assistant: a print does", got == [("running", "Benchy"), ("finish", "Benchy")], got)
+ok("Home Assistant: a print does", got == [("prepare", "Benchy"), ("finish", "Benchy")], got)      # it has just begun: test_prepares.py
 
 done()

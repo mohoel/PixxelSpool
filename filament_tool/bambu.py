@@ -876,11 +876,17 @@ def job(state: dict) -> dict:
     }
 
 
+BEGINS = 30      # seconds: no printer lays its first layer that soon
+
+
 def prepares(p: dict) -> bool:
     """The printer says that it prints, but it still measures its bed, heats or cleans the nozzle: it names such a step (stg_cur; 0, 255
-    and -1 are none) before the first layer. Only with a file that counts its layers: without them a step would also be one in the middle."""
-    return (p.get("gcode_state") or "").lower() == "running" and _f(p.get("stg_cur")) not in (None, 0, 255, -1) \
-        and bool(_f(p.get("total_layer_num"))) and not _f(p.get("layer_num")) and not two_d(p) and not calibrates(p)
+    and -1 are none) before the first layer. Only with a file that counts its layers: without them a step would also be one in the middle.
+    In the first seconds of a print it names none yet (H2C and A1: for 10 s), and the layer may be that of the one before."""
+    if (p.get("gcode_state") or "").lower() != "running" or two_d(p) or calibrates(p):
+        return False
+    return time.time() - (p.get("begun_at") or 0) < BEGINS or _f(p.get("stg_cur")) not in (None, 0, 255, -1) \
+        and bool(_f(p.get("total_layer_num"))) and not _f(p.get("layer_num"))
 
 
 def calibrates(p: dict) -> bool:
@@ -2418,6 +2424,10 @@ class BambuThread(threading.Thread):
             if isinstance(pr.get("ams"), dict):
                 self._new = just_in(pr, self._bits and self._bits[0], self._new, self._heard)
                 pr["ams"]["new_slots"] = sorted(self._new)
+            if (pr.get("gcode_state") or "").lower() not in BUSY:
+                pr.pop("begun_at", None)
+            elif self._jstate and self._jstate not in BUSY:
+                pr["begun_at"] = self._heard        # seen from its beginning on: see prepares()
             ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
             if (left := self._calib_left()) is not None:
                 jb["remaining_min"] = left
