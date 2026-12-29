@@ -187,7 +187,7 @@ def job_view(pid: str) -> Optional[dict]:
             spare = None
             if sp and state in ("tight", "short"):
                 r = conn.execute(logic.SPOOL_SELECT + " WHERE s.product_id = ? AND s.id != ? AND s.status = 'stored' "
-                                 "ORDER BY s.in_cabinet DESC, s.id LIMIT 1", (sp["product_id"], sp["id"])).fetchone()
+                                 f"ORDER BY {logic.OPEN_FIRST}, s.in_cabinet DESC, s.id LIMIT 1", (sp["product_id"], sp["id"])).fetchone()
                 spare = dict(r) if r else None
             rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state, "used_g": used_of(slot), "low": tray_low(t),
                          "weighed": bool(sp and sp["status"] != "empty" and sp.get("weighed")),

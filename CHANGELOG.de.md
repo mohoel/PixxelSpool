@@ -123,6 +123,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Vakuumbeutel:** Eine Rolle, die im AMS war, gilt danach nicht mehr als vakuumiert. Trag den Beutel wieder ein, wenn sie zurück in einem ist.
 - **Automatischer Rollenwechsel:** Der Verlauf nennt den Platz, von dem jeder Teil gedruckt wurde.
 - **Kleine Texte:** Plätze, Ersatzrollen ohne Platz, Unzen und bestellte Farben unter deinem Mindestbestand werden richtig benannt.
+- **Geöffnete Rollen zuerst:** Hast du mehrere Rollen einer Farbe, nennt PixxelSpool jetzt immer die schon geöffnete, auch aus der Reserve: als Ersatzrolle beim Drucken, beim Nachrücken nach einer leeren Rolle und beim Planen oder Prüfen einer Datei.
 - **Glocke:** Was erledigt ist, verschwindet von selbst: Mengen nachgetragen, Druck gelöscht, Rolle zurückgelegt oder nachgekauft, Verschleißteil getauscht, nächster Druck der Warteschlange gestartet oder herausgenommen.
 - **3MF prüfen:** Kommen zwei Farben der Datei von derselben Rolle, wird ihr Bedarf jetzt zusammengezählt, bevor dort „im Lager“ steht.
 - **Suche nach Farben und Dateien:** Die Reihenfolge der Wörter ist egal, „schwarz pla“ findet dasselbe wie „PLA Basic Schwarz“.

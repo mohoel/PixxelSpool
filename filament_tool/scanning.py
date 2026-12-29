@@ -75,7 +75,7 @@ def proposal(conn: sqlite3.Connection, product_id: int, line: str) -> dict:
     older = None        # a stored spool of this color waits in a reserve: that one should get the slot first
     if in_cab and not swap:
         r = conn.execute("SELECT s.slot_id FROM spools s JOIN slots sl ON sl.id = s.slot_id WHERE s.product_id = ? AND s.in_cabinet = 0 "
-                         "AND s.status = 'stored' AND sl.kind = 'overflow' ORDER BY s.id LIMIT 1", (product_id,)).fetchone()
+                         f"AND s.status = 'stored' AND sl.kind = 'overflow' ORDER BY {logic.OPEN_FIRST}, s.id LIMIT 1", (product_id,)).fetchone()
         older = r["slot_id"] if r else None
     return {"slot_id": slot, "in_cabinet": in_cab, "reserve_id": spare, "swap": swap, "older": older,
             "full": not in_cab and shelves.cabinet_spool(conn, product_id) is None,

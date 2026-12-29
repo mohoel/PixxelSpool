@@ -114,7 +114,7 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
                 pass
     if freed:
         r = conn.execute(SPOOL_SELECT + " WHERE s.product_id = ? AND s.in_cabinet = 0 "
-                         "AND s.status = 'stored' ORDER BY s.is_refill, s.id LIMIT 1",
+                         f"AND s.status = 'stored' ORDER BY {logic.OPEN_FIRST}, s.is_refill, s.id LIMIT 1",
                          (s["product_id"],)).fetchone()
         successor = logic.row(r)
     return {"spool": logic.get_spool(conn, spool_id), "freed_slot": freed, "successor": successor}

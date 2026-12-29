@@ -79,7 +79,7 @@ function drawImgPick() {
   // one line per point with its closest filament; the chosen one (the last set) is open with all its matches: the list
   // stays short with many points. The picked color lies beside each filament, so that the difference shows
   const pair = (hx, p) => `<span class="imgpair" aria-hidden="true"><i style="background:${hx}"></i>${sw(p)}</span>`;
-  const place = (p) => { const sps = spoolsOf(p.id), sp = sps.find((s) => s.in_cabinet) || sps[0];
+  const place = (p) => { const sps = spoolsOf(p.id), sp = nextOf(sps);
     return { sp, txt: sp ? L("in storage: <b>{0}</b>", esc(amsWhere(sp) || sp.slot_id || "–")) + refillHtml(refillInfo(sps)) : esc(L("not in storage")) }; };
   setHtml($("#imgpoints"), imgPts.map((pt, i) => {
     const hx = "#" + pt.rgb.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase(), on = i === imgSel;

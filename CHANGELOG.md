@@ -123,6 +123,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Vacuum bag:** a spool that was in the AMS no longer counts as vacuum-sealed afterwards. Enter the bag again once it is back in one.
 - **Automatic spool change:** the history names the slot each part was printed from.
 - **Small texts:** slots, spare spools without a slot, ounces and ordered colors below your minimum stock are named correctly.
+- **Opened spools first:** with several spools of a color, PixxelSpool now always names the one that is open already, also from the reserve: as the spare during a print, when a spool is empty and the next one moves up, and when you plan a project or check a file.
 - **Bell:** what is done disappears by itself: amounts entered, a print deleted, a spool put back or restocked, a worn part replaced, the next print of the queue started or taken out.
 - **Check a 3MF:** two colors of the file from one spool are now added up before it says “in storage”.
 - **Searching for a color or file:** the order of the words no longer matters, “black pla” finds the same as “PLA Basic Black”.

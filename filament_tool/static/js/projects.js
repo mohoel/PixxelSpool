@@ -1,6 +1,8 @@
 // Planning a project
 // ------------------------------------------------------------ project planner
 let project = []; try { project = JSON.parse(pref("project", "[]")); } catch (e) {}
+// the spool of a color to take: the one in the AMS, else one that is open already before a new one (as logic.OPEN_FIRST), else from its slot
+const nextOf = (sps) => sps.find((s) => s.ams_slot) || sps.find((s) => s.opened_at && s.remain_pct !== 0) || sps.find((s) => s.in_cabinet) || sps[0];
 function spoolsOf(pid) { return allSpools().filter((s) => s.product_id === pid); }
 // #167: Bambu lines that do not suit the printer (3MF: the printer and nozzles of the file; project: the connected printers)
 const fitCache = new Map();
@@ -72,7 +74,7 @@ function drawProject() {
   drawPrintBtns();
   // as Jobs › Prints: the figures on top, below a card per color, first what is in storage
   const card = (p) => {
-    const sps = spoolsOf(p.id), main = sps.find((s) => s.ams_slot) || sps.find((s) => s.in_cabinet) || sps[0];
+    const sps = spoolsOf(p.id), main = nextOf(sps);
     const where = !main ? esc(p.bambu_no || L("missing")) :
       main.ams_slot ? `<b>${esc(amsWhere(main))}</b>` : `<b>${esc(main.slot_id ?? "–")}</b>${main.in_cabinet ? "" : " (" + L("reserve") + ")"}`;
     const more = sps.length > 1 ? " · " + T("spools", sps.length) : "";

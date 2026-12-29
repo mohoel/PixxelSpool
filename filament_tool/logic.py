@@ -8,6 +8,9 @@ from typing import Optional
 
 from . import db
 
+# which of several spools of a color is used next: one that is open already (with something on it) before a new one, wherever it lies
+OPEN_FIRST = "(s.opened_at IS NOT NULL AND COALESCE(s.remain_pct, 1) > 0) DESC"
+
 SPOOL_SELECT = """
 SELECT s.*, p.color_name, p.name_en, p.name_de, p.colors, p.kind, p.bambu_no, p.hex, p.swatch, p.look AS look_p, l.look AS look_l, l.count_empty,
        p.line_id, l.name AS line, l.brand, l.spool_g, l.net_g, l.price AS line_price, l.shop_url,

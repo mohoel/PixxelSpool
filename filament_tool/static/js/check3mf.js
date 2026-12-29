@@ -83,11 +83,11 @@ function drawTmf() {
     const ri = refillInfo(own), ok = own.length && (have >= (needOf[colorOf(f)] ?? need) * 1.1 || unknown) && !ri.blocked;
     if (ok) inStock++;
     const status = !own.length ? `<span class="bad">${L("not in storage")}</span>` : ri.blocked ? `<span class="warnc">${inIcon("alert")} ${ri.text}</span>` : ok ? `<span class="okc">✓ ${L("in storage")}</span>` : `<span class="warnc">${inIcon("alert")} ${L("may not be enough")}</span>`;
-    const sp0 = own.find((sp) => sp.ams_slot) || own[0];
+    const sp0 = nextOf(own);
     const where = sp0 ? ` · <span class="tmfwhere" data-spool="${sp0.id}">${esc(amsWhere(sp0) || sp0.slot_id || "–")}${gramsLeft(sp0) != null ? ` (~${fmtW(gramsLeft(sp0))})` : ""}</span>${own.length > 1 ? ` <span class="sub">+${own.length - 1}</span>` : ""}` : "";
     const orig = m.exact || m.near?.p;
     const opts = tmfOptions(f, m).filter((o) => o.p !== pick);
-    const chip = ({ p, d }) => { const sp = spoolsOf(p.id).find((s) => s.ams_slot) || spoolsOf(p.id)[0];
+    const chip = ({ p, d }) => { const sp = nextOf(spoolsOf(p.id));
       return `<button type="button" class="altchip" data-tpick="${f.idx}" data-pid="${p.id}" title="${esc(dEText(d))}">${sw(p)} ${orig && p.line !== orig.line ? esc(p.line) + " " : ""}${esc(cname(p))} · ${esc(amsWhere(sp) || sp.slot_id || "–")}</button>`; };
     let alt = "";
     if (pick) alt = `<div class="tmfalt"><span class="sub">${L("Prints with:")}</span> <span class="altchip on">${sw(pick)} ${esc(pick.line)} ${esc(cname(pick))}</span>
