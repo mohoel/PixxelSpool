@@ -275,7 +275,6 @@
  "Assign spool": "Attribuer une bobine",
  "Assign another spool": "Attribuer une autre bobine",
  "Nothing is assigned to this holder": "Rien n’est attribué à ce support",
- "Its filament is still in the nozzle. Unload it first.": "Son filament est encore dans la buse. Décharge-le d’abord.",
  "Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.": "Attribuée à <b>{0}</b>. Quand l’emplacement sera de nouveau vide, PixxelSpool te rappellera de la remettre sur <b>{1}</b>.",
  "Assigned to the wrong AMS slot? This undoes it.": "Attribuée au mauvais emplacement AMS ? Ceci l’annule.",
  "Assignment undone.": "Attribution annulée.",

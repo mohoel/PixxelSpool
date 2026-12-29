@@ -588,7 +588,7 @@ def just_in(p: dict, had, new: dict, now: float) -> dict:
     if feeding(p) or str(p.get("gcode_state") or "").lower() in BUSY:
         return {}
     bits = (p.get("ams") or {}).get("tray_exist_bits")
-    out = {g: at for g, at in new.items() if _bit(bits, g) and now - at < NEW_FOR}
+    out = {g: at for g, at in new.items() if _bit(bits, g) and 0 <= now - at < NEW_FOR}      # (a clock set back ends it)
     if had not in (None, ""):
         out.update({g: now for g in range(16) if _bit(bits, g) and not _bit(had, g)})
     return out
@@ -885,7 +885,7 @@ def prepares(p: dict) -> bool:
     In the first seconds of a print it names none yet (H2C and A1: for 10 s), and the layer may be that of the one before."""
     if (p.get("gcode_state") or "").lower() != "running" or two_d(p) or calibrates(p):
         return False
-    return time.time() - (p.get("begun_at") or 0) < BEGINS or _f(p.get("stg_cur")) not in (None, 0, 255, -1) \
+    return 0 <= time.time() - (p.get("begun_at") or 0) < BEGINS or _f(p.get("stg_cur")) not in (None, 0, 255, -1) \
         and bool(_f(p.get("total_layer_num"))) and not _f(p.get("layer_num"))
 
 

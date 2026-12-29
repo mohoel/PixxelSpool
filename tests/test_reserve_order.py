@@ -18,10 +18,17 @@ def lie(slot=None):
         return [s["id"] for s in next(x for x in queries.overview(conn)["slots"] if x["id"] == (slot or shelf[0]))["spools"]]
 
 
+def by_hand():
+    with db.session() as conn:
+        return {s["id"] for s in queries.overview(conn)["slots"] if s.get("ordered")}
+
+
 put = lambda slot, order: c.post("/api/reserve/order", json={"slot": slot, "ids": order}).status_code
 before = lie()
+ok("no order of one's own yet", not by_hand(), by_hand())
 want = [before[2], before[0], before[3], before[1]]
 ok("in the order put by hand", put(shelf[0], want) == 200 and lie() == want, (before, want, lie()))
+ok("the storage is told which reserve is in one", by_hand() == {shelf[0]}, by_hand())
 with db.session(write=True) as conn:
     conn.execute("UPDATE spools SET slot_id = ? WHERE id = ?", (shelf[0], ids[4]))
 ok("one that comes later goes last", lie() == want + [ids[4]], lie())

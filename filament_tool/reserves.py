@@ -233,4 +233,6 @@ def in_order(conn: sqlite3.Connection, slots: list) -> None:
     pos = {(r["spool_id"], r["cabinet"], r["row"]): r["pos"] for r in conn.execute("SELECT * FROM reserve_order")}
     for sl in slots if pos else ():
         if sl["kind"] == "overflow":
-            sl["spools"].sort(key=lambda s: pos.get((s["id"], sl["cabinet"], sl["row"]), 1 << 30))
+            at = lambda s: pos.get((s["id"], sl["cabinet"], sl["row"]), 1 << 30)
+            sl["spools"].sort(key=at)
+            sl["ordered"] = any(at(s) < 1 << 30 for s in sl["spools"])

@@ -286,8 +286,9 @@ const ctl = (pid, action, body = {}) => api("api/printer/ctl", { method: "POST",
 async function amsSlotMenu(b) {
   const t = (overview?.ams || []).find((x) => x.entity === b.dataset.slotctl && x.printer === b.dataset.printer); if (!t) return;
   const pr = (printerData?.printers || []).find((p) => p.id === t.printer), lan = lanCtl(t.printer), busy = PACTIVE.includes(pr?.state) || !lan, ext = isExt(t), ams = !ext && !busy;
-  // no sensor at the holder: that the spool is gone, or another one hangs there, has to be said (a PixxelScale there notices it)
-  const byHand = ext && t.spool && !t.scale && !t.loaded && !PACTIVE.includes(pr?.state);
+  // no sensor at the holder: that the spool is gone, or another one hangs there, has to be said (a PixxelScale there notices it).
+  // Its filament is unloaded first where PixxelSpool can do that
+  const byHand = ext && t.spool && !t.scale && (!t.loaded || !lan) && !PACTIVE.includes(pr?.state);
   // with a Filament Track Switch the printer asks which nozzle to feed
   const load = busy || t.loaded ? [] : pr?.switch ? [["Nozzle L", 1], ["Nozzle R", 0]].map(([n, x]) => ({ label: L("Load into {0}", tr(n)), value: `load:${x}` }))
     : [{ label: L("Load"), value: "load" }];

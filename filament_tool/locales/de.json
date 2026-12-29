@@ -275,7 +275,6 @@
  "Assign spool": "Rolle zuordnen",
  "Assign another spool": "Andere Rolle zuordnen",
  "Nothing is assigned to this holder": "Diesem Halter ist nichts zugeordnet",
- "Its filament is still in the nozzle. Unload it first.": "Ihr Filament steckt noch in der Düse. Entlade es zuerst.",
  "Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.": "Zugeordnet zu <b>{0}</b>. Ist der AMS-Platz wieder leer, erinnert dich PixxelSpool ans Zurücklegen auf <b>{1}</b>.",
  "Assigned to the wrong AMS slot? This undoes it.": "Falschem AMS-Platz zugeordnet? Das macht es rückgängig.",
  "Assignment undone.": "Zuordnung rückgängig gemacht.",

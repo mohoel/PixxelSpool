@@ -71,6 +71,8 @@ const sortOrdered = () => SORT.target || !SORT.was ? [] : overview.slots.filter(
   const was = SORT.was.get(sl.id) || [], ids = sl.spools.map((s) => s.id);
   return ids.filter((x) => was.includes(x)).join() !== was.filter((x) => ids.includes(x)).join() || SORT.ops.some((o) => o.put !== undefined && o.slot === sl.id && ids.includes(o.id) && !was.includes(o.id));
 });
+// their order is saved, and that of a reserve put in order before when a spool came into it: it stays where it is shown
+const sortRows = () => { const o = sortOrdered(); return SORT.target || !SORT.was ? [] : overview.slots.filter((sl) => o.includes(sl) || sl.ordered && sl.spools.some((s) => !(SORT.was.get(sl.id) || []).includes(s.id))); };
 const sortDirty = () => sortMoved().length + sortOrdered().length;
 function sortSummary() {        // "2 spools swapped, 1 spool moved"
   const m = sortMoved(), sw = m.filter((a) => m.some((b) => b.from === a.slot && b.slot === a.from)).length, mv = m.length - sw;
@@ -266,7 +268,7 @@ function drawSortBar() {
 }
 async function sortEnd(apply) {
   if (SORT.batch) { SORT.batch = null; manyForget(); toast(L("The new spools wait in the reserve. Arrange › Reorder puts them in their slots.")); }
-  const ops = sortMoved().length ? SORT.ops : [], n = sortDirty(), said = sortSummary(), rows = sortOrdered().map((sl) => [sl.id, sl.spools.map((s) => s.id)]), home = !apply && n && !SORT.target ? glide([...sortMoved().map((x) => x.id), ...rows.flatMap((r) => r[1])]) : null; SORT.on = false; SORT.ops = []; SORT.target = null;
+  const ops = sortMoved().length ? SORT.ops : [], n = sortDirty(), said = sortSummary(), rows = sortRows().map((sl) => [sl.id, sl.spools.map((s) => s.id)]), home = !apply && n && !SORT.target ? glide([...sortMoved().map((x) => x.id), ...rows.flatMap((r) => r[1])]) : null; SORT.on = false; SORT.ops = []; SORT.target = null;
   SORT.how = null; SORT.pin = {}; SORT.hold = []; SORT.sel = null; SORT.before = false; SORT.step1 = false;
   if (apply && (ops.length || rows.length)) {
     // the grid already shows the new order: it stays as it is while the changes are saved one by one, else the

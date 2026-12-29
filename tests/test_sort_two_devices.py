@@ -27,6 +27,8 @@ plan(move(1, "S1", "S3")); out.taken = fresh({ 1: "S1", 2: "S3" });
 plan(move(1, "S1", "R")); out.reserve = fresh({ 1: "S1", 2: "R" });
 plan(); out.foreign = fresh({ 1: "S3", 2: "S2" });
 plan(move(3, "S3", "R"), move(1, "R", "S1")); out.pair = fresh({ 1: "R", 3: "S2" });
+var rows = (ordered) => { plan({ kind: "swap", id: 5, other: 2, slot: "S2", from: "R" }); fresh({ ...here, 4: "R", 5: "R", 6: "R" }); overview.slots[3].ordered = ordered; return sortRows().map((s) => s.spools.map((x) => x.id).join("+")).join(); };
+out.inOrder = rows(true); out.asEver = rows(undefined) || "nothing";
 SORT.target = {}; plan(); fresh(here);
 out.end = "yes";
 """
@@ -54,7 +56,8 @@ if run:
             ("the free slot was taken: the move is dropped", "taken", "S1:1 S2: S3:2 R: | 0 0 1"),
             ("the reserve takes several: the move stays", "reserve", "S1: S2: S3: R:1+2 | 1 1 0"),
             ("moved on another device only: that is no change of this one", "foreign", "S1: S2:2 S3:1 R: | 0 0 0"),
-            ("two steps that belong together: not half of them", "pair", "S1: S2:3 S3: R:1 | 0 0 2"), ("the suggested order is left alone", "target", "yes")):
+            ("two steps that belong together: not half of them", "pair", "S1: S2:3 S3: R:1 | 0 0 2"), ("swapped into a reserve put in order: it keeps the place shown", "inOrder", "4+2+6"),
+            ("into one in no order of its own: sorted as ever", "asEver", "nothing"), ("the suggested order is left alone", "target", "yes")):
         ok(name, got.get(key) == want or key == "pair" and (got.get(key) or "").startswith(want[:-2]), got.get(key))
 
 # the server: the same question once more when it is applied

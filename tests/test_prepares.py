@@ -41,6 +41,8 @@ for k in ({"gcode_state": "RUNNING"}, {"stg_cur": 2, "layer_num": 0}, {"stg_cur"
         t.raw["print"]["begun_at"] -= 60
     t.raw["print"].update(k); t._changed(); seen.append(told()["state"])
 ok("never prints first and prepares then", seen == ["prepare", "prepare", "running"], seen)
+t.raw["print"].update(begun_at=time.time() + 86400, layer_num=5)
+ok("the clock was set back since: it prints", not bambu.prepares(t.raw["print"]))
 t.raw["print"].update(gcode_state="FINISH"); t._changed()
 ok("over: nothing of it stays", "begun_at" not in t.raw["print"])
 done()
