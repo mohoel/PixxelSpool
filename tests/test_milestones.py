@@ -178,6 +178,14 @@ add("2026-11-19 12:01:01", printer="A1")
 ok("two printers on a day", has("double") and has("twin") is None)
 add("2026-11-19 12:01:59")
 ok("in the same minute", count()["twin"]["v"] == {"time": "12:01"}, count()["twin"])
+clear()
+has_names, milestones.bambu.printers = milestones.bambu.printers, lambda: [{"id": "p1", "name": "Workshop"}]
+add("2026-11-19 12:00:10", printer="P1S")
+add("2026-11-19 18:00:00", printer="Workshop")
+ok("one printer that got another name in between", has("double") is None, has("double"))
+add("2026-11-19 19:00:00", printer="P1S")
+ok("both went on: they are two", has("double") == "2026-11-19 18:00:00", has("double"))
+milestones.bambu.printers = has_names
 
 # --- spools
 clear()
@@ -188,6 +196,13 @@ add("2026-06-20 10:00:00", detail=[{"spool_id": a, "grams": 5}])
 ok("170 days asleep", has("dorn") is None, has("dorn"))
 add("2026-12-20 10:00:00", detail=[{"spool_id": a, "grams": 5}])
 ok("half a year", count()["dorn"]["v"] == {"days": 183}, count()["dorn"])
+clear()
+a = new_spool(fam["red"])
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET created_at = '2026-01-01 10:00:00' WHERE id = ?", (a,))
+add("2026-12-19 10:00:00", state="failed", detail=[{"spool_id": a, "grams": 5}])
+add("2026-12-20 10:00:00", detail=[{"spool_id": a, "grams": 5}])
+ok("a failed print woke it the day before", has("dorn") is None, count().get("dorn"))
 ids = [new_spool(fam["red"]) for _ in range(10)]
 with db.session(write=True) as conn:
     conn.executemany("UPDATE spools SET created_at = '2026-01-10 10:00:00' WHERE id = ?", [(i,) for i in ids])

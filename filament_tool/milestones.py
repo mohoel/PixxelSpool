@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import clock_back, db, lengths, misprints, notices, spareparts
+from . import bambu, clock_back, db, lengths, misprints, notices, spareparts
 
 log = logging.getLogger(__name__)
 
@@ -152,6 +152,12 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
         far(mid, way)
 
     # ---- the prints, one after the other
+    # a print keeps the name its printer had: one that is gone now and ended before the other began may be the same printer, renamed
+    names = {p["name"] for p in bambu.printers()}
+    lived = {r["printer"]: (str(r["a"]), str(r["b"])) for r in conn.execute("SELECT printer, MIN(ts) AS a, MAX(ts) AS b FROM prints WHERE printer IS NOT NULL GROUP BY printer")}
+
+    def renamed(old: str, new: str) -> bool:
+        return bool(names) and old not in names and lived[old][1] <= lived[new][0]
     colors, product = _colors(conn), dict(conn.execute("SELECT id, product_id FROM spools").fetchall())
     used_last = {r["id"]: str(r["created_at"]) for r in conn.execute("SELECT id, created_at FROM spools")}
     good = row = best_row = nights = most_day = longest = heaviest = most_colors = 0
@@ -163,6 +169,14 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
             continue
         ts, day, first = str(r["ts"]), d.date(), first or d
         key = f"{r['archive']}:{r['plate']}" if r["archive"] else str(r["name"] or "").strip().lower()
+        try:
+            detail = [x for x in json.loads(r["detail"] or "[]") if isinstance(x, dict) and (x.get("grams") or 0) > 0]
+        except (ValueError, TypeError):
+            detail = []
+        rested = 0          # days its longest untouched spool lay there, a failed print wakes it as well
+        for sid in {x.get("spool_id") for x in detail} & used_last.keys():
+            was = _when(used_last[sid])
+            rested, used_last[sid] = max(rested, (d - was).days if was else 0), max(ts, used_last[sid])
         if misprints.bad(r):
             row = 0
             got("spag", ts)
@@ -207,10 +221,10 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
             if a <= day <= b:
                 got(f"{kind}-{d.year}", ts)
         if r["printer"]:
-            printers[day].add(r["printer"])
-            if len(printers[day]) == 2:
+            if any(not renamed(o, r["printer"]) for o in printers[day] - {r["printer"]}):
                 got("double", ts)
-            if minute.setdefault(ts[:16], r["printer"]) != r["printer"]:
+            printers[day].add(r["printer"])
+            if (o := minute.setdefault(ts[:16], r["printer"])) != r["printer"] and not renamed(o, r["printer"]):
                 got("twin", ts, time=ts[11:16])
         if key:
             files[key] += 1
@@ -228,12 +242,14 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
                 got("h12", ts)
             if round(mins) == 42:
                 got("h42", ts)
-            began = datetime.fromtimestamp(d.timestamp() - mins * 60)
-            if began.astimezone().utcoffset() != d.astimezone().utcoffset():
+            start = datetime.fromtimestamp(d.timestamp() - mins * 60)
+            if start.astimezone().utcoffset() != d.astimezone().utcoffset():
                 got("zeit", ts)
-            if began.year != d.year:
-                got("silv", ts, years=[began.year, d.year])
+            if start.year != d.year:
+                got("silv", ts, years=[start.year, d.year])
         # ---- its filament
+        if rested >= SLEEP_DAYS:
+            got("dorn", ts, days=rested)
         g = float(r["grams"] or 0)
         if g > 0:
             heaviest = max(heaviest, g)
@@ -243,10 +259,6 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
                 got("light", ts, g=round(g, 1) or .1)
             if same := _same_digits(g):
                 got("schnaps", ts, g=float(same))
-        try:
-            detail = [x for x in json.loads(r["detail"] or "[]") if isinstance(x, dict) and (x.get("grams") or 0) > 0]
-        except (ValueError, TypeError):
-            detail = []
         mine = {x.get("slot") or n: product.get(x.get("spool_id")) or x.get("product_id") for n, x in enumerate(detail)}
         most_colors = max(most_colors, len(set(mine.values()) - {None}))
         if len(set(mine.values()) - {None}) >= GOALS["four"]:
@@ -258,16 +270,11 @@ def count(conn: sqlite3.Connection, today: Optional[datetime] = None) -> dict:
         if len(families) == len(RAINBOW):
             got("rain", ts)
         for x in detail:
-            p, sid = product.get(x.get("spool_id")) or x.get("product_id"), x.get("spool_id")
+            p = product.get(x.get("spool_id")) or x.get("product_id")
             if p:
                 per_color[p] += x["grams"]
                 if per_color[p] >= GOALS["kg"]:
                     got("kg", ts, **colors.get(p, {}))
-            was = _when(used_last.get(sid))
-            if was and (d - was).days >= SLEEP_DAYS:
-                got("dorn", ts, days=(d - was).days)
-            if sid in used_last:
-                used_last[sid] = max(ts, used_last[sid])
     top = max(per_color, key=per_color.get, default=None)
     far("p100", good), far("row", best_row), far("week", best_run), far("belt", most_day, day=record_day), far("night", nights), far("h12", longest)
     far("heavy", heaviest), far("four", most_colors), far("fav", max(files.values(), default=0)), far("kg", per_color[top] if top else 0, **(colors.get(top) or {}))
