@@ -10,3 +10,6 @@
 .loadqueue.loaddlg .ldback { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 6px 0; border-radius: 0; text-align: left; font-size: 15.5px; } .loadqueue.loaddlg .ldback:disabled { opacity: 1; cursor: default; } .loadqueue.loaddlg .ldback + .ldback { border-top: .5px solid var(--srhair); }
 .ldcheck { width: 24px; height: 24px; flex: none; box-sizing: border-box; border: 1.5px solid var(--quiet); border-radius: 50%; display: grid; place-items: center; transition: background .2s, border-color .2s; } .ldcheck svg { width: 14px; height: 14px; fill: none; stroke: var(--on-state, #fff); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; } .ldback.on .ldcheck { background: var(--good); border-color: var(--good); } .ldback.on .ldcheck svg { opacity: 1; }
 @media (max-width: 370px) { .loadqueue .ldway { margin-inline: -10px; gap: 6px; font-size: 14px; } .loadqueue .ldway span { padding: 7px 9px; } }
+/* the bars of Safari take the color of the layer: as light as the picture above it */
+:root[data-theme="light"] .dlgwrap.loadwrap:has(> .loadqueue) { background: #f4f5f8; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .dlgwrap.loadwrap:has(> .loadqueue) { background: #f4f5f8; } }
