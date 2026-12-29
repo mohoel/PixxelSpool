@@ -26,6 +26,7 @@ def function(file, name):
 
 ams = (JS / "ams.js").read_text(encoding="utf-8")
 play = ams[ams.index("  let ac = null, open = true;"):ams.index("  img.onload = () => img.parentElement")]
+then = re.search(r"then: \(f\) => \{.*?\}(?=, close:)", (JS / "dialogs.js").read_text(encoding="utf-8")).group(0)
 CODE = """
 var out = {}, told = 0, box = "", waits = [];
 var L = (t) => t, Lp = (n) => n + " spools", tr = (t) => t, T = (t) => t, esc = (t) => t, cname = (p) => p.name, dateShort = () => "", todayIso = () => "", navigator = {};
@@ -67,6 +68,11 @@ var rest = async () => { for (let i = 0; i < 20; i++) await null; };
     const sw = [{ checked: true }, { checked: true }]; document = { querySelectorAll: () => sw };
     api = () => Promise.reject(new Error("no")); await saveVp({ on: true }); out.vprinter = sw.map((s) => s.checked).join();
   }
+  // a window with two that wait for its end (it and the example around it): each one is told
+  {
+    let after; const told2 = [], w = { %(then)s };
+    w.then((v) => told2.push("window " + v)); w.then((v) => told2.push("example " + v)); after(1); out.ends = told2.join();
+  }
   // an upload that failed: nothing is on its way any more, so that its x takes the row away instead of stopping it
   await qupRun(); out.failed = queueUps[0].step + " " + queueUps[0].stop;
   // the picture is replaced: the old stream ends and must not start it once more
@@ -84,7 +90,7 @@ mute = re.search(r"^  let muting = .*?^  \}\)\);$", (JS / "clock.js").read_text(
 every = [m for ms in LIMITS.values() for m in ms]
 climate = (JS / "climate.js").read_text(encoding="utf-8")
 into = re.search(r"^let intoTurn = .*?\)\)\);$", (JS / "looks.js").read_text(encoding="utf-8"), re.M | re.S)
-code = CODE % {"into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
+code = CODE % {"then": then, "into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
                "mute": mute.group(0) if mute else "const mute = (s) => save({ mute: [...cfg.mute, s.dataset.snd] });", "first": re.search(r"let lastClimWarn = (.*?);", climate).group(1), "materials": json.dumps(every), "play": play.replace("encodeURIComponent(p.id)", "1"),
                "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun"), ("printersettings.js", "saveVp")))}
 want = [n for n, ms in LIMITS.items() for _ in ms]
@@ -115,6 +121,7 @@ if run:
                              ("a failed upload can be removed", "failed", "fail null"),
                              ("two sounds of the clock turned off quickly: both are saved", "muted", "scan,back"),
                              ("the virtual printer was not switched on: its switches go back", "vprinter", "false,false"),
+                             ("a window of an example ends: it tidies up itself, and the example too", "ends", "window 1,example 1"),
                              ("two sensors chosen quickly: both are saved", "sensors", '{"temp":"sensor.a","hum":"sensor.b"}')):
         ok(name, got.get(key) == value, got or r.stderr)
 

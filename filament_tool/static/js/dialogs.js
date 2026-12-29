@@ -168,7 +168,7 @@ function winOpen(wrap, box, o = {}) {
 // every button with data-ox (WINX: the ×; in ask data-dc) close it.
 // o as for winOpen, and: layer: another class for the layer, x: with the ×, name: what it is called when no heading says
 // it, none: what it resolves when closed without an answer. keep() true: a tap beside it does not close it.
-// then(f): f(value) when it closes; gone: once it has faded out; close(value, true): without fading
+// then(f): f(value) when it closes, each one that asked, in turn; gone: once it has faded out; close(value, true): without fading
 const WINX = () => `<button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>`;
 // On the phone a window is a sheet from the bottom (css/sheets.css). In the middle stays what only asks: a warning, two or three
 // answers, or a few lines with nothing to set
@@ -185,7 +185,7 @@ function winFrame(cls, html, o = {}) {
   requestAnimationFrame(() => wrap._gone || wrap.classList.add("in"));
   let after, t;
   const end = () => { clearTimeout(t); if (wrap.isConnected) { w.gone?.(); wrap.remove(); } };
-  const w = wrap._win = { wrap, sig, at: performance.now(), box: wrap.firstElementChild, then: (f) => { after = f; }, close: (v = o.none ?? null, now = false) => {
+  const w = wrap._win = { wrap, sig, at: performance.now(), box: wrap.firstElementChild, then: (f) => { const was = after; after = was ? (v) => { was(v); f(v); } : f; }, close: (v = o.none ?? null, now = false) => {
     if (!wrap._gone) { release(); wrap.classList.remove("in"); t = setTimeout(end, wrap.matches(".lowwrap") && innerWidth <= 700 && !CALM.matches ? 300 : 180); after?.(v); }
     if (now) end();
   } };
