@@ -36,4 +36,14 @@ run("UPDATE spools SET slot_id = ?, in_cabinet = 1, ams_slot = NULL WHERE id = ?
 ok("on its slot: a normal slot again", set(slots()) == {s1}, slots())
 order()
 ok("the other one is no longer on order and never came: free again", not slots(), slots())
+# kept with 1.5.0, which did not note when: a spool from long ago is not the one the slot waits for
+run("UPDATE spools SET slot_id = NULL, in_cabinet = 0, ams_slot = 'AMS 1 · Slot 1' WHERE id = ?", i)
+with db.session(write=True) as conn:
+    shelves.keep_ordered(conn, {s2: A})
+    conn.execute("DELETE FROM slot_keep_from")
+db.init()
+order(A)
+ok("from 1.5.0: kept as long as it is on order", set(slots()) == {s2}, slots())
+order()
+ok("and free once it is not", not slots(), slots())
 done()

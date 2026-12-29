@@ -1145,6 +1145,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     # the number of a deleted spool goes to the next one: that one is newer than the kept slots all the same (shelves.waits_for_slot)
     conn.execute("CREATE TRIGGER IF NOT EXISTS keep_from AFTER DELETE ON spools WHEN OLD.id <= (SELECT MAX(spool_id) FROM slot_keep_from) "
                  "BEGIN UPDATE slot_keep_from SET spool_id = MIN(spool_id, (SELECT COALESCE(MAX(id), 0) FROM spools)); END")
+    # slots kept free before 1.5.1, which did not note when: only spools from now on count as the ones they wait for
+    conn.execute("INSERT INTO slot_keep_from SELECT COALESCE((SELECT MAX(id) FROM spools), 0) "
+                 "WHERE EXISTS (SELECT 1 FROM slot_keep) AND NOT EXISTS (SELECT 1 FROM slot_keep_from)")
     # a deleted spool takes its messages along: its number goes to a new spool, which would never be told to run low,
     # and the bell would open that one
     conn.execute("CREATE TRIGGER IF NOT EXISTS spool_gone AFTER DELETE ON spools "
