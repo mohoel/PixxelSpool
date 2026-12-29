@@ -52,7 +52,13 @@
 .reprint .rpfils.rpfils > .qefil.qefil:not(:has(.rpto)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 14px; padding-block: 9px; } .reprint .rpfils .qefil:not(:has(.rpto)) > dd { display: contents; }
 .qefil:not(:has(.rpto)) .qeat { grid-area: 2 / 1; padding-left: 26px; } .qefil:not(:has(.rpto)) button.small { grid-area: 1 / 2 / 3; align-self: center; }
 .qeat { min-width: 0; font-size: 14px; color: var(--quiet); } .qefil button.small { flex: none; margin: 0; }
-@media (min-width: 701px) and (max-height: 480px) { .dlg.askdlg.reprintdlg.qedlg { width: min(780px, 96vw); } .dlg.dlg.askdlg.qedlg > .actions { display: flex; flex-flow: row nowrap; } .dlg.dlg.askdlg.qedlg > .actions > button { flex: 0 1 auto; width: auto; order: 0; min-height: 40px; } .dlg.qedlg.reprintdlg .pshot:not(.is3d) { height: 110px; min-height: 0; } }      /* a phone on its side: the buttons in one row */
+/* a phone on its side, an iPhone Duo opened: wide and low. The buttons in one row, the room is for what is above */
+@media (min-width: 701px) and (max-height: 640px) {
+  .dlg.dlg.askdlg.reprintdlg { width: min(780px, 96vw); }
+  .dlg.dlg.dlg.reprintdlg > .actions { display: flex; flex-flow: row nowrap; } .dlg.dlg.dlg.reprintdlg > .actions > button { flex: 0 1 auto; width: auto; order: 0; min-height: 40px; }
+  .dlg.dlg.reprintdlg .pshot:not(.is3d) { height: 110px; min-height: 0; } .dlg.dlg.reprintdlg .pshot:not(.is3d) img { max-height: 100%; }
+}
+@media (min-width: 701px) and (max-height: 480px) { .dlg.dlg.reprintdlg .pshot:not(.is3d) { height: 72px; } }
 .qedlg .rsec { margin-top: 14px; }
 .qpicks { margin: 0; padding: 0; overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: none; } .qpicks[hidden] { display: none; }
 .dlg .qpick { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; margin: 0; padding: 8px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); text-align: left; font-weight: 400; } .dlg .qpick[hidden] { display: none; }
