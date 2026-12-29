@@ -99,13 +99,12 @@ def _filament(fils: list, slots: list, sides: dict, prefer: dict, used: dict, re
 
 def _away(fils: list, slots: list, sides: dict, prefer: dict, pick: dict) -> list:
     """The filaments whose chosen replacement is in none of the slots: pick has the original color for them."""
-    fits = lambda fe: [s for s in slots if not sides.get(fe["id"]) or not s.get("side") or s["side"] == sides[fe["id"]]]
-    return [fe for fe in fils if prefer.get(str(fe["id"])) and not _loaded(prefer[str(fe["id"])], fits(fe), pick[fe["id"]])]
+    return [fe for fe in fils if prefer.get(str(fe["id"])) and not _loaded(prefer[str(fe["id"])], slots, pick[fe["id"]])]
 
 
 def _loaded(product: int, slots: list, gid: int) -> bool:
-    """This product is in one of the slots, or it prints from one (gid) with something nobody named that looks the same."""
-    if any(s.get("product_id") == product for s in slots):
+    """This product is in the slot it prints from (gid), or something nobody named that looks the same."""
+    if any(s["gid"] == gid and s.get("product_id") == product for s in slots):
         return True
     with db.session() as conn:
         p = conn.execute("SELECT p.hex, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (product,)).fetchone()

@@ -109,7 +109,7 @@ async function printAgain(sha, pre = {}) {
     for (const fe of fils) if ((pre.prefer || {})[fe.id]) last[fe.id] = { product_id: +pre.prefer[fe.id], spool_id: null };
     const slots = (p?.slots || []).map((s) => ({ ...s, sp: traySpool(p, s) }));
     for (const fe of fils) {
-      const pp = +(pre.prefer || {})[fe.id], s = pp && slots.find((x) => x.sp?.product_id === pp && !taken.has(x.gid) && !offSide(fe, x));
+      const pp = +(pre.prefer || {})[fe.id], mine = pp ? slots.filter((x) => x.sp?.product_id === pp && !offSide(fe, x)) : [], s = mine.find((x) => !taken.has(x.gid)) || mine[0];      // two with the same one share its slot
       if (s) { out[fe.id] = s.gid; why[fe.id] = "pick"; taken.set(s.gid, fe.color); }
     }
     for (const fe of fils) {

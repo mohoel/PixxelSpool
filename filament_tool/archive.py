@@ -638,7 +638,7 @@ SAME_COLOR = 3      # two filaments this close may share one slot (as the "Print
 def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides: Optional[dict] = None, part: bool = False) -> Optional[dict]:
     """A slot for each filament of a plate without asking anyone (the button at the printer), as the "Print again"
     dialog picks by default: a replacement colour chosen for the entry (prefer: {filament id: product id}) takes the
-    slot holding that product, else a slot of the same material within COLOR_TOL, closest first, never one already
+    slot holding that product (two filaments with the same one share it), else a slot of the same material within COLOR_TOL, closest first, never one already
     given to another colour. slots: [{gid, type, color, fid, product_id}]. {filament id: gid}, or None when a filament
     has no such slot (then a person has to choose). sides: {filament id: 1 left, 2 right}, the nozzle it was sliced for:
     a slot of an AMS on the other nozzle ("side") is not for it. part: those that have one, even when others have not."""
@@ -647,7 +647,8 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides
     out, taken = {}, {}         # taken: gid -> colour of the filament it was given to
     for fe in filaments:
         pp = prefer.get(str(fe["id"]))
-        s = next((x for x in slots if pp and x.get("product_id") == pp and x["gid"] not in taken and fits(fe, x)), None)
+        mine = [x for x in slots if pp and x.get("product_id") == pp and fits(fe, x)]
+        s = next((x for x in mine if x["gid"] not in taken), mine[0] if mine else None)
         if s:
             out[fe["id"]] = s["gid"]
             taken[s["gid"]] = fe["color"]
