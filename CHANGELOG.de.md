@@ -28,7 +28,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Lieferung scannen:** „Automatisch einlagern“ ist von Anfang an eingeschaltet. Einmal ausgeschaltet, bleibt es aus.
 - **Protokoll:** Es hält zu jedem Scan fest, welcher Leser es war, was herauskam und welche Farbkennung auf dem Tag steht, nie die Seriennummer. Dazu Aussetzer des NFC-Moduls am kabellosen Leser.
 - **Mitgezählt werden:** Ob du das möchtest, fragt PixxelSpool jetzt direkt nach „Was ist neu“. Ohne Antwort zählt nichts, und ein Nein bleibt ein Nein.
-- **„Bereitet vor“ statt „Druckt“:** Das steht da, solange der Drucker vor der ersten Schicht noch das Bett vermisst, heizt oder die Düse reinigt, auch in Home Assistant.
+- **„Vorbereitung“ statt „Druckt“:** Das steht da, solange der Drucker vor der ersten Schicht noch das Bett vermisst, heizt oder die Düse reinigt, auch in Home Assistant.
 - **Kurze Meldungen auf der Pixeluhr:** „Stromausfall“ oder „Filament leer“ statt eines langen Satzes, der mittendrin aufhört. Der ganze Text steht in der Glocke.
 - **Druck starten ohne Scrollen:** Das Fenster passt jetzt ganz auf einen Laptop. Schlagwörter, Designer und Lizenz stehen unter dem Bild, und „Druck starten“ und „Die Druckplatte ist leer“ bleiben immer im Blick, auch bei vielen Farben.
 - **Gleich fertig:** In der letzten Minute eines Drucks steht jetzt „gleich fertig“ statt „noch 1 min“.
