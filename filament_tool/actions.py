@@ -253,7 +253,8 @@ def forget_in_prints(conn: sqlite3.Connection, spools: list) -> None:
     """Prints that used a spool being deleted keep its line and color as text (like the history does) instead of its id:
     a new spool may later get the same id and the old prints would show it, its price and its color (STA-2).
     All spools in one go: the prints are looked through once, the database is locked meanwhile."""
-    keep = {s["id"]: {k: s.get(k) for k in _KEEP_IN_PRINT} for s in spools}
+    # by_line: what it cost there came from the price of its line, not from one of its own (brands.currency_changed)
+    keep = {s["id"]: {**{k: s.get(k) for k in _KEEP_IN_PRINT}, **({"by_line": True} if s.get("price") is None else {})} for s in spools}
     find = '*"spool_id": ' + (f'{next(iter(keep))}[,}}]*' if len(keep) == 1 else "[0-9]*")
 
     def forget(detail: list) -> bool:

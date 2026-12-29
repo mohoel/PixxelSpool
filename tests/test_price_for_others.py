@@ -36,6 +36,7 @@ web.request("PATCH", f"/api/prints/{ids[0]}", {"price": 0})
 ok("a gift: 0 is an amount", look(0)["price"] == 0)
 web.request("PATCH", f"/api/prints/{ids[0]}", {"price": None})
 ok("back to that of the file", look(0)["price"] == 8.5)
+ok("the window knows that the file has one: its suggestion is kept as an amount then", look(0)["file_price"] == 8.5)
 web.request("PATCH", f"/api/archive/{SHA}", {"price": None, "plate": 1})
 ok("back to the suggestion", look(0)["price"] is None)
 for bad in (-1, "x", "nan", "inf", 1e9, [1], {}):

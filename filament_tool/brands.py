@@ -278,6 +278,30 @@ def fill_shop_prices(conn: sqlite3.Connection) -> int:
     return n
 
 
+def _costs_anew(conn: sqlite3.Connection, key: str, change) -> None:
+    """Every print whose filaments have this key, also a removed one (it may be brought back). change: gets the list of its
+    filaments and changes it, answers (cost of the print,) or None when nothing changed."""
+    def again(text) -> Optional[tuple]:
+        try:
+            detail = json.loads(text or "[]")
+        except ValueError:
+            return None
+        got = change(detail) if isinstance(detail, list) and all(isinstance(d, dict) for d in detail) else None
+        return got and (got[0], json.dumps(detail))
+    for r in conn.execute("SELECT id, detail FROM prints WHERE instr(detail, ?)", (f'"{key}"',)).fetchall():
+        if new := again(r["detail"]):
+            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (*new, r["id"]))
+    for r in conn.execute("SELECT id, row FROM prints_trash WHERE instr(row, ?)", (f'"{key}',)).fetchall():
+        try:
+            row = json.loads(r["row"])
+            new = again(row.get("detail"))
+        except (ValueError, AttributeError):
+            continue
+        if new:
+            row["cost"], row["detail"] = new
+            conn.execute("UPDATE prints_trash SET row = ? WHERE id = ?", (json.dumps(row), r["id"]))
+
+
 def currency_changed(conn: sqlite3.Connection, old: str, new: str) -> int:
     """The shop prices are euros. Away from the euro: the line prices that are still the shop price go (a price the
     user typed stays). Back to the euro: lines without a price get the shop price again."""
@@ -286,29 +310,25 @@ def currency_changed(conn: sqlite3.Connection, old: str, new: str) -> int:
     if euro(old) and not euro(new):
         # STA-6: print costs worked out from a line price (spools without a price of their own) were euros: they are
         # worked out again with the prices left (stats.fill_costs), else they stay unknown
-        for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%spool_id%'").fetchall():
-            try:
-                detail = json.loads(r["detail"] or "[]")
-            except ValueError:
-                continue
+        by_line = {r["id"] for r in conn.execute("SELECT id FROM spools WHERE price IS NULL")}
+
+        def away(detail: list) -> Optional[tuple]:
             hit = False
-            for d in detail if isinstance(detail, list) else []:
-                if isinstance(d, dict) and d.get("spool_id") and d.get("cost") is not None and conn.execute(
-                        "SELECT 1 FROM spools WHERE id = ? AND price IS NULL", (d["spool_id"],)).fetchone():
+            for d in detail:
+                if d.get("cost") is not None and (d.get("spool_id") in by_line or d.get("by_line")):
                     d["eur"], d["cost"], hit = d["cost"], None, True       # kept for the way back
-            if hit:
-                conn.execute("UPDATE prints SET cost = NULL, detail = ? WHERE id = ?", (json.dumps(detail), r["id"]))
+            return (None,) if hit else None
+        _costs_anew(conn, "spool_id", away)
         for name, price in SHOP_PRICES.items():
             n += conn.execute("UPDATE lines SET price = NULL WHERE name = ? AND brand IS NULL AND price = ?",
                               (name, price)).rowcount
     elif euro(new) and not euro(old):
-        for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%\"eur\"%'").fetchall():      # the cost of the day again
-            detail = json.loads(r["detail"])
+        def back(detail: list) -> tuple:       # the cost of the day again
             for d in detail:
                 if d.get("eur") is not None:
                     d["cost"] = d.pop("eur")
-            total = None if any(d.get("cost") is None for d in detail) else round(sum(d["cost"] for d in detail), 2)
-            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (total, json.dumps(detail), r["id"]))
+            return (None if any(d.get("cost") is None for d in detail) else round(sum(d["cost"] for d in detail), 2),)
+        _costs_anew(conn, "eur", back)
         for name, price in SHOP_PRICES.items():
             n += conn.execute("UPDATE lines SET price = ? WHERE name = ? AND brand IS NULL AND price IS NULL",
                               (price, name)).rowcount

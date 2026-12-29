@@ -40,10 +40,9 @@ def about(conn: sqlite3.Connection, r) -> dict:
     """A recorded print: its amount for others, and how long the whole print takes (older ones: as their file says)."""
     from . import archive
     price, mins, sha, plate = r["price"], r["minutes"], r["archive"], r["plate"]
-    if price is None and sha:
-        f = conn.execute("SELECT price FROM file_prices WHERE sha = ? AND plate = ?", (sha, plate or 1)).fetchone()
-        price = f["price"] if f else None
+    f = conn.execute("SELECT price FROM file_prices WHERE sha = ? AND plate = ?", (sha, plate or 1)).fetchone() if sha else None
+    said = f["price"] if f else None
     if not mins and sha:
         pls = (archive.meta(sha) or {}).get("plates") or []
         mins = next((p.get("minutes") for p in pls if p.get("plate") == plate or len(pls) == 1), None)
-    return {"price": price, "minutes": mins}
+    return {"price": said if price is None else price, "minutes": mins, "file_price": said}

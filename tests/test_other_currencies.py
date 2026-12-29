@@ -31,6 +31,37 @@ c.put("/api/settings", json={"currency": "€", "budget": 250000})
 ok("a budget in euro ends at 100000", settings.load()["budget"] == 100000)
 ok("25000 € for a kilo is none", kept(43) is None, kept(43))
 
+# from euro to dollar the shop prices go, and with them what they made of a print: also of one that was removed or whose spool is gone
+from filament_tool import brands, db
+from helper import new_spool
+settings.save({"currency": "€"})
+ids = [new_spool(1) for _ in range(4)]
+with db.session(write=True) as conn:
+    conn.execute("DELETE FROM prints")
+    conn.execute("UPDATE spools SET price = 30 WHERE id = ?", (ids[3],))
+    for n, i in enumerate(ids, 1):
+        conn.execute("INSERT INTO prints (id, ts, task, name, state, grams, cost, detail) VALUES (?, '2026-12-01 10:00:00', ?, 'x', 'finish', 100, 2, ?)",
+                     (n, f"t{n}", json.dumps([{"slot": "A", "spool_id": i, "grams": 100, "cost": 2.0}])))
+costs = lambda: {r["id"]: r["cost"] for r in db.connect().execute("SELECT id, cost FROM prints ORDER BY id")}
+c.delete(f"/api/spools/{ids[1]}"), c.delete(f"/api/spools/{ids[3]}")
+r = c.delete("/api/prints/3")
+trash = db.connect().execute("SELECT id FROM prints_trash").fetchall()
+ok("one print is removed, two spools are gone", len(costs()) == 3 and len(trash) == 1 and db.connect().execute("SELECT COUNT(*) FROM spools WHERE id IN (?, ?)", (ids[1], ids[3])).fetchone()[0] == 0, (r.status_code, costs(), len(trash)))
+
+
+def restore():
+    with db.session(write=True) as conn:
+        row = json.loads(conn.execute("SELECT row FROM prints_trash").fetchone()["row"])
+    return row["cost"]
+
+
+with db.session(write=True) as conn:
+    brands.currency_changed(conn, "€", "$")
+ok("no euros left in dollars, only the price typed for a spool stays", costs() == {1: None, 2: None, 4: 2.0} and restore() is None, (costs(), restore()))
+with db.session(write=True) as conn:
+    brands.currency_changed(conn, "$", "€")
+ok("back to euro: as before", costs() == {1: 2.0, 2: 2.0, 4: 2.0} and restore() == 2.0, (costs(), restore()))
+
 # an order of some spools comes to more than ten million
 from filament_tool import db
 settings.save({"currency": "Rp"})

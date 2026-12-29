@@ -5,9 +5,9 @@ const PRICE_STEPS = [[10, .5], [50, 1], [100, 5], [500, 10], [5000, 50], [50000,
 const priceStep = (v) => (PRICE_STEPS.find(([to]) => v < to) || [0, 5000])[1];
 const cents = (v) => Math.round(v * 100) / 100;
 // up to an amount one would say
-const priceUp = (v) => { v = cents(v); const s = priceStep(v - .001); return cents(Math.ceil(cents(v / s)) * s); };
-const priceMore = (v) => { const s = priceStep(v); return cents(Math.floor(cents(v / s)) * s + s); };
-const priceLess = (v) => { const s = priceStep(v - .001); return Math.max(0, cents(Math.ceil(cents(v / s)) * s - s)); };
+const priceUp = (v) => { v = cents(v); const s = priceStep(v - .001); return cents(Math.ceil(v / s - 1e-9) * s); };
+const priceMore = (v) => { const s = priceStep(v); return cents(Math.floor(v / s + 1e-9) * s + s); };
+const priceLess = (v) => { const s = priceStep(v - .001); return Math.max(0, cents(Math.ceil(v / s - 1e-9) * s - s)); };
 // where the amount per hour starts: as much as 50 g of your filament cost, so it fits every currency
 function priceHour0() {
   const kg = allSpools().map((s) => spoolPrice(s) > 0 ? spoolPrice(s) / (s.weight_g || s.net_g || FULL_G) * 1000 : 0).filter(Boolean).sort((a, b) => a - b), mid = (kg[kg.length >> 1] || 20) / 20;
@@ -54,8 +54,8 @@ function openPrice(x) {
     const part = (c, label, val) => `<span class="${c}"><small>${esc(label)}</small><b>${esc(money(val))}</b></span>`;
     q(".prparts").innerHTML = part("f", L("Filament"), x.cost) + (x.power_cost > 0 ? part("e", L("Electricity"), x.power_cost) : "") + (less ? part("k less", L("Loss"), -keep) : part("k", L("Profit"), keep));
   };
-  // it counts at once; the suggestion itself is not kept, it goes on with the costs
-  const save = async (own = v === idea() ? null : v) => {
+  // it counts at once; the suggestion itself is not kept, it goes on with the costs. Unless its file has a price, which would count instead
+  const save = async (own = v === idea() && x.file_price == null ? null : v) => {
     clearTimeout(wait); wait = 0;
     if ((x.price ?? null) === own) return true;
     try { await api(x.id ? `api/prints/${x.id}` : `api/archive/${x.sha}`, { method: "PATCH", body: x.id ? { price: own } : { price: own, plate: x.plate } }); } catch (e) { toast(tr(e.message)); return false; }
