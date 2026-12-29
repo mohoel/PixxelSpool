@@ -1,10 +1,9 @@
 """What somebody does on a normal day and what did not work out in 1.5.1 before it was played through as a user."""
-from helper import begin, clear, done, new_spool, ok, watcher
+from helper import Client, begin, clear, done, new_spool, ok, watcher
 from filament_tool import db, jobnames, main, milestones, notices, stats
-from starlette.testclient import TestClient
 
 begin(lang="en", return_min=1)
-c = TestClient(main.app)
+c = Client(main.app)
 open_ = lambda: [r["key"] for r in notices.listing()["items"]]
 
 
