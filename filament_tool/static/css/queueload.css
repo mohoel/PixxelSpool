@@ -20,3 +20,9 @@
   :root .loadqueue .ldmode { right: calc(46% + 24px + var(--sa-right, 0px)); } :root .loadqueue .ldtop { left: 12px; max-width: calc(54% - 164px); } :root body.demoing .loadqueue .ldmode { top: calc(var(--sa-top, 0px) + 52px); }
   :root .loadqueue.loaddlg button.ldgo.ldgo { display: block; width: 100%; } .loadqueue.loaddlg.loaddlg .ldgo + .ldlink.ldlink[data-ld="later"] { width: 100%; min-height: 40px; margin: 3px 0 -10px; } .loadqueue .ldlist { margin-top: 6px; } .loadqueue .ldlist li { gap: 10px; padding: 6px 0; } .loadqueue li small { font-size: 13.5px; }
 }
+/* the ways out of what "Put in the spools" suggests: another spool, another slot, each with a word about it */
+.ldalts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; } .ldalts.one { grid-template-columns: 1fr; }
+.loaddlg button.ldalt { display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 8px 14px; border-radius: 20px; background: var(--srfill); color: var(--ink); font-size: 16px; font-weight: 600; line-height: 1.25; text-align: left; transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); } .loaddlg button.ldalt:active { transform: scale(.97); }
+.ldalt > span:last-child { min-width: 0; overflow-wrap: anywhere; } .ldalt small { display: block; font-size: 13px; font-weight: 400; color: var(--quiet); } .ldalt > .icon { flex: none; width: 24px; height: 24px; color: var(--quiet); } .ldalt > .swatch { flex: none; }
+@media (max-height: 640px) { .ldalts { gap: 8px; margin-top: 8px; } .loaddlg button.ldalt { min-height: 46px; padding: 5px 12px; font-size: 15px; } .ldalts:not(.one) small { display: none; } }
+@media (max-width: 600px) { .loaddlg button.ldalt { gap: 8px; padding: 8px 10px; font-size: 15px; letter-spacing: -.01em; } .ldalts { gap: 8px; } .ldalt small { font-size: 12.5px; } .ldalts:not(.one) .ldalt > .icon { width: 20px; height: 20px; } }

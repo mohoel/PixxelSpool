@@ -33,5 +33,5 @@ if node or Path(run[0]).exists():
        isinstance(got, dict) and not [k for k in ("before", "pla", "right", "no", "reading", "used", "next") if got[k] is not None], got)
 again = (JS / "printagain.js").read_text(encoding="utf-8")
 ok("the start of a print lets choose", all(w in again for w in ("fits: (fe, t)", "pick: (fe) => qPickFil(", "choose: (ids, product)")))
-ok("and the window offers it", src.count("${others()}") == 2 and 'go("other"' in src)
+ok("and the window offers it", src.count("alts(") >= 4 and 'go("other"' in src and 'alt("stay"' in src)
 done()
