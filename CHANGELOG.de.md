@@ -38,6 +38,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **PixxelScale am Drucker:** Hängst du eine Rolle an, öffnet sich ihre Karte schon beim Piep, und das Gewicht zählt darin mit. Bisher kam sie erst nach der Messung.
 
 ### Behoben
+- **Steckdose eines Druckers auswählen schaltete sie:** Ein Tipp auf die Auswahl unter Optionen › Home Assistant schaltete die zugeordnete Steckdose aus, wenn der Drucker gerade nicht druckte, und mit ihr den Drucker. War noch keine zugeordnet, kam nur „Keine Steckdose für diesen Drucker“, und die Auswahl ging wieder zu. Jetzt wählst du dort nur noch aus.
 - **„Lager einrichten“ war schwarz und zerrissen:** Das Fenster mit dem kurzen Film füllte den ganzen Bildschirm, im Einrichtungsassistenten und beim „?“ im Lager. Es ist wieder ein normales Fenster.
 - **Eine bekannte Farbe galt als unbekannt:** Bambu Lab schreibt dieselbe Farbe auf den Tags manchmal mit einer Null mehr (A01-W02 statt A01-W2, zum Beispiel PLA Matte Elfenbeinweiß). PixxelSpool kennt jetzt beides.
 - **Eine Rolle in unbekannter Farbe ging verloren:** Das passierte, wenn die nächste gescannt wurde, bevor du gesagt hast, welche Farbe es ist. In einer Lieferung wartet sie jetzt unter „noch nicht eingelagert“, sonst sagt es dir eine Meldung.

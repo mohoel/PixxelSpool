@@ -219,7 +219,7 @@ function printerSwitches(p, lamp = true) {
   return (pg ? `<button type="button" class="plight pplug ${on ? "on" : ""}" data-plug="${esc(p.id)}"${off ? " disabled" : ""} title="${esc(off ? L("Plug not reachable") : L(on ? "Switch plug off" : "Switch plug on"))} · ${esc(pg.name)}" aria-pressed="${on}">${PLUG_SVG}<span class="vh">${L("Plug")}</span></button>` : "") + light;
 }
 document.addEventListener("click", async (e) => {
-  const lb = e.target.closest("[data-light]"), pb = e.target.closest("[data-plug]"), b = lb || pb; if (!b || b.disabled) return;
+  const lb = e.target.closest("button[data-light]"), pb = e.target.closest("button[data-plug]"), b = lb || pb; if (!b || b.disabled) return;
   const p = (printerData?.printers || []).find((x) => x.id === (lb ? b.dataset.light : b.dataset.plug)); if (!p) return;
   b.disabled = true;
   if (lb) {

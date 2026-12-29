@@ -25,8 +25,8 @@ loadHaCfg();
 // together they took back what another device had chosen (and a printer that is off is not in the list)
 $("#haclim").addEventListener("change", (e) => {
   if (!e.target.matches("select, input")) return;
-  if (e.target.dataset.plug) {
-    return saveInto("plugs", e.target.dataset.plug, e.target.value).then(() => { drawPlugCfg(); setTimeout(loadPrinter, 1500); });
+  if (e.target.dataset.plugfor) {
+    return saveInto("plugs", e.target.dataset.plugfor, e.target.value).then(() => { drawPlugCfg(); setTimeout(loadPrinter, 1500); });
   }
   if (e.target.dataset.meter) {
     return saveInto("meters", e.target.dataset.meter, e.target.value).then(drawPlugCfg);
@@ -94,7 +94,7 @@ function drawPlugCfg() {
       + (mine.length ? `<optgroup label="${esc(L("Of this plug"))}">${mine.map(opt).join("")}</optgroup><optgroup label="${esc(L("Other meters"))}">${rest.map(opt).join("")}</optgroup>` : rest.map(opt).join(""))
       + (now && !ms.some((x) => x.entity === now) ? `<option value="${esc(now)}" selected>${esc(L("not found"))}${COLON}${esc(now)}</option>` : "") + `</select></label>`;
   };
-  box.innerHTML = prs.map((p) => `<label class="optrow hapick"><span>${esc(p.printer_name || p.id)}</span><select data-plug="${esc(p.id)}"><option value="">${L("none")}</option>`
+  box.innerHTML = prs.map((p) => `<label class="optrow hapick"><span>${esc(p.printer_name || p.id)}</span><select data-plugfor="${esc(p.id)}"><option value="">${L("none")}</option>`
     + [[L("Plugs"), list.filter((x) => x.outlet)], [L("Other switches"), list.filter((x) => !x.outlet)]].filter(([, xs]) => xs.length).map(([g, xs]) => `<optgroup label="${esc(g)}">`
       + xs.map((x) => `<option value="${esc(x.entity)}"${x.entity === cur[p.id] ? " selected" : ""}>${esc(x.name)}${x.outlet ? "" : ` (${esc(x.entity)})`}</option>`).join("") + `</optgroup>`).join("")
     + (cur[p.id] && !list.some((x) => x.entity === cur[p.id]) ? `<option value="${esc(cur[p.id])}" selected>${esc(L("not found"))}${COLON}${esc(cur[p.id])}</option>` : "")
