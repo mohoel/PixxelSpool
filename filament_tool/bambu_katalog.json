@@ -2076,8 +2076,7 @@
 "#8A949E"
 ],
 "kind": "single",
-"de_source": "bambu",
-"discontinued": true
+"de_source": "bambu"
 },
 {
 "bambu_no": "45500",
@@ -3438,7 +3437,7 @@
 ],
 "kind": "single",
 "de_source": "bambu-andere-linie",
-"discontinued": true
+"sold_as": "spool"
 },
 {
 "bambu_no": "13711",
