@@ -51,8 +51,8 @@ async function queueAdd(meta, o = {}) {
   const draw = () => {
     const sum = (k) => plates.reduce((a, x) => a + (on.has(x.plate) && x[k] || 0), 0);
     const plate = on.size > 1 ? { grams: Math.round(sum("grams") * 10) / 10, minutes: sum("minutes"), filaments: plates.filter((x) => on.has(x.plate)).flatMap((x) => x.filaments || []) } : plates.find((x) => x.plate === st.plate), printer = body.querySelector('[data-qn="printer"]')?.value ?? (o.printer || "");
-    const cur = en && qAs(en, printer), xs = en && !en.gone ? qEditFils(cur, st, qtyOf(dlg)) : [], hex = (c) => { const m = /^#?([0-9a-f]{6})/i.exec(c || ""); return m ? "#" + m[1].toUpperCase() : ""; };
-    const m = xs.map((x) => [x.fe.id, hex(x.fe.color), st.prefer[x.fe.id] && hex(x.prod?.hex) || hex(x.fe.color)]).filter((x) => x[1]), other = m.some((x) => x[1] !== x[2]) ? m : null, im = shot.querySelector("[data-shotimg]"), key = JSON.stringify([st.plate, other]);
+    const cur = en && qAs(en, printer), xs = en && !en.gone ? qEditFils(cur, st, qtyOf(dlg)) : [];
+    const other = queueDye(xs, st.prefer), im = shot.querySelector("[data-shotimg]"), key = JSON.stringify([st.plate, other]);
     if (key !== shown) {      // in the colors it prints with
       shown = key; if (other && recolClear(other)) im.dataset.recol = JSON.stringify(other); else im.removeAttribute("data-recol");
       im.src = plateImg(meta.sha, st.plate, true); bind3d(shot, st, `api/archive/${meta.sha}/toolpath?plate=${st.plate}`, other);

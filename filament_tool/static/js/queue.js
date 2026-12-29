@@ -63,7 +63,7 @@ async function planAsk(en) {
   const label = (d, i) => i === 0 ? L("Today") : i === 1 ? L("Tomorrow") : d.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" }).replace(/\.?,/g, "").replace(/\.$/, "");
   const e0 = [en.minutes ? fmtMin(en.minutes) : "", en.grams ? gkg(en.grams) : ""].filter(Boolean).join(" · ");
   const sh = ordSheet(en.start_at ? L("Change the time") : L("Start at a set time"), "",
-    `<div class="planhead"><span class="qthumb"><img src="${plateImg(en.sha, en.plate)}" alt=""></span><span class="qmain"><b>${esc(fileStem(en.name) || L("Print job"))}</b><span class="sub">${esc(e0)}</span></span></div>
+    `<div class="planhead"><span class="qthumb">${queuePic(en, queueFilament([en])[en.id])}></span><span class="qmain"><b>${esc(fileStem(en.name) || L("Print job"))}</b><span class="sub">${esc(e0)}</span></span></div>
      <div data-pwheel></div><input type="hidden" data-pday value="${dayOf(was)}"><input type="hidden" data-ptime value="${p2(was.getHours())}:${p2(was.getMinutes())}">
      <div class="optcard plancard">${prs.length > 1 ? `<label class="optrow"><span>${esc(L("Printer"))}</span><select data-ppr>${prs.map((p) => `<option value="${esc(p.id)}"${p === first ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}
        <div class="optrow planend"><span>${esc(L("Done about"))}</span><span class="sub planinfo" role="status"></span></div>
@@ -191,6 +191,14 @@ function queueNear(e, fe) {
 }
 // "Beige instead of Jade White", with the lines when both colors have the same name
 const qInstead = (x) => { const a = cname(x.near), b = x.prod ? cname(x.prod) : x.fe.type; return a === b && x.prod ? L("{0} instead of {1}", `${x.near.line} ${a}`, x.name) : L("{0} instead of {1}", a, b); };
+// the picture of a print in the colors chosen for it, null: in those of the file. fs: its filaments [{fe, prod}], prefer: what was chosen
+function queueDye(fs, prefer) {
+  const hex = (c) => { const m = /^#?([0-9a-f]{6})/i.exec(c || ""); return m ? "#" + m[1].toUpperCase() : ""; };
+  const m = (fs || []).map((x) => [x.fe.id, hex(x.fe.color), prefer?.[x.fe.id] && hex(x.prod?.hex) || hex(x.fe.color)]).filter((x) => x[1]);
+  return m.some((x) => x[1] !== x[2]) ? m : null;
+}
+// data-pic: what it shows, because a dyed picture has another address afterwards
+const queuePic = (e, fs) => { const a = recolAttr(queueDye(fs, e.prefer)), src = plateImg(e.sha, e.plate); return `<img${a} data-pic="${esc(src)}${a && esc(JSON.stringify(e.prefer))}" src="${src}" alt=""`; };
 function queueFilament(entries) {
   const taken = new Map(), out = {}, runs = {};
   for (const p of queueData?.printers || []) for (const [id, g] of Object.entries(p.uses || {})) runs[id] = (runs[id] || 0) + g;       // the print that runs now takes its part first
@@ -286,7 +294,7 @@ function drawQueue() {
     const tap = e.gone ? "" : ' data-qa="edit"';      // a tap on the entry opens it; with the keyboard over "…"
     return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why && !(e.stuck && e.problem) ? " qwait" : ""}${e.start_at ? " qplanned" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
       <span class="qgrip" aria-hidden="true">${icoSvg("grip")}</span>
-      <span class="qthumb"${tap}>${e.gone ? "" : `<img src="${plateImg(e.sha, e.plate)}" alt="" loading="lazy">`}</span>
+      <span class="qthumb"${tap}>${e.gone ? "" : `${queuePic(e, fs)} loading="lazy">`}</span>
       <span class="grow qmain"${tap}><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
         <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map((x) => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>
         <span class="qwhen">${when}</span>
@@ -300,7 +308,7 @@ function drawQueue() {
   };
   const addBtn = (c) => `<label class="btn ${c} filebtn" for="qfile" title="${esc(L("Add print file"))}"><svg class="phoneplus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>${esc(L("Add print file"))}</span></label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
-  const was = box.offsetHeight ? flipKeep(box, ".qrow[data-q]") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
+  const was = box.offsetHeight ? flipKeep(box, ".qrow[data-q]") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.dataset.pic, i]));
   const foc = document.activeElement?.closest?.("#pqueue [data-qa]"), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
   setHtml(box, `<div class="qhead"><h3>${L("Print queue")}</h3>${es.length ? `<span class="sub">${esc([Lp(es.reduce((s, e) => s + left(e), 0), "{0} print", "{0} prints"), mins ? fmtMin(mins) : ""].filter(Boolean).join(" · "))}</span>` : ""}
       ${vpData?.on ? `<button type="button" class="small icon qrefresh" data-qrefresh title="${esc(L("Refresh"))}" aria-label="${esc(L("Refresh"))}">${RELOAD_SVG}</button>` : ""}
@@ -309,7 +317,7 @@ function drawQueue() {
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
     ${es.length ? `${prs}${adv ? loadRow() : ""}<ol class="qlist">${es.map(row).join("")}</ol>` : jobEmpty("list", L("The queue is empty"), L("Sliced print files (.gcode.3mf) wait here for a free printer. PixxelSpool lets you know, and you confirm the start."), addBtn("primary"))}`);
-  box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.getAttribute("src")); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
+  box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.dataset.pic); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
   if (at && !foc.isConnected) box.querySelector(`[data-q="${at[0]}"] [data-qa="${at[1]}"]`)?.focus({ preventScroll: true });
   flipPlay(box, ".qrow[data-q]", was, queueLead);
   drawUps();
