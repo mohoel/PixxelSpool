@@ -45,7 +45,7 @@ function loadHeld(x, t) {
 // what is to be done for this one: the slot still prints ("busy"), another spool is to go ("out"; before that: loadHeld), it goes "in", the printer reads it, or does not know it ("ask")
 function loadStage(x) {
   const c = loadWin, t = loadTray(x), g = loadGid(x); if (!t || isEmptyTray(t)) return t && Date.now() - (c.swap[x.spool] || 0) < 45000 ? "reading" : "in";
-  if (x.until > Date.now() && t.active !== false && t.spool?.id === x.out) return "busy";
+  if ((x.printing || t.active) && loadPrints(loadMachine(x)) && !c.out[g] && (t.spool?.id ?? null) === (x.out ?? null)) return "busy";      // of several colors also one that is not in the nozzle just now
   if (Date.now() - (c.swap[x.spool] || 0) < 45000) return "reading";      // out and in at once: the AMS takes a moment to see it
   if (c.out[g]) return "in";
   return t.spool || !c.came[g] ? t.reading ? "reading" : loadHeld(x, t) || "out" : t.reading || Date.now() - c.came[g] < 12000 ? "reading" : "ask";
@@ -179,7 +179,7 @@ function loadCard(goes, open, x, what) {
   const s = loadSpool(x.spool), t = loadTray(x), over = goes.length > 1 ? `<div class="ldover">${esc([L("Spool {0} of {1}", goes.filter((y) => y.in && y.spool !== x.spool).length + 1, goes.length), of(x)].filter(Boolean).join(" · "))}</div>` : "", head = `${over}<h2>${esc(loadName(s))}</h2>`;
   if (c.flash) return `${head}<p class="sub">${esc(at(x))}</p><div class="ldread done">${LOAD_TICK}<span>${esc(L("Recognized"))}</span></div>`;
   const later = open.some((y) => y.spool !== x.spool && loadStage(y) !== "busy") ? `<button type="button" class="ldlink" data-ld="later">${esc(L("Later"))}</button>` : "", say = (text) => `<p class="sub" role="status">${esc(c.note || text)}</p>`;
-  if (what === "busy") return `${head}${loadWay(shelf(s), at(x))}<p class="sub">${esc(L("The print still needs this slot, until about {0}.", when(x)))}</p>${go("close", L("Close"))}`;
+  if (what === "busy") return `${head}${loadWay(shelf(s), at(x))}<p class="sub">${esc(x.until > Date.now() ? L("The print still needs this slot, until about {0}.", when(x)) : L("The print still needs this slot."))}</p>${go("close", L("Close"))}`;
   if (what === "out") { const o = t.spool || t.match, n = loadName(o); return `${over}<h2>${esc(o ? L("Take out {0}", n.length < 24 ? loadNb(n) : n) : L("Take out the spool"))}</h2>${loadWay(at(x), shelf(t.spool), true)}${say(shelf(s) ? L("It makes room for {0} from {1}.", loadName(s), loadNb(shelf(s))) : L("It makes room for {0}.", loadName(s)))}<div class="ldtwo">${go("out", L("It is out"))}${go("swap", L("Swapped"))}</div>${later}`; }
   if (what === "feeding") {
     const p = loadMachine(x), f = p?.feeding, m = loadAsks(p), n = LOAD_FEED.indexOf(f?.step), spot = `<div class="ldover">${esc([goes.length > 1 ? L("Spool {0} of {1}", goes.filter((y) => y.in).length + 1, goes.length) : "", at(x)].filter(Boolean).join(" · "))}</div>`;

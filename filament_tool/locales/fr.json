@@ -5682,6 +5682,7 @@
  "The printer does not recognize this spool. Is it the right one?": "L’imprimante ne reconnaît pas cette bobine. Est-ce la bonne ?",
  "Yes, take it over": "Oui, l’utiliser",
  "It makes room for {0}.": "Elle laisse la place à {0}.",
+ "The print still needs this slot.": "L’impression a encore besoin de cet emplacement.",
  "The print still needs this slot, until about {0}.": "L’impression a encore besoin de cet emplacement, jusqu’à {0} environ.",
  "Swapped": "Échangée",
  "It makes room for {0} from {1}.": "Elle laisse la place à {0} ({1}).",

@@ -14,10 +14,14 @@ var overview = { ams: [tray("a", 0, { spool: { id: 9 }, occupied: true }), tray(
 loadWin = { pids: ["a", "b"], out: {}, came: {}, swap: {}, unload: {}, put: [{ spool: 1, printer: "a", entity: "bambu:0", out: 9, until: 0 }, { spool: 2, printer: "a", entity: "bambu:1", side: 1, until: 0 }, { spool: 3, printer: "b", entity: "bambu:0", until: 0 }] };
 var T = overview.ams, one = () => loadGoes()[0], two = () => loadGoes()[1];
 out.gids = loadGoes().map(loadGid); out.full = loadStage(one()); out.empty = loadStage(two());
-loadWin.put[0].until = Date.now() + 6e5; out.busy = loadStage(one()); loadWin.put[0].until = Date.now() - 1; out.over = loadStage(one());
+var P = printerData.printers[0], W = loadWin.put[0]; out.busy = [];
+for (const [state, printing, until, more] of [["running", true, 6e5, {}], ["prepare", true, 0, {}], ["running", true, -1, {}], ["pause", true, 6e5, { active: false }], ["running", false, 0, { active: true }], ["running", true, 0, { spool: null, out: null }]]) {
+  P.state = state; Object.assign(W, { printing, until: until && Date.now() + until, out: 9 }, "out" in more ? { out: null } : {}); const was = { ...T[0] }; Object.assign(T[0], more); out.busy.push(loadStage(one())); T[0] = overview.ams[0] = was;
+}
+P.state = "finish"; Object.assign(W, { printing: true, until: Date.now() + 6e5, out: 9 }); out.over = loadStage(one()); Object.assign(W, { printing: false, until: 0 });
 loadWin.out[0] = true; out.said = loadStage(one()); loadWin.swap[1] = Date.now(); out.swap = loadStage(one()); loadWin.swap = {}; delete loadWin.out[0];
 T[1].occupied = true; loadWin.came[1] = Date.now(); out.just = loadStage(two()); loadWin.came[1] = Date.now() - 20000; out.long = loadStage(two()); T[1].reading = true; out.read = loadStage(two()); T[1].reading = T[1].occupied = false;
-var P = printerData.printers[0]; T[0].loaded = true; out.held = [loadStage(one())]; P.state = "running"; out.held.push(loadStage(one())); P.state = "finish";
+T[0].loaded = true; out.held = [loadStage(one())]; P.state = "running"; out.held.push(loadStage(one())); P.state = "finish";
 P.feeding = { load: false, step: "The nozzle heats up" }; out.held.push(loadStage(one())); T[0].loaded = false; out.held.push(loadStage(one())); P.feeding = null; out.held.push(loadStage(one()));
 T[0].loaded = true; loadWin.unload[0].seen = Date.now() - 9000; out.held.push(loadStage(one())); loadWin.unload[0].past = true; out.held.push(loadStage(one())); T[0].loaded = false; loadWin.unload = {};
 stock[0].ams_slot = "AMS 1 · Slot 2"; stock[0].printer_id = "a"; out.other = loadGoes().map((x) => [x.entity, x.in]); delete stock[0].ams_slot;
@@ -50,7 +54,8 @@ if run:
     ok("2D: the old one is out, the new one goes in", (got.get("barsOut") or [[]])[0] == [0, "in", 1, True, True, False], got.get("barsOut"))
     ok("the slots of two printers never share a number", got.get("gids") == [0, 1, 1000], r.stdout + r.stderr)
     ok("another spool lies there: take it out first", got.get("full") == "out" and got.get("empty") == "in", got)
-    ok("not while a print still uses it, but as soon as it is over", got.get("busy") == "busy" and got.get("over") == "out", got)
+    ok("not while a print still uses it: also while it heats up, takes longer, is at another of its colors, or prints from a spool nobody named", got.get("busy") == ["busy"] * 6, got.get("busy"))
+    ok("but as soon as it is over", got.get("over") == "out", got.get("over"))
     ok("said to be out: the next one may go in", got.get("said") == "in", got)
     ok("swapped in one go: wait until the AMS sees the new one", got.get("swap") == "reading", got)
     ok("its filament is still in the nozzle: unload it first, not while it prints; out when the printer is done, asked again when it did not work", got.get("held") == ["stuck", "out", "feeding", "feeding", "out", "stuck", "out"], got)

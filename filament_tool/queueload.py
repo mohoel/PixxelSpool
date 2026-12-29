@@ -67,9 +67,11 @@ class Printer:
                                 "have_g": ams.tray_left(v), "slack": 0, "same": [], "side": self.side(g), "spool": sp["id"]}
         self.unknown = {g for g, v in self.trays.items() if g not in self.have and v.get("occupied") is True}     # something is in it, the printer does not know what
         self.used = planned_check._running(pid, loaded)
-        job = ams.job_view(pid) or {}
+        job, now = ams.job_view(pid) or {}, bambu.job(self.snap)
         on = {n for r in job.get("rows") or [] for n in (r["slot"], *(r.get("backup") or []))} if job.get("active") else set()      # and the slots it goes on with when one runs out
-        self.printing = {g for g, v in self.trays.items() if v["name"] in on or on and v.get("active")}
+        busy = now["state"] in bambu.BUSY       # also while it heats up, and when its file cannot be read: then what the printer says itself
+        on |= set(now["slots"]) if busy else set()
+        self.printing = {g for g, v in self.trays.items() if v["name"] in on or (on or busy) and v.get("active")}
         self._fits: dict = {}
 
     def side(self, gid: int):
