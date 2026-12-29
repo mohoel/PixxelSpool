@@ -66,4 +66,6 @@ if run:
 js, de = SRC, (ROOT / "filament_tool/locales/de.json").read_text(encoding="utf-8")
 ok("the old spool: first what to do with it, once ticked where it is", js.count("loadBack(s, !s.needs_return)") == 1 and js.count("loadBack(s, true)") == 1
    and '"Put {0} back on slot {1}": "Leg {0} zurück auf Platz {1}"' in de and '"{0} is back on slot {1}": "{0} liegt wieder auf Platz {1}"' in de)
+ok("Later for all of them: the window says what is missing and does not begin again with the first one", js.count("c.rest = loadGoes().every(") == 1 and "(!open.length || c.rest) && !c.flash" in js
+   and ': c.rest ? null : next)' in js and 'if (b.dataset.ld === "on") { c.rest = false; c.later = []; }' in js and "c.rest = c.early = false" in js)
 done()
