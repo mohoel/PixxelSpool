@@ -12,6 +12,8 @@ ok("by file", calibrates(gcode_file="/usr/etc/print/auto_cali_for_user_param.gco
 ok("by name only", calibrates(subtask_name="auto_cali_for_user_param", gcode_file="x.gcode"))
 ok("the cameras of an H2C, started on its screen", calibrates(gcode_file="liveview_camera_cali.gcode", subtask_name="liveview camera cali")
    and calibrates(gcode_file="", subtask_name="liveview_camera_cali"))
+ok("another one of the printer's own, not known by name", calibrates(gcode_file="/usr/etc/print/nozzle_offset_cali.gcode") and calibrates(gcode_file="toolhead_cali_param.gcode"))
+ok("such a file with layers is a print", not calibrates(gcode_file="pa_cali.gcode", total_layer_num=40))
 ok("a file of one's own with such a name is a print", not calibrates(subtask_name="temp_cali", gcode_file="temp_cali.gcode.3mf"))
 ok("a print is none", not calibrates(subtask_name="Benchy", gcode_file="/data/Metadata/plate_1.gcode"))
 t = mock_printer("p2")

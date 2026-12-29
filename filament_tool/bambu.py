@@ -890,11 +890,15 @@ def prepares(p: dict) -> bool:
 
 
 CALI_FILES = ("auto_cali_for_user", "liveview_camera_cali")      # the second: the cameras of an H2C, started on its screen
+_CALI_FILE = re.compile(r"_cali(?:_\w+)?\.gcode$")
 
 
 def calibrates(p: dict) -> bool:
     """A calibration started in PixxelSpool, Bambu Studio or at the printer: it runs as a job of its own file, but is no print."""
-    return any(own in str(p.get(k) or "") for own in CALI_FILES for k in ("gcode_file", "subtask_name"))
+    if any(own in str(p.get(k) or "") for own in CALI_FILES for k in ("gcode_file", "subtask_name")):
+        return True
+    # another one of the printer's own: named so, no .3mf as every print sent to it is, and without layers
+    return bool(_CALI_FILE.search(str(p.get("gcode_file") or ""))) and not _f(p.get("total_layer_num"))
 
 
 def two_d(p: dict) -> bool:

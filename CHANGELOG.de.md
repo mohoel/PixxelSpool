@@ -29,7 +29,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
   - Löschst du eine Rolle aus einer Bestellung, fragt PixxelSpool, ob Ersatz kommt.
 - **Auspacken ohne Leser:** Tipp in einer Lieferung eine Farbe an, wenn ihre Rolle da ist, oder „Alles angekommen“. Auch beim Hinzufügen von Hand gehen jetzt mehrere Rollen auf einmal.
 - **Wie lang dein Filament ist:** Die Statistik zeigt neben dem Gewicht die Länge, zum Beispiel „7,20 kg · 2,4 km“, geschätzt aus der Dichte des Materials. In Home Assistant gibt es dazu den Sensor „Filament verdruckt“ (mit der nächsten Version der Integration).
-- **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat. Kalibriert der H2C seine Kameras, zählt das nicht mehr als Druck.
+- **Kalibrierung fertig:** Eine Mitteilung sagt dir, wenn der Drucker fertig kalibriert hat oder es nicht geklappt hat. Am Drucker gestartete Kalibrierungen, etwa die der Kameras am H2C, zählen nicht mehr als Druck.
 
 ### Geändert
 - **Druck starten ohne Scrollen:** Das Fenster passt jetzt ganz auf einen Laptop, und die Knöpfe bleiben immer im Blick, auch am quer gehaltenen Handy.

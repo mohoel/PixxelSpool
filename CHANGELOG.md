@@ -29,7 +29,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
   - When you delete a spool that came with an order, PixxelSpool asks whether another one is coming.
 - **Unpacking without a reader:** in a delivery, tap a color when its spool is here, or “Everything is here”. When you add spools by hand, you can add several at once, too.
 - **How long your filament is:** the statistics show the length next to the weight, “7.20 kg · 2.4 km” for example, estimated from the density of the material. Home Assistant gets the sensor “Filament printed” for it (with the next version of the integration).
-- **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed. When an H2C calibrates its cameras, that no longer counts as a print.
+- **Calibration finished:** a message tells you when the printer is done calibrating, or when it failed. Calibrations started on the printer's screen, such as the cameras of an H2C, no longer count as a print.
 
 ### Changed
 - **Starting a print without scrolling:** the window now fits on a laptop, and the buttons always stay in sight, also on a phone held sideways.
