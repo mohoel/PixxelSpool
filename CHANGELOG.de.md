@@ -67,6 +67,10 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 - **Refill im AMS:** PixxelSpool fragt nur noch nach einer leeren Spule, wenn welche vorrätig sind, die es abziehen kann. Sonst sagt es nur, dass das Refill jetzt als geöffnet und auf einer Spule gilt. War das Refill vorher schon in Gebrauch, schlägt es „Nein“ vor.
 - **Erneut drucken:** Wusste PixxelSpool beim letzten Druck einer Datei nicht, welche Rolle eine Farbe war, schlug es für sie die Rolle einer anderen Farbe vor, zum Beispiel Orange für Rot.
 - **Gewähltes Filament nicht eingelegt:** Ist das Filament, das du für einen Druck gewählt hast, nicht eingelegt, wird er nicht mehr in der Farbe der Datei gedruckt. Die Warteschlange sagt es dir, und das Startfenster fragt nach dem gewählten.
+- **Zwei Farben, ein Filament:** Ersetzt du zwei Farben einer Datei durch dasselbe Filament, werden jetzt beide damit gedruckt. Die zweite konnte in der Farbe der Datei herauskommen.
+- **Dateien, die dem Drucker die Düse überlassen:** Bei Druckern mit zwei Düsen warten sie nicht mehr wegen der falschen Düse in der Warteschlange.
+- **Währung wechseln:** Die Kosten gelöschter Drucke und gelöschter Rollen werden jetzt mit umgerechnet.
+- **Drucken auf niedrigem Bildschirm:** Am quer gehaltenen Handy und am aufgeklappten iPhone Duo stehen die Knöpfe in einer Reihe, damit du die Filamente siehst.
 
 ## [1.5.0] – 2026-12-27
 

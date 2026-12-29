@@ -67,6 +67,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **A refill in the AMS:** PixxelSpool only asks whether you took an empty spool when it has some to count down. Without one it only tells you that the refill now counts as opened and on a spool. If the refill was already in use before, “No” is the answer it suggests.
 - **Print again:** when PixxelSpool did not know which spool one color of a file was printed with last time, it suggested the spool of another color for it, for example orange for red.
 - **Chosen filament not loaded:** when the filament you chose for a print is not loaded, it is no longer printed in the color of the file. The queue says so, and the start window asks for the one you chose.
+- **Two colors, one filament:** if you replace two colors of a file with the same filament, both are now printed with it. The second one could come out in the color of the file.
+- **Files that leave the nozzle to the printer:** on printers with two nozzles they no longer wait in the queue because of the wrong nozzle.
+- **Changing the currency:** The costs of removed prints and of deleted spools are converted too.
+- **Printing on a low screen:** On a phone held sideways and on an unfolded iPhone Duo the buttons stand in one row, so that you see the filaments.
 
 ## [1.5.0] – 2026-12-27
 
