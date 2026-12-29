@@ -5849,7 +5849,7 @@
  "With the next version of the integration there is a sensor for it.": "La prochaine version de l’intégration aura un capteur pour cela.",
  "Starting without scrolling": "Lancer sans défiler",
  "The window fits on a laptop, and the start button always stays in sight.": "La fenêtre tient sur un ordinateur portable et le bouton de lancement reste toujours visible.",
- "An ESP32 DevKitC with 38 pins and the NFC module PN532 V3. There is no case for the XIAO yet.": "Pour un ESP32 DevKitC à 38 broches et le module NFC PN532 V3. Il n’y en a pas encore pour le XIAO.",
+ "An ESP32 DevKitC with 38 pins and the NFC module PN532 V3. One for the XIAO is coming soon.": "Pour un ESP32 DevKitC à 38 broches et le module NFC PN532 V3. Celui pour le XIAO arrive bientôt.",
  "What it is made for": "Pour quoi il est fait",
  "There is a print profile for each. The lid is the same.": "Il y a un profil d’impression pour chaque version. Le couvercle est le même.",
  "With or without a buzzer": "Avec ou sans buzzer",

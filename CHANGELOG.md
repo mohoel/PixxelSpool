@@ -12,6 +12,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ### Added
 - **Medals:** 49 of them for what you print, your prints so far included. 16 are secret until you have them. They are at the top of the statistics. The bell tells you about each new one, your phone too if you like (Options, off at first).
+- **A case for the handheld reader:** print it yourself for the ESP32 DevKitC with 38 pins, with or without a buzzer. Two parts, no screws, no glue. The files are on [MakerWorld](https://makerworld.com/en/models/3960727), the build page of the reader leads there, too. One for the XIAO is coming soon.
 - **Put in the spools:** when a filament is missing in the AMS at the start of a print, PixxelSpool leads you from spool to spool: where it lies, which slot it goes into and which one has to come out for it, in 3D or 2D. What the printer recognizes ticks itself off. For spools of other brands it gets material, color and nozzle temperature from PixxelSpool.
 - **Spools for the next prints:** the queue says which spools to put into the AMS for the next prints, all in one go.
 - **Edit jobs:** tap a print in the queue and change its filament, printer, start time, number of copies or print settings. It also says where its filament lies now.
@@ -21,7 +22,6 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 - **Updating the firmware:** the window of a printer explains how. In LAN-only mode PixxelSpool copies the file from Bambu Lab onto the printer for you. While it is being installed you see how far it is, and PixxelSpool starts nothing on that printer.
 - **Desiccant in the AMS:** PixxelSpool reminds you to change it, for each AMS every few weeks. You set it right at the AMS (the sliders next to its name). Wish of @mohoel.
 - **Restoring deleted spools:** possible for 30 days, with their history, weighings and prints, either right away with “Undo” or later under Storage › Deleted.
-- **A case for the handheld reader:** print it yourself for the ESP32 DevKitC with 38 pins, with or without a buzzer. Two parts, no screws, no glue. The files are on [MakerWorld](https://makerworld.com/en/models/3960727), the build page of the reader leads there, too.
 - **Orders:** you can record and add more now.
   - Any color of the catalog, the same color with a spool and as a refill, and free spools.
   - Orders from Bambu Lab without filament, also without an invoice.
